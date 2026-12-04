@@ -4,12 +4,14 @@ Branch: `feat/buddy-factcheck-platforms` · Basislinie: `main @ b6c4279` (15/15 
 
 | Workstream | Wer | Status |
 |---|---|---|
-| Welle 0: Contracts, Flags, ein Key, Cross-Browser-Build | Organisator (Claude) | läuft |
-| A Eval & Kalibrierung | Codex Astra | wartet auf G0 |
-| B Buddy UI | Claude-Subagent | wartet auf G0 |
-| C Fact-Check & KI-Medien | Claude-Subagent | wartet auf G0 |
-| D Plattformen + Firefox-Video | Codex Sol | wartet auf G0 |
-| E Themen + Dashboard | Codex Sol | wartet auf G0 |
+| Welle 0: Contracts, Flags, ein Key, Cross-Browser-Build | Organisator (Claude) | **fertig**, Tag `v0.3-g0`, check grün (15/15, 17 Scraper-, 10 UI-Tests) |
+| G0 Gate-Review | Codex Astra (read-only) | läuft seit 13:40 |
+| A Eval & Kalibrierung | Codex Astra, `.worktrees/a-eval` | läuft seit 13:35 |
+| B Buddy UI | Claude-Subagent, `.worktrees/b-ui` | läuft seit 13:38 |
+| C Fact-Check & KI-Medien | Claude-Subagent, `.worktrees/c-truth` | läuft seit 13:38 |
+| D Plattformen + Firefox-Video | Codex Sol, `.worktrees/d-platforms` | läuft seit 13:35 |
+| E Themen + Dashboard | Codex Sol, `.worktrees/e-topics` | läuft seit 13:35 |
+| Install-Anleitung alle Browser | Organisator | fertig: `docs/INSTALL.md` |
 
 Rahmen: Laptop auf Akku, Disk 3,7 GB frei → Worktrees teilen `node_modules` per Symlink, keine Browser-Downloads.
 Nicht ohne Nutzer: Push, PR, `main` anfassen, Geld ausgeben, Keys anlegen.

@@ -20,7 +20,9 @@ export { createMediaChecker } from "./media-check";
 export function createAnalyzer(config: AnalyzerConfig): Analyzer {
   // Vision only for API modes: the offline engine ("mock") must never touch the network.
   const vision = config.mode === "mock" ? undefined : createVision(config);
-  return withEnrichment(withCoverage(withLiveVideo(withVision(createBaseAnalyzer(config), vision))));
+  // Enrichment (topics, claims) sits INSIDE the vision wrapper: on the second pass withVision hands it the item with
+  // the text read from the pictures, so memes and screenshots get topics and claims too.
+  return withCoverage(withLiveVideo(withVision(withEnrichment(createBaseAnalyzer(config)), vision)));
 }
 
 function createBaseAnalyzer(config: AnalyzerConfig): Analyzer {

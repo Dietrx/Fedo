@@ -17,7 +17,8 @@
     "test:scraper": "node --import tsx --test scraper/test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "check:boundaries": "node scripts/check-boundaries.mjs",
-    "check": "npm run typecheck && npm run check:boundaries && npm run eval && npm run build"
+    "check": "npm run typecheck && npm run check:boundaries && npm run eval && npm run build",
+    "test:topics": "tsx ai/dev/test-topics.ts"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",
