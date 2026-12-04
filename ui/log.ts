@@ -72,15 +72,20 @@ export function authorFrom(anchor: HTMLElement): { handle: string; displayName?:
   return { handle, displayName };
 }
 
+/** Link to a post, best effort: X ids map to a status URL, TikTok has a /video/ link inside the post. Only http(s). */
+export function postUrl(itemId: string, anchor: HTMLElement): string | undefined {
+  const [platform, postId = ""] = itemId.split(":") as [Platform, string?];
+  return platform === "x" ? (/^\d+$/.test(postId) ? `https://x.com/i/status/${postId}` : undefined) :
+    safeHttpUrl(anchor.querySelector<HTMLAnchorElement>('a[href*="/video/"]')?.href);
+}
+
 /** Build a log entry from what the overlay has: the id, the post's DOM element and the result. */
 export function entryFrom(itemId: string, anchor: HTMLElement, r: AnalysisResult, slop: boolean): LogEntry {
-  const [platform, postId] = itemId.split(":") as [Platform, string];
+  const platform = itemId.split(":")[0] as Platform;
   const q = (sel: string) => anchor.querySelector<HTMLElement>(sel)?.innerText?.trim() ?? "";
   const { handle, displayName } = authorFrom(anchor);
   const body = q('[data-testid="tweetText"]') || q('[data-e2e="video-desc"]') || q('[data-e2e="browse-video-desc"]') || anchor.innerText || "";
-  const url =
-    platform === "x" ? (/^\d+$/.test(postId) ? `https://x.com/i/status/${postId}` : undefined) :
-    safeHttpUrl(anchor.querySelector<HTMLAnchorElement>('a[href*="/video/"]')?.href);
+  const url = postUrl(itemId, anchor);
   return {
     id: itemId, platform, handle, displayName, url,
     text: body.replace(/\s+/g, " ").slice(0, 160),

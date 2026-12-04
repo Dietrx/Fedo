@@ -16,6 +16,154 @@ const groupCss = [...GROUPS, "other" as const].map(
   .log [data-group="${g}"] .k   { background: var(--cat-${g}); }`,
 ).join("");
 
+/**
+ * v0.3: topics, claims + fact-check card, the buddy (bottom right), the focus panel (right side), the floating card.
+ * Appended after the existing rules, so the hud / strip rules above keep their meaning.
+ */
+const ringCss = [...GROUPS, "other" as const].map((g) => `.orb[data-ring="speak"][data-group="${g}"] { --ring: var(--cat-${g}); }`).join("");
+const V03_CSS = /* css */ `
+  .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--space-2); }
+  .tags .ab { font: 500 11px/16px var(--font-sans); color: var(--ink-muted); }
+  .rline { margin: 0 0 0 24px; font: 400 11px/15px var(--font-sans); color: var(--ink-muted); }
+
+  /* claims + the fact-check card */
+  .claims { display: grid; gap: 10px; }
+  .claim { display: grid; gap: 6px; padding-top: var(--space-2); border-top: 1px solid var(--hairline); }
+  .claim > q { font: 400 13px/18px var(--font-sans); font-style: italic; quotes: "“" "”"; }
+  .btn.bb, .btn.fcbtn { height: 28px; padding: 0 12px; font: 600 12px/16px var(--font-sans); letter-spacing: 0; text-transform: none; background: var(--surface-sunken); color: var(--ink); justify-self: start; }
+  .btn.bb:hover, .btn.fcbtn:hover { background: var(--action); color: var(--on-action); }
+  .btn.bb[aria-expanded="true"] { background: var(--action); color: var(--on-action); }
+  .fc { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface); white-space: normal; }
+  .fc-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .fc-title { font: 600 11px/16px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+  .fc-x, .bx { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; color: var(--ink-muted); cursor: pointer; }
+  .fc-x svg, .bx svg { width: 12px; height: 12px; }
+  .fc-x:hover, .bx:hover { background: var(--surface-sunken); color: var(--ink); }
+  .fc-x:focus-visible, .bx:focus-visible, .fc-src a:focus-visible, .fbody:focus-visible, .fcwrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .fc-claim { font: 400 13px/18px var(--font-sans); font-style: italic; quotes: "“" "”"; }
+  .fc-pending { display: flex; align-items: center; gap: var(--space-2); font: 500 13px/18px var(--font-sans); }
+  .fc-pending .t { margin-left: auto; font: 600 11px/16px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .fc-spin { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid var(--hairline); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .fc-bar { height: 3px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+  .fc-bar i { display: block; height: 100%; background: var(--ink-muted); transform-origin: left; animation: drain 15s linear forwards; }
+  @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  .fc-verdict { display: flex; align-items: center; gap: var(--space-2); font: 700 16px/22px var(--font-display); letter-spacing: -.01em; }
+  .fc-mark { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--surface-sunken); color: var(--ink); font: 700 13px/1 var(--font-sans); }
+  .fc[data-verdict="supported"] .fc-mark { background: var(--clean-tint); color: var(--clean); }
+  .fc[data-verdict="disputed"] .fc-mark { background: var(--cat-credibility-tint); color: var(--cat-credibility-ink); }
+  .fc p { margin: 0; }
+  .fc-conf { font: 600 11px/16px var(--font-mono); color: var(--ink-muted); }
+  .fc-status { font: 400 12px/17px var(--font-sans); color: var(--ink-muted); }
+  .fc-sum { font: 400 13px/18px var(--font-sans); color: var(--ink); }
+  .fc-sec { font: 600 12px/16px var(--font-sans); color: var(--ink-muted); margin-top: 2px; }
+  .fc-src { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 400 13px/18px var(--font-sans); }
+  .fc-src a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; border-radius: 4px; }
+  .fc-src .host { margin-left: 6px; font-size: 11px; color: var(--ink-muted); }
+  .fc-note { font: 400 11px/15px var(--font-sans); color: var(--ink-muted); }
+
+  /* focus: everything about the post in view, in a full-height panel on the right */
+  :host(.focus) { position: fixed; top: 0; right: 0; bottom: 0; z-index: 2147483000; width: 420px; max-width: 100vw; margin: 0; animation: slide .2s ease-out; }
+  @keyframes slide { from { opacity: 0; transform: translateX(16px); } }
+  .focus { display: flex; flex-direction: column; height: 100%; background: var(--surface); border-left: 1px solid var(--hairline); box-shadow: var(--shadow-card); }
+  .focus .prog { border-radius: 0; height: 3px; flex: none; }
+  .focus .top { display: flex; align-items: center; gap: var(--space-2); padding: 12px 12px 0 var(--space-4); }
+  .focus .eye svg { display: block; width: 24px; height: 24px; color: var(--ink); }
+  .focus .brand { margin-right: auto; font: 600 13px/18px var(--font-sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .focus .brand span { color: var(--ink-muted); font-weight: 400; }
+  .focus .fold { display: grid; place-items: center; width: 32px; height: 32px; flex: none; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); cursor: pointer; }
+  .focus .fold svg { width: 14px; height: 14px; }
+  .focus .fold:hover { background: var(--action); color: var(--on-action); }
+  .focus .fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .focus .who { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-height: 24px; padding: var(--space-1) var(--space-4) 0; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+  .focus .who .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .focus .who b { color: var(--ink); font-weight: 600; }
+  .fbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .focus .idle { padding: 14px var(--space-4); color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
+  .focus .strip { padding: 6px var(--space-4); }
+  .focus .panel { margin: 10px 0 0; padding: 14px var(--space-4) var(--space-6); border: 0; border-top: 1px solid var(--hairline); border-radius: 0; animation: none; box-shadow: none; }
+  .focus .panel .c { display: none; }
+  .focus .log { max-height: none; }
+  .media { display: grid; gap: var(--space-2); }
+  .mline { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; font: 400 13px/18px var(--font-sans); }
+  .mline .mk { width: 8px; height: 8px; border-radius: 50%; background: var(--hairline); }
+  .mline[data-kind="likely"] .mk { background: var(--cat-synthetic); }
+  .mline[data-kind="possible"] .mk { background: transparent; box-shadow: inset 0 0 0 2px var(--cat-synthetic); }
+  :host([data-theme$="-cb"]) .mline .mk { width: auto; height: auto; background: none; box-shadow: none; color: var(--cat-synthetic-ink); font-size: 9px; }
+  .mline b { font: 600 11px/16px var(--font-mono); }
+  .mline .ev { grid-column: 2 / -1; margin: 0; }
+
+  /* buddy: a round companion bottom-right; the bubble sits above it */
+  :host(.buddy) { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; margin: 0; }
+  .bwrap { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .orbwrap { display: flex; align-items: center; gap: var(--space-2); }
+  .orb { --ring: var(--hairline); position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+         background: var(--surface); color: var(--ink); box-shadow: 0 0 0 3px var(--ring), var(--shadow-card); transition: box-shadow .2s ease; }
+  .orb svg { width: 30px; height: 30px; }
+  .orb:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
+  .orb[data-ring="quiet"] { --ring: var(--clean); }
+  .orb[data-ring="speak"] { --ring: var(--ink); }
+  ${ringCss}
+  .orb[data-ring="busy"]::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--ink-muted); animation: spin 1s linear infinite; }
+  .orb[data-ring="speak"]::before { content: ""; position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ring); box-shadow: 0 0 0 2px var(--surface); }
+  .count { padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--hairline); box-shadow: var(--shadow-card);
+           font: 600 12px/16px var(--font-mono); color: var(--ink); white-space: nowrap; opacity: 0; transform: translateX(4px); transition: opacity .15s ease, transform .15s ease; pointer-events: none; }
+  .orbwrap:hover .count, .orbwrap:focus-within .count { opacity: 1; transform: none; }
+  .bubble { position: relative; width: min(340px, calc(100vw - 32px)); padding: 12px 10px 12px var(--space-4); border-radius: var(--radius-lg); background: var(--surface);
+            border: 1px solid var(--hairline); box-shadow: var(--shadow-card); transition: opacity .16s ease, transform .16s ease; }
+  .bubble::after { content: ""; position: absolute; right: 20px; bottom: -7px; width: 12px; height: 12px; background: var(--surface); border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); transform: rotate(45deg); }
+  .bubble.out { opacity: 0; transform: translateY(4px); }
+  .bhd { display: flex; align-items: flex-start; gap: var(--space-2); }
+  .say { flex: 1; margin: 4px 0 0; font: 600 14px/20px var(--font-sans); color: var(--ink); }
+  .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 10px; }
+  .bview { margin-top: 10px; max-height: min(50vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+  .bview .panel { margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; animation: none; box-shadow: none; }
+  .bview .panel .c { display: none; }
+
+  /* the floating card for marked text: bottom-right, above the buddy when it is there */
+  :host(.fcfloat) { position: fixed; right: 16px; bottom: 16px; z-index: 2147483001; width: min(360px, calc(100vw - 32px)); margin: 0; }
+  :host(.fcfloat.above) { bottom: 92px; }
+  .fcwrap { border-radius: var(--radius-md); }
+  .fcwrap:focus { outline: none; }
+  .fcwrap .fc { box-shadow: var(--shadow-card); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :host(.focus) { animation: fade .16s ease-out; }
+    .fc-spin, .orb[data-ring="busy"]::after { animation: none; }
+    .fc-bar i { animation: none; }
+    .count, .bubble, .orb { transition: none; }
+    .count { transform: none; }
+  }
+`;
+
+/** The AI-media pill (its own shadow root over a picture/video). Never covers the picture: a corner label only. */
+export const MEDIA_CSS = /* css */ `
+  ${themeCss(":host")}
+  /* z-index 1: above the picture (not positioned), below the host page's sticky headers and menus */
+  :host { all: initial; position: absolute; top: 8px; left: 8px; z-index: 1; display: block; font: 12px/16px var(--font-sans); color: var(--ink); }
+  :host([data-place="top"]) { position: relative; top: auto; left: auto; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-2); }
+  * { box-sizing: border-box; }
+  .mp { position: relative; }
+  .mrow { display: inline-flex; align-items: center; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-pill); box-shadow: 0 1px 3px rgba(0,0,0,.25); animation: fade .16s ease-out; }
+  @keyframes fade { from { opacity: 0; } }
+  .mpill { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 10px; border-radius: var(--radius-pill); cursor: pointer; font: 600 12px/16px var(--font-sans); color: var(--ink); white-space: nowrap; }
+  .mpill b { font: 600 11px/16px var(--font-mono); }
+  .mk { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--cat-synthetic); }
+  .mp[data-kind="possible"] .mk { background: transparent; box-shadow: inset 0 0 0 2px var(--cat-synthetic); }
+  :host([data-theme$="-cb"]) .mk { width: auto; height: auto; background: none !important; box-shadow: none !important; color: var(--cat-synthetic-ink); font-size: 9px; }
+  .mx { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 24px; height: 24px; margin-right: 2px; border-radius: 50%; color: var(--ink-muted); cursor: pointer; }
+  .mx svg { width: 10px; height: 10px; }
+  .mx:hover { background: var(--surface-sunken); color: var(--ink); }
+  .mpill:focus-visible, .mx:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .mpop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1; width: max-content; max-width: 260px; padding: 10px 12px; border-radius: var(--radius-md);
+          background: var(--surface); border: 1px solid var(--hairline); box-shadow: var(--shadow-card); white-space: normal; }
+  .mpop[hidden] { display: none; }
+  .mpop p { margin: 0 0 4px; }
+  .mpop .h { font-weight: 600; }
+  .mpop .hint { margin: 6px 0 0; font-size: 11px; color: var(--ink-muted); }
+  @media (prefers-reduced-motion: reduce) { .mrow { animation: none; } }
+`;
+
 export const OVERLAY_CSS = /* css */ `
   ${themeCss(":host")}
   :host { all: initial; display: block; margin: var(--space-2) 0 var(--space-1); font: 13px/18px var(--font-sans); color: var(--ink);
@@ -180,4 +328,5 @@ export const OVERLAY_CSS = /* css */ `
   .cover .show { margin-top: var(--space-2); }
   .btn.secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--ink); height: 36px; padding: 0 16px; }
   ${groupCss}
+  ${V03_CSS}
 `;

@@ -67,6 +67,19 @@
       .btn.ghost { height: 24px; padding: 0; background: none; color: var(--ink-muted); font-size: 12px; }
       .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
       .foot { text-align: center; }
+
+      /* v0.3: four layouts (full-width segmented row), feature switches, "Check this page" */
+      .stack { display: grid; gap: 8px; font-weight: 500; }
+      .seg.wide { display: grid; grid-template-columns: repeat(4, 1fr); }
+      .seg.wide label { justify-content: center; padding: 0 4px; font-size: 12px; white-space: nowrap; }
+      .card h2 { margin: 0; }
+      .exp { margin-left: 4px; font: 400 11px/14px var(--font-sans); color: var(--ink-muted); }
+      .btn.secondary { width: 100%; height: 40px; background: var(--surface); color: var(--ink); border: 1px solid var(--ink); }
+      .btn.secondary:hover { box-shadow: var(--glow-action); }
+      .btn:disabled { opacity: .6; cursor: default; box-shadow: none; }
+      #checkMsg { margin: 0; min-height: 0; }
+      #checkMsg:empty { display: none; }
+      @media (prefers-reduced-motion: reduce) { .sw span, .sw span::after, .btn { transition: none; } body.loading .readout { animation: none; } }
     </style>
   </head>
   <body class="loading">
@@ -94,8 +107,10 @@
           <label><input type="radio" name="theme" value="dark" />Dark</label>
         </div>
       </div>
-      <div class="line"><span>Show results</span>
-        <div class="seg" role="radiogroup" aria-label="Layout">
+      <div class="stack"><span id="layoutLabel">Show results</span>
+        <div class="seg wide" role="radiogroup" aria-labelledby="layoutLabel">
+          <label><input type="radio" name="layout" value="buddy" /><span data-i18n="popup.layout.buddy">Buddy</span></label>
+          <label><input type="radio" name="layout" value="focus" /><span data-i18n="popup.layout.focus">Focus</span></label>
           <label><input type="radio" name="layout" value="hud" />Top right</label>
           <label><input type="radio" name="layout" value="strip" />Under post</label>
         </div>
@@ -109,6 +124,18 @@
       </div>
       <div class="line"><span>Calm mode <span class="sub" style="font-weight:400">(dim heavy posts)</span></span><label class="sw"><input id="calmMode" type="checkbox" /><span></span></label></div>
       <div class="line"><span>Cover AI slop posts <span class="sub" style="font-weight:400">(≥ 85%)</span></span><label class="sw"><input id="slopCover" type="checkbox" /><span></span></label></div>
+    </section>
+
+    <section class="card" aria-labelledby="featuresTitle">
+      <h2 class="micro" id="featuresTitle" data-i18n="popup.features">Features</h2>
+      <div class="line"><span id="f-factCheck" data-i18n="popup.f.factCheck">Fact-check claims</span><label class="sw"><input type="checkbox" data-feature="factCheck" aria-labelledby="f-factCheck" /><span></span></label></div>
+      <div class="line"><span id="f-mediaCheck" data-i18n="popup.f.mediaCheck">AI banner on pictures</span><label class="sw"><input type="checkbox" data-feature="mediaCheck" aria-labelledby="f-mediaCheck" /><span></span></label></div>
+      <div class="line"><span id="f-reddit" data-i18n="popup.f.reddit">Reddit</span><label class="sw"><input type="checkbox" data-feature="reddit" aria-labelledby="f-reddit" /><span></span></label></div>
+      <div class="line"><span><span id="f-facebook" data-i18n="popup.f.facebook">Facebook</span><span class="exp" data-i18n="popup.experimental">experimental</span></span><label class="sw"><input type="checkbox" data-feature="facebook" aria-labelledby="f-facebook" /><span></span></label></div>
+      <div class="line"><span><span id="f-instagram" data-i18n="popup.f.instagram">Instagram</span><span class="exp" data-i18n="popup.experimental">experimental</span></span><label class="sw"><input type="checkbox" data-feature="instagram" aria-labelledby="f-instagram" /><span></span></label></div>
+      <div class="line"><span id="f-webPages" data-i18n="popup.f.webPages">Page checks</span><label class="sw"><input type="checkbox" data-feature="webPages" aria-labelledby="f-webPages" /><span></span></label></div>
+      <button class="btn secondary" id="checkPage" data-i18n="popup.checkPage">Check this page</button>
+      <p class="sub" id="checkMsg" role="status" aria-live="polite"></p>
     </section>
 
     <section class="card">

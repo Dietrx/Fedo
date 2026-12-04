@@ -8,11 +8,13 @@
       body.light { background: #fff; color: #0f1419; }
       body.light main { border-color: #eff3f4; } body.light article, body.light header { border-color: #eff3f4; }
       main { max-width: 600px; margin: 0 auto; border-inline: 1px solid #2f3336; min-height: 100vh; }
-      header { position: sticky; top: 0; z-index: 1; padding: 12px 16px; border-bottom: 1px solid #2f3336; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: inherit; }
+      header { position: sticky; top: 0; z-index: 10; padding: 12px 16px; border-bottom: 1px solid #2f3336; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: inherit; }
       header h1 { font-size: 16px; margin: 0 auto 0 0; }
       header button, header select { background: #1d9bf0; color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13px; }
       header select { background: #2f3336; } body.light header select { background: #eff3f4; color: #0f1419; }
       header label { font-size: 13px; display: flex; gap: 4px; align-items: center; }
+      header.sub { position: static; padding-top: 0; }
+      .text mark { background: #ffd26244; color: inherit; }
       article { padding: 12px 16px; border-bottom: 1px solid #2f3336; }
       .author { font-weight: 700; } .handle { color: #71767b; font-weight: 400; }
       .text { margin: 4px 0; white-space: pre-wrap; }
@@ -32,11 +34,36 @@
         <select id="layout" title="Layout">
           <option value="hud" selected>Top-right panel</option>
           <option value="strip">Under each post</option>
+          <option value="buddy">Buddy</option>
+          <option value="focus">Focus</option>
+        </select>
+        <select id="lang" title="Language of the v0.3 texts">
+          <option value="en" selected>EN</option>
+          <option value="de">DE</option>
         </select>
         <label><input id="calm" type="checkbox" /> Calm</label>
         <label>≥ <input id="min" type="range" min="0.3" max="0.9" step="0.05" value="0.5" style="width:80px" /><span id="minv">50%</span></label>
         <button id="replay">Replay</button>
         <button id="live">Simulate live video</button>
+      </header>
+      <header class="sub">
+        <label><input id="cloud" type="checkbox" checked /> Cloud</label>
+        <label><input id="fFact" type="checkbox" checked /> Fact-check</label>
+        <label><input id="fMedia" type="checkbox" checked /> AI banner</label>
+        <label>Fake answer
+          <select id="answer" title="What the fake fact-checker answers (after ~2 s)">
+            <option value="cycle" selected>cycle</option>
+            <option value="supported">supported</option>
+            <option value="unsupported">unsupported</option>
+            <option value="disputed">disputed</option>
+            <option value="unverifiable">unverifiable</option>
+            <option value="offline">offline</option>
+            <option value="timeout">timeout</option>
+            <option value="error">error</option>
+            <option value="hang">never answers</option>
+          </select>
+        </label>
+        <button id="marked">Check marked text</button>
       </header>
       <div id="feed"></div>
     </main>
