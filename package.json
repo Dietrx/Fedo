@@ -18,7 +18,12 @@
     "typecheck": "tsc --noEmit",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check": "npm run typecheck && npm run check:boundaries && npm run eval && npm run build",
-    "test:topics": "tsx ai/dev/test-topics.ts"
+    "test:topics": "tsx ai/dev/test-topics.ts",
+    "eval:text": "tsx eval/run.ts",
+    "eval:topics": "tsx eval/run-topics.ts",
+    "eval:factcheck": "tsx eval/run-factcheck.ts",
+    "eval:calibrate": "tsx eval/calibrate.ts",
+    "test:eval": "tsc --noEmit -p eval/tsconfig.json && node --import tsx --test eval/test/*.test.ts"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",

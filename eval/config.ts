@@ -6,8 +6,11 @@ export const CHAT = "https://openrouter.ai/api/v1/chat/completions";
 export type Mode = "local" | "jev" | "llm";
 
 // Match ai/dev/eval.ts: keys already present in the environment take precedence.
+// Exception: OPENROUTER_API_KEY counts only from .env (same rule as scripts/env.mjs), so a key that happens to be
+// exported in a terminal never pays for an eval run by accident. FEDO_ALLOW_SHELL_KEY=1 opts in.
 export function readEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
+  if (process.env.FEDO_ALLOW_SHELL_KEY !== "1") delete env.OPENROUTER_API_KEY;
   if (existsSync(".env")) for (const line of readFileSync(".env", "utf8").split("\n")) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
     if (m && !(m[1]! in env)) env[m[1]!] = m[2]!;
