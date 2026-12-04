@@ -34,6 +34,7 @@ test("long post: note_tweet text, expanded links, structured hashtags, alt text,
   assert.equal(extras.counts.likes, 10);
   assert.equal(extras.language, "en");
   assert.ok(extras.communityNote?.includes("personal blog"));
+  assert.deepEqual(item.labels, { note: "The linked write-up is a personal blog, not a peer-reviewed source." });
   assert.deepEqual(extras.links, ["https://example.org/sourdough-notes"]);
 });
 
@@ -66,4 +67,18 @@ test("unknown shapes map to null, legacy timestamps parse", () => {
   assert.equal(mapTweetResult({ rest_id: "1" }), null);
   assert.equal(parseCreatedAt("Wed Oct 10 20:19:24 +0000 2018"), "2018-10-10T20:19:24.000Z");
   assert.equal(parseCreatedAt("nonsense"), undefined);
+});
+
+test("X carries a timeline item's promoted marker into the tweet, including visibility wrappers", () => {
+  const tweet = { __typename: "Tweet", rest_id: "42", legacy: { full_text: "Example bake sale" } };
+  const promoted = {
+    itemContent: {
+      promotedMetadata: { advertiser_results: { result: { rest_id: "73" } } },
+      tweet_results: { result: { __typename: "TweetWithVisibilityResults", tweet } },
+    },
+  };
+  const results = collectTweetResults([promoted, { tweet_results: { result: tweet } }]);
+  assert.equal(results.length, 2);
+  assert.equal(mapTweetResult(results[0]!)?.item.labels?.sponsored, true);
+  assert.equal(mapTweetResult(results[1]!)?.item.labels, undefined);
 });

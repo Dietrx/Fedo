@@ -63,6 +63,8 @@ export interface TweetResultRaw {
   note_tweet?: { note_tweet_results?: { result?: { text?: string; entity_set?: EntitySet } } };
   quoted_status_result?: { result?: TweetResultRaw };
   views?: { count?: string };
+  promoted?: boolean;
+  promotedMetadata?: object;
   birdwatch_pivot?: { title?: string; subtitle?: { text?: string }; note?: { rest_id?: string } };
 }
 
@@ -97,10 +99,19 @@ export function collectTweetResults(json: unknown): TweetResultRaw[] {
       for (const child of node) walk(child, depth + 1);
       return;
     }
-    const o = node as Record<string, unknown>;
-    if (isTweetResult(o)) {
-      out.push(o);
+    if (isTweetResult(node)) {
+      out.push(node);
       return; // nested quoted/retweeted tweets are handled by the mapper
+    }
+    const o = node as Record<string, unknown>;
+    // Promotion belongs to the timeline placement. Retain the flag without forwarding advertiser metadata.
+    const result = (o.tweet_results as { result?: unknown } | undefined)?.result;
+    if (o.promotedMetadata && typeof o.promotedMetadata === "object" && isTweetResult(result)) {
+      out.push({ ...result, promoted: true });
+      for (const [key, child] of Object.entries(o)) {
+        if (key !== "tweet_results" && key !== "promotedMetadata") walk(child, depth + 1);
+      }
+      return;
     }
     for (const child of Object.values(o)) walk(child, depth + 1);
   };
@@ -139,6 +150,9 @@ export function mapTweetResult(input: TweetResultRaw, now: number = Date.now()):
 
   const hashtags = uniq((entities.hashtags ?? []).map((h) => (h.text ?? "").toLowerCase()).filter(Boolean));
 
+  const pivot = tweet.birdwatch_pivot ?? (isRepost ? undefined : input.birdwatch_pivot);
+  const communityNote = [pivot?.subtitle?.text, pivot?.title].find((text) => typeof text === "string" && text.trim())?.trim();
+  const sponsored = [input, outer].some((r) => r.promoted === true || !!r.promotedMetadata);
   const item: FeedItem = {
     id: `x:${rawId}`,
     platform: "x",
@@ -151,6 +165,7 @@ export function mapTweetResult(input: TweetResultRaw, now: number = Date.now()):
     isRepost: isRepost || undefined,
     createdAt: parseCreatedAt(legacy.created_at),
     scrapedAt: now,
+    ...(sponsored || communityNote ? { labels: { ...(sponsored && { sponsored }), ...(communityNote && { note: communityNote }) } } : {}),
   };
 
   const extras: XExtras = {
