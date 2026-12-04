@@ -15,13 +15,13 @@
  *  - STT for videos (tab audio → streaming transcript) → produce `kind: "transcript"` inputs
  *  - vision/deepfake branch → fill `synthetic_media`, source: "combined"
  */
-import type { AnalysisInput, Analyzer, FeedItem, Signal, SignalKey, TimelineEvent, TranscriptChunk } from "@contracts";
+import type { AnalysisInput, Analyzer, FeedItem, Signal, SignalKey, TimelineEvent, TopicScore, TranscriptChunk } from "@contracts";
 import { overall } from "./assess";
 import { MIN_WORDS, wordCount } from "./coverage";
 import { scoreSignals } from "./engine";
 import { buildExplanation } from "./explain";
 import { analyzeLocally, isPartial } from "./mock";
-import { JEV_KEYS, JEV_QUESTIONS, TONE_QUESTIONS, type NoulQuestion, type ToneKey } from "./questions";
+import { JEV_KEYS, JEV_QUESTIONS, TONE_QUESTIONS, TOPIC_QUESTIONS, TOPIC_QUESTION_KEYS, type NoulQuestion, type ToneKey, type TopicQuestionKey } from "./questions";
 import { buildStateObject, type SeenItem } from "./state";
 import { applyTone, capForHumor, toneFrom, toneNote } from "./tone";
 
@@ -94,6 +94,8 @@ export function createJevAnalyzer(apiUrl: string, apiKey: string): Analyzer {
         partial: isPartial(input),
         source: "jev",
         latencyMs: Date.now() - t0,
+        // undefined (not []) when Jev returned no topic answers at all → the offline word list fills in
+        topics: Object.keys(scores).some((k) => k.startsWith("topic_")) ? topicsFrom(scores) : undefined,
       };
     },
   };
@@ -171,10 +173,18 @@ function fuse(key: SignalKey, jev: number, local: number, hasQuote: boolean): nu
   return score;
 }
 
-type Answers = Partial<Record<SignalKey | ToneKey, number>>;
+type Answers = Partial<Record<SignalKey | ToneKey | TopicQuestionKey, number>>;
 
 /** Tone is a property of the whole post → only asked there, sentences get the signal questions only. */
-const WHOLE_POST_QUESTIONS: Record<string, NoulQuestion> = { ...JEV_QUESTIONS, ...TONE_QUESTIONS };
+const WHOLE_POST_QUESTIONS: Record<string, NoulQuestion> = { ...JEV_QUESTIONS, ...TONE_QUESTIONS, ...TOPIC_QUESTIONS };
+
+/** Topics Jev saw (≥ 0.5), strongest first, at most 3. */
+function topicsFrom(scores: Answers): TopicScore[] {
+  return TOPIC_QUESTION_KEYS.map((key) => ({ key, score: round(clamp(scores[`topic_${key}` as TopicQuestionKey] ?? 0)) }))
+    .filter((t) => t.score >= 0.5)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}
 
 interface DecisionsResponse {
   answers?: Record<string, { type: string; noul?: number }>;
@@ -193,7 +203,7 @@ async function callJev(endpoint: string, apiKey: string, model: string, state: R
   const json = (await res.json()) as DecisionsResponse;
   if (!json.answers) throw new Error(`Jev returned no answers: ${json.error?.message ?? "unknown"}`);
   const scores: Answers = {};
-  for (const key of Object.keys(questions) as (SignalKey | ToneKey)[]) {
+  for (const key of Object.keys(questions) as (keyof Answers)[]) {
     const noul = json.answers[key]?.noul;
     if (typeof noul === "number") scores[key] = noul;
   }

@@ -4,7 +4,7 @@
  * prompt tuning: it tells the model what counts as a yes and, just as important, what does NOT.
  * Docs: https://docs.typesafe.ai/primitives/noul
  */
-import { SIGNAL_KEYS, SIGNALS, type SignalKey } from "@contracts";
+import { SIGNAL_KEYS, SIGNALS, TOPIC_KEYS, TOPICS, type SignalKey, type TopicKey } from "@contracts";
 
 export interface NoulQuestion {
   type: "noul";
@@ -115,3 +115,26 @@ export const TONE_QUESTIONS = {
 } satisfies Record<string, NoulQuestion>;
 
 export type ToneKey = keyof typeof TONE_QUESTIONS;
+
+/**
+ * v0.3 topic questions: what the post is ABOUT (for the topic dashboard), asked in the same whole-post request.
+ * Jev answers every question independently against the same state, so adding them cannot change a technique score,
+ * and output is free → a few hundred input tokens per post. Keys are prefixed so they never collide with signal keys.
+ * The offline word list in topics.ts stays the fallback (local mode, or when Jev is unreachable).
+ */
+export const TOPIC_QUESTION_KEYS = TOPIC_KEYS.filter((k) => k !== "other");
+export type TopicQuestionKey = `topic_${Exclude<TopicKey, "other">}`;
+
+export const TOPIC_QUESTIONS: Record<string, NoulQuestion> = Object.fromEntries(
+  TOPIC_QUESTION_KEYS.map((key) => [
+    `topic_${key}`,
+    {
+      type: "noul" as const,
+      instructions: `Is this content mainly or substantially about this topic: ${TOPICS[key].label} (${TOPICS[key].description})?`,
+      criteria: {
+        true: `A central subject of the content is ${TOPICS[key].label.toLowerCase()}, in any language, even if not named with an obvious keyword.`,
+        false: "The topic is absent, only a passing word, or a different meaning of the same word (e.g. Apple the fruit vs. the company, a computer virus vs. an illness).",
+      },
+    },
+  ]),
+);
