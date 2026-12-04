@@ -7,7 +7,7 @@ Branch: `feat/buddy-factcheck-platforms` · Basislinie: `main @ b6c4279` (15/15 
 | Welle 0: Contracts, Flags, ein Key, Cross-Browser-Build | Organisator (Claude) | **fertig**, Tag `v0.3-g0`, check grün (15/15, 17 Scraper-, 10 UI-Tests) |
 | G0 Gate-Review | Codex Astra (read-only) | **BLOCK → 8 Fixes committet** (`v0.3-g0-fixed`); 3 Punkte gehören zu B/C/D |
 | A Eval & Kalibrierung | Codex Astra, `.worktrees/a-eval` | **gemerged**: Gold-Sets (128 Posts, 48 Claims), Metriken, SemEval-Importer, Kalibrierung (hinter Flag). Erstmessung lokale Engine: Macro-F1 0,415 |
-| A2 Lokales Lexikon (Recall) | Codex Sol, `.worktrees/a2-lexicon` | läuft (Dev/Holdout-Trennung) |
+| A2 Lokales Lexikon (Recall) | Codex Sol | **gemerged**: Dev 0,45 → 0,89, Holdout nur 0,335 → 0,356 (passt sich an Dev an; keine neuen Fehlalarme, 15/15) |
 | E Fix 1: Themen generalisieren | Codex Sol | läuft (vorher Holdout-F1 0,16) |
 | B Buddy UI | Claude-Subagent, `.worktrees/b-ui` | fertig (32/32, Snapshot hud/strip identisch); Astra-Review BLOCK (10 Punkte) → Fix-Runde 1 läuft |
 | C Fact-Check & KI-Medien | Claude-Subagent | **gemerged** nach 2 Fix-Runden (53/53 Tests); offen dokumentiert: Detektor-Anbieter löst private DNS-Namen selbst auf (kein Risiko fürs Heimnetz) |
