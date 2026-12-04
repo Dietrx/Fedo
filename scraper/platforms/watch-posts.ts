@@ -1,4 +1,5 @@
 import type { FeedItem, ScraperSink } from "@contracts";
+import { emitPost } from "./media";
 
 const SCAN_MS = 8;
 
@@ -28,8 +29,7 @@ export function watchPosts(
     if (!item) return;
     entries.set(post, item.id);
     anchors.set(item.id, post);
-    post.dataset.fedoId = item.id;
-    sink.onItem(item, post);
+    emitPost(sink, item, post);
   }
 
   function* scan(root: Element): Generator<void> {

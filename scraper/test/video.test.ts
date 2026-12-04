@@ -1,6 +1,7 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import type { ScraperSink, VideoFrames } from "@contracts";
+import { emitPost } from "../platforms/media";
 import { watchVideos } from "../video";
 import { setTestGlobals } from "./test-globals";
 
@@ -9,6 +10,7 @@ function player(t: TestContext, encode: () => void = () => {}) {
   let stop = () => {};
   t.after(() => stop());
   const doc = new EventTarget();
+  const post = { dataset: { fedoId: "reddit:t3_clip" }, isConnected: true };
   class Video extends EventTarget {
     paused = false;
     ended = false;
@@ -24,7 +26,7 @@ function player(t: TestContext, encode: () => void = () => {}) {
     videoHeight = 720;
     mozCaptureStream?: () => unknown;
     captureStream?: () => unknown;
-    closest() { return { dataset: { fedoId: "reddit:t3_clip" } }; }
+    closest() { return post; }
     getBoundingClientRect() { return { top: 0, bottom: 300, height: 300 }; }
   }
   let video = new Video();
@@ -72,6 +74,10 @@ function player(t: TestContext, encode: () => void = () => {}) {
     draws, event,
     replaceVideo() { video = new Video(); },
     watch(sink: ScraperSink) {
+      emitPost(sink, {
+        id: "reddit:t3_clip", platform: "reddit", author: { handle: "" }, text: "", hashtags: [],
+        media: [{ type: "video", url: video.currentSrc }], scrapedAt: 0,
+      }, post as unknown as HTMLElement);
       stop = watchVideos(sink);
       return stop;
     },
@@ -219,4 +225,42 @@ test("standard captureStream takes precedence and keeps Chromium audio routing",
   page.video.mozCaptureStream = () => { calls.push("moz capture"); };
   page.watch({ onItem() {}, onAudio() {} });
   assert.deepEqual(calls, ["standard capture", "recording"]);
+});
+
+test("unsupported capture is reported once per item across play events and player replacement", (t) => {
+  const page = player(t);
+  const unavailable: string[] = [];
+  setTestGlobals(t, { MediaRecorder: undefined });
+  page.watch({ onItem() {}, onAudioUnavailable: (id) => unavailable.push(id) });
+  page.event("play");
+  page.intersect(1);
+  page.replaceVideo();
+  page.event("play");
+  page.intersect(1);
+  assert.deepEqual(unavailable, ["reddit:t3_clip"]);
+});
+
+test("missing stream APIs are reported once per item", (t) => {
+  const page = player(t);
+  const unavailable: string[] = [];
+  setTestGlobals(t, { MediaRecorder: class {} });
+  page.watch({ onItem() {}, onAudio() {}, onAudioUnavailable: (id) => unavailable.push(id) });
+  page.event("play");
+  assert.deepEqual(unavailable, ["reddit:t3_clip"]);
+});
+
+test("empty audio tracks can recover, while a thrown capture is reported once", (t) => {
+  const page = player(t);
+  const unavailable: string[] = [];
+  setTestGlobals(t, { MediaRecorder: class {} });
+  page.video.muted = true;
+  page.video.captureStream = () => ({ getAudioTracks: () => [] });
+  page.watch({ onItem() {}, onAudio() {}, onAudioUnavailable: (id) => unavailable.push(id) });
+  page.event("play");
+  assert.deepEqual(unavailable, []);
+
+  page.video.captureStream = () => { throw new DOMException("Capture unavailable", "NotSupportedError"); };
+  page.event("play");
+  page.intersect(1);
+  assert.deepEqual(unavailable, ["reddit:t3_clip"]);
 });

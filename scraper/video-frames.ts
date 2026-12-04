@@ -1,5 +1,7 @@
 import type { VideoFrames } from "@contracts";
 
+type Attachment = Pick<VideoFrames, "itemId" | "mediaIndex">;
+
 const FRAME_TIMES = [1, 3, 5, 8] as const;
 const MIN_PLAYBACK_SEC = 2;
 const TICK_MS = 250;
@@ -17,20 +19,33 @@ interface Sample {
   done: boolean;
 }
 
-/** One set per video and post. Encode off the scroll path and retain only the small JPEGs. */
-export function createFrameSampler(onFrames: (frames: VideoFrames) => void, itemIdOf: (video: HTMLVideoElement) => string | undefined) {
+/** One set per attachment. Encode off the scroll path and retain only the small JPEGs. */
+export function createFrameSampler(
+  onFrames: (frames: VideoFrames) => void,
+  attachmentOf: (video: HTMLVideoElement) => Attachment | undefined,
+) {
   const samples = new WeakMap<HTMLVideoElement, Sample>();
   const completed = new Set<string>();
   const timers = new Map<HTMLVideoElement, ReturnType<typeof setTimeout>>();
   let disposed = false;
 
-  function sampleOf(video: HTMLVideoElement, itemId: string | undefined): Sample | undefined {
-    if (!itemId) return;
+  const keyOf = ({ itemId, mediaIndex }: Attachment) => `${itemId}:${mediaIndex}`;
+
+  function matches(sample: Sample, attachment: Attachment | undefined, source: string): boolean {
+    return attachment?.itemId === sample.result.itemId &&
+      attachment.mediaIndex === sample.result.mediaIndex && source === sample.source;
+  }
+
+  function sampleOf(video: HTMLVideoElement, attachment: Attachment | undefined): Sample | undefined {
+    if (!attachment) {
+      samples.delete(video);
+      return;
+    }
     const previous = samples.get(video);
     const source = video.currentSrc;
-    if (previous?.result.itemId === itemId && previous.source === source) return previous;
+    if (previous && matches(previous, attachment, source)) return previous;
     const sample: Sample = {
-      result: { itemId, mediaIndex: 0, frames: [], t: [] },
+      result: { ...attachment, frames: [], t: [] },
       source,
       lastTime: video.currentTime,
       elapsed: 0,
@@ -55,8 +70,9 @@ export function createFrameSampler(onFrames: (frames: VideoFrames) => void, item
   function finish(sample: Sample) {
     if (disposed || sample.done || sample.encoding || sample.elapsed < MIN_PLAYBACK_SEC || !sample.result.frames.length) return;
     sample.done = true;
-    if (completed.has(sample.result.itemId)) return;
-    completed.add(sample.result.itemId);
+    const key = keyOf(sample.result);
+    if (completed.has(key)) return;
+    completed.add(key);
     onFrames(sample.result);
   }
 
@@ -85,7 +101,7 @@ export function createFrameSampler(onFrames: (frames: VideoFrames) => void, item
         reader.onerror = fail;
         reader.onload = () => {
           sample.encoding = false;
-          if (disposed || samples.get(video) !== sample || itemIdOf(video) !== sample.result.itemId || video.currentSrc !== sample.source) return;
+          if (disposed || samples.get(video) !== sample || !matches(sample, attachmentOf(video), video.currentSrc)) return;
           if (typeof reader.result !== "string") return fail();
           sample.result.frames.push(reader.result);
           sample.result.t.push(time);
@@ -107,19 +123,19 @@ export function createFrameSampler(onFrames: (frames: VideoFrames) => void, item
       pause(video);
       return;
     }
-    const itemId = itemIdOf(video);
-    const sample = sampleOf(video, itemId);
-    if (itemId && completed.has(itemId)) {
+    const attachment = attachmentOf(video);
+    if (attachment && completed.has(keyOf(attachment))) {
       timers.delete(video);
       return;
     }
+    const sample = sampleOf(video, attachment);
     if (sample && !sample.done) {
       advance(video, sample);
       const target = FRAME_TIMES[sample.nextFrame];
       if (target !== undefined && sample.elapsed >= target) capture(video, sample);
     }
     // Give X/TikTok time to match a playing video to a post, then stop polling unrelated players.
-    const nextWait = itemId ? 0 : waiting + 1;
+    const nextWait = attachment ? 0 : waiting + 1;
     if (sample?.done || (sample && sample.nextFrame >= FRAME_TIMES.length) || nextWait >= ITEM_WAIT_TICKS) timers.delete(video);
     else timers.set(video, setTimeout(() => tick(video, nextWait), TICK_MS));
   }
@@ -129,7 +145,7 @@ export function createFrameSampler(onFrames: (frames: VideoFrames) => void, item
     if (timer !== undefined) clearTimeout(timer);
     timers.delete(video);
     const sample = samples.get(video);
-    if (!sample || sample.done || video.currentSrc !== sample.source || itemIdOf(video) !== sample.result.itemId) return;
+    if (!sample || sample.done || !matches(sample, attachmentOf(video), video.currentSrc)) return;
     if (timer !== undefined) advance(video, sample);
     sample.lastTime = undefined;
     sample.flush = sample.elapsed >= MIN_PLAYBACK_SEC;
@@ -139,9 +155,9 @@ export function createFrameSampler(onFrames: (frames: VideoFrames) => void, item
   return {
     play(video: HTMLVideoElement) {
       if (disposed || video.paused || video.ended || document.hidden || timers.has(video)) return;
-      const itemId = itemIdOf(video);
-      if (itemId && completed.has(itemId)) return;
-      const sample = sampleOf(video, itemId);
+      const attachment = attachmentOf(video);
+      if (attachment && completed.has(keyOf(attachment))) return;
+      const sample = sampleOf(video, attachment);
       if (sample?.done) return;
       if (sample) {
         sample.lastTime = video.currentTime;
