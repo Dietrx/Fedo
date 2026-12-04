@@ -85,7 +85,28 @@ checkBtn.addEventListener("click", async () => {
 });
 
 $("calmMode").addEventListener("change", (e) => send({ type: "fedo/setSettings", settings: { calmMode: (e.target as HTMLInputElement).checked } }));
-document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener("change", () => send({ type: "fedo/setSettings", settings: { mode: r.value as "local" | "cloud" } })));
+/**
+ * Firefox asks the user before an extension may send page content anywhere (`data_collection_permissions`,
+ * optional "websiteContent"). Cloud mode sends post text → ask at the moment the user picks Cloud (a user gesture).
+ * Other browsers, and Firefox versions without this permission, have nothing to ask.
+ */
+async function cloudConsent(): Promise<boolean> {
+  const firefox = typeof chrome !== "undefined" && "getBrowserInfo" in chrome.runtime;
+  if (!firefox) return true;
+  try {
+    return await (chrome.permissions.request as (p: unknown) => Promise<boolean>)({ data_collection: ["websiteContent"] });
+  } catch {
+    return true; // Firefox < 140 does not know the key: the install-time permissions apply
+  }
+}
+document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener("change", async () => {
+  const mode = r.value as "local" | "cloud";
+  if (mode === "cloud" && !(await cloudConsent())) {
+    (document.querySelector<HTMLInputElement>('input[name="mode"][value="local"]')!).checked = true;
+    return;
+  }
+  send({ type: "fedo/setSettings", settings: { mode } });
+}));
 $("enabled").addEventListener("change", (e) => send({ type: "fedo/setSettings", settings: { enabled: (e.target as HTMLInputElement).checked } }));
 minScore.addEventListener("input", () => renderThreshold(1.2 - Number(minScore.value)));
 minScore.addEventListener("change", () => send({ type: "fedo/setSettings", settings: { minScore: Math.round((1.2 - Number(minScore.value)) * 100) / 100 } }));

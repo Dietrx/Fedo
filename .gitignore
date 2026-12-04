@@ -12,3 +12,4 @@ dist-safari/
 eval/.cache/
 .worktrees/
 .claude/
+private/

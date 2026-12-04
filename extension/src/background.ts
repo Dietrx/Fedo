@@ -25,6 +25,31 @@ import {
 import type { Request, Response } from "@contracts/messages";
 import { calibrateResult, createAnalyzer, createFactChecker, createMediaChecker, createTranscriber, setDetectorEnabled } from "../../ai";
 
+// ── consent gate ─────────────────────────────────────────────────────────────────────
+// One choke point for every request the AI path makes. `live` mirrors the stored settings and is updated
+// synchronously by storage.onChanged, so the moment the user picks Local (or switches Fedo off) no further request
+// leaves, including work that was already queued: live-video re-scoring, vision retries, a fact-check started from
+// the context menu. A request that is already on the wire finishes; its caller falls back to the local engine.
+let live: Settings | undefined;
+const cloudAllowed = () => !!live && live.enabled && (live.mode ?? "local") === "cloud";
+const realFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  // the extension's own files (bundled data) are not network traffic
+  if (/^(chrome|moz|safari-web)-extension:/.test(url) || cloudAllowed()) return realFetch(input, init);
+  return Promise.reject(new DOMException("Fedo: Cloud mode is off, request not sent", "AbortError"));
+};
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.settings) live = { ...DEFAULT_SETTINGS, ...(changes.settings.newValue as Partial<Settings> | undefined) };
+});
+
+// Firefox: revoking the "website content" data permission in about:addons switches Cloud off right away.
+chrome.permissions?.onRemoved?.addListener((removed) => {
+  const dc = (removed as { data_collection?: string[] }).data_collection;
+  if (!dc?.includes("websiteContent")) return;
+  void getSettings().then((st) => (st.mode === "cloud" ? chrome.storage.local.set({ settings: { ...st, mode: "local" } }) : undefined));
+});
+
 // ── analyzers ────────────────────────────────────────────────────────────────────────
 // "local" never talks to the network. "cloud" is Jev when the build has a key, else local too.
 const analyzers = {
@@ -34,25 +59,31 @@ const analyzers = {
 const transcriber = createTranscriber(__FEDO_CONFIG__);
 const factChecker = createFactChecker(__FEDO_CONFIG__);
 const mediaChecker = createMediaChecker(__FEDO_CONFIG__);
+/** Raw analyzer results (before calibration), so switching calibration on or off also applies to cached posts. */
 const cache = new Map<string, AnalysisResult>();
 
 async function getSettings(): Promise<Settings> {
   const { settings } = await chrome.storage.local.get("settings");
   const merged: Settings = { ...DEFAULT_SETTINGS, ...(settings as Partial<Settings> | undefined) };
+  live = merged;
   // Paid AI-image detector calls only while the AI-media feature is on (OCR and the vision hint are unaffected).
   setDetectorEnabled(featuresOf(merged).mediaCheck && merged.enabled);
   return merged;
 }
 
 async function analyze(input: AnalysisInput): Promise<AnalysisResult> {
-  const mode = (await getSettings()).mode ?? "local";
+  // ONE settings read: mode and features come from the same snapshot (the gate above re-checks at send time).
+  const settings = await getSettings();
+  const mode = settings.enabled && settings.mode === "cloud" ? "cloud" : "local";
   const key = `${mode}:${input.item.id}`;
   // Posts are immutable → cache. Transcripts change → always re-analyze.
-  if (input.kind === "post" && cache.has(key)) return cache.get(key)!;
-  const settings = await getSettings();
-  const raw = withCoverage(input, await analyzers[mode].analyze(input));
+  let raw = input.kind === "post" ? cache.get(key) : undefined;
+  if (!raw) {
+    raw = withCoverage(input, await analyzers[mode].analyze(input));
+    // A cloud request refused by the gate falls back to the local engine: never cache that under "cloud".
+    if (input.kind === "post" && (mode === "local" || raw.source !== "local")) cache.set(key, raw);
+  }
   const result = featuresOf(settings).calibration ? calibrateResult(raw) : raw;
-  if (input.kind === "post") cache.set(key, result);
   // The user's own draft is not feed exposure → never logged. Awaited, so the dashboard is never behind the overlay.
   if (input.item.kind !== "draft") await log.record(input, result);
   return result;
@@ -277,10 +308,13 @@ async function factCheck(req: FactCheckRequest): Promise<FactCheckResult> {
   const settings = await getSettings();
   const t0 = Date.now();
   const offline = (summary: string): FactCheckResult => ({ claim: req.claim, verdict: "unverifiable", confidence: 0, summary, sources: [], checkedAt: Date.now(), latencyMs: 0, status: "offline" });
+  if (!settings.enabled) return offline("Fedo is switched off.");
   if (!featuresOf(settings).factCheck) return offline("Fact-checks are switched off in the Fedo settings.");
   // Local mode promises that nothing leaves the browser → no web search, say so instead.
   if ((settings.mode ?? "local") === "local") return offline("Fact-checks search the web, so they need the Cloud mode (Fedo popup → Analysis → Cloud).");
-  const key = req.claim.trim().toLowerCase();
+  // The same sentence can be true about one subject and false about another ("It doubled last year"): the key
+  // carries everything the checker sees, not just the claim.
+  const key = JSON.stringify([req.claim.trim().toLowerCase(), req.context?.trim() ?? "", req.url ?? "", req.lang ?? ""]);
   const hit = factCache.get(key);
   if (hit && Date.now() - hit.checkedAt < 6 * 3600_000) return hit;
   const res = await factChecker.check(req).catch((e): FactCheckResult => ({ ...offline(String(e?.message ?? e)), status: "error", latencyMs: Date.now() - t0 }));
@@ -292,7 +326,7 @@ async function factCheck(req: FactCheckRequest): Promise<FactCheckResult> {
 async function checkFrames(frames: VideoFrames, item?: FeedItem): Promise<MediaVerdict> {
   const settings = await getSettings();
   const none: MediaVerdict = { mediaIndex: frames.mediaIndex, type: "video", aiScore: 0, label: "unknown", provider: "vision" };
-  if (!featuresOf(settings).mediaCheck) return none;
+  if (!settings.enabled || !featuresOf(settings).mediaCheck) return none;
   // Local mode: only the platform's own label may be used (no network).
   if ((settings.mode ?? "local") === "local") return item?.labels?.aiGenerated ? mediaChecker.checkFrames(frames, item) : none;
   return mediaChecker.checkFrames(frames, item);
@@ -301,30 +335,31 @@ async function checkFrames(frames: VideoFrames, item?: FeedItem): Promise<MediaV
 // ── v0.3: run Fedo on any page, on request ─────────────────────────────────────────────
 // No permanent access to every site: `activeTab` grants the current tab for this one click (popup button or
 // context menu). The content script reads the flag below and treats the page as an article / a selection.
-async function injectInto(tabId: number, flags: { web?: boolean; selection?: string; frameId?: number }): Promise<void> {
-  const target = { tabId, frameIds: [flags.frameId ?? 0] };
-  if (flags.web) {
-    await chrome.scripting.executeScript({ target, func: () => { (window as unknown as { __FEDO_WEB__?: boolean }).__FEDO_WEB__ = true; } });
-  }
+async function injectInto(tabId: number, flags: { web?: boolean; selection?: string; frameId?: number }): Promise<boolean> {
+  const frameId = flags.frameId ?? 0;
+  const target = { tabId, frameIds: [frameId] };
   const [{ result: loaded } = { result: false }] = await chrome.scripting.executeScript({
     target,
     func: () => Boolean((window as unknown as { __FEDO_LOADED__?: boolean }).__FEDO_LOADED__),
   });
   if (!loaded) await chrome.scripting.executeScript({ target, files: ["content.js"] });
-  // The selection travels through extension messaging to exactly the frame it was marked in:
-  // never through the page (a DOM event would be readable by the site and by the parent page of an iframe).
-  if (flags.selection) {
-    await chrome.tabs.sendMessage(tabId, { type: "fedo/selection", text: flags.selection }, { frameId: flags.frameId ?? 0 });
-  }
+  // The action travels through extension messaging to exactly the frame it was meant for, never through the page
+  // (a DOM event would be readable by the site and by the parent page of an iframe). The content script registers
+  // its listener synchronously and answers once the action really started, so nothing is lost or reported falsely.
+  const message = flags.selection ? { type: "fedo/selection", text: flags.selection } : { type: "fedo/webPage" };
+  const ack = (await chrome.tabs.sendMessage(tabId, message, { frameId })) as { started?: boolean } | undefined;
+  return ack?.started === true;
 }
 
 async function analyzeActiveTab(): Promise<{ injected: boolean; reason?: string }> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return { injected: false, reason: "This page cannot be analyzed (browser or extension page)." };
-  if (!featuresOf(await getSettings()).webPages) return { injected: false, reason: "Page checks are switched off in the settings." };
+  const settings = await getSettings();
+  if (!settings.enabled) return { injected: false, reason: "Fedo is switched off." };
+  if (!featuresOf(settings).webPages) return { injected: false, reason: "Page checks are switched off in the settings." };
   try {
-    await injectInto(tab.id, { web: true });
-    return { injected: true };
+    const started = await injectInto(tab.id, { web: true });
+    return started ? { injected: true } : { injected: false, reason: "Fedo could not start on this page." };
   } catch (e) {
     return { injected: false, reason: String((e as Error)?.message ?? e) };
   }
@@ -332,11 +367,14 @@ async function analyzeActiveTab(): Promise<{ injected: boolean; reason?: string 
 
 const MENU_ID = "fedo-check-selection";
 // Created on install AND on every browser start: Firefox (event page) does not keep menus across restarts.
+// Promise style (no callback): Firefox's promise-based `browser` namespace is used there (see scripts/build.mjs).
 const createMenu = () =>
-  chrome.contextMenus.removeAll(() => {
-    const de = (chrome.i18n?.getUILanguage?.() ?? "en").startsWith("de");
-    chrome.contextMenus.create({ id: MENU_ID, title: de ? "Mit Fedo prüfen: „%s“" : "Check with Fedo: “%s”", contexts: ["selection"] });
-  });
+  Promise.resolve(chrome.contextMenus.removeAll())
+    .catch(() => {})
+    .then(() => {
+      const de = (chrome.i18n?.getUILanguage?.() ?? "en").startsWith("de");
+      chrome.contextMenus.create({ id: MENU_ID, title: de ? "Mit Fedo prüfen: „%s“" : "Check with Fedo: “%s”", contexts: ["selection"] });
+    });
 // iOS Safari has no context menus: everything else (the message router below) must still register.
 if (chrome.contextMenus) {
   chrome.runtime.onInstalled.addListener(createMenu);

@@ -2,7 +2,7 @@
  * GLUE — content script. Wires scraper → background (AI) → UI.
  * Keep this file thin. Logic belongs in scraper/, ai/ or ui/.
  */
-import { DEFAULT_SETTINGS, featuresOf, type AudioChunk, type FactCheckRequest, type FeedItem, type OverlayState, type Platform, type Settings, type TranscriptChunk, type VideoFrames, type VideoProgress } from "@contracts";
+import { DEFAULT_SETTINGS, featuresOf, type ScraperSink, type AudioChunk, type FactCheckRequest, type FeedItem, type OverlayState, type Platform, type Settings, type TranscriptChunk, type VideoFrames, type VideoProgress } from "@contracts";
 import { send } from "@contracts/messages";
 import { createScraper, detectPlatform } from "../../scraper";
 import { createOverlay } from "../../ui";
@@ -36,23 +36,53 @@ function withMedia(entry: Entry, result: import("@contracts").AnalysisResult): i
 const STT_LATENCY_MS = 6_000;
 
 /** Flags the background sets before injecting this script on request (see background.ts → injectInto). */
-type FedoWindow = Window & { __FEDO_LOADED__?: boolean; __FEDO_WEB__?: boolean };
+type FedoWindow = Window & { __FEDO_LOADED__?: boolean };
 const fw = window as FedoWindow;
 
 /** Feeds that are switched on by a feature flag (X and TikTok are always on, as before v0.3). */
 const FLAGGED: Partial<Record<Platform, "reddit" | "facebook" | "instagram">> = { reddit: "reddit", facebook: "facebook", instagram: "instagram" };
 
-async function main() {
-  // The script can be injected twice (manifest + "Check this page"): the second copy only hands over its flags.
+function main() {
+  // The script can be injected twice (manifest + "Check this page"): the second copy does nothing.
   if (fw.__FEDO_LOADED__) return;
   fw.__FEDO_LOADED__ = true;
 
+  // Registered synchronously, before the first await: the background sends right after injecting this script.
+  // Actions wait in a queue until the settings are loaded, and are acknowledged once they really started.
+  let controls: { selection(text: string): void; web(): boolean } | undefined;
+  const queued: Array<() => void> = [];
+  const whenReady = (fn: () => void) => (controls ? fn() : queued.push(fn));
+  // Private channel from the background (never a DOM event: the page could read it).
+  chrome.runtime.onMessage.addListener((msg: { type?: string; text?: string }, sender, sendResponse: (r: unknown) => void) => {
+    if (sender.id !== chrome.runtime.id) return;
+    if (msg?.type === "fedo/selection" && typeof msg.text === "string") {
+      const text = msg.text;
+      whenReady(() => {
+        controls!.selection(text);
+        sendResponse({ started: true });
+      });
+      return true;
+    }
+    if (msg?.type === "fedo/webPage") {
+      whenReady(() => sendResponse({ started: controls!.web() }));
+      return true;
+    }
+  });
+
+  run((c) => {
+    controls = c;
+    for (const fn of queued.splice(0)) fn();
+  }).catch((e) => console.error("[fedo]", e));
+}
+
+async function run(ready: (controls: { selection(text: string): void; web(): boolean }) => void) {
   let settings: Settings = { ...DEFAULT_SETTINGS, ...(await send({ type: "fedo/getSettings" })) };
   const feed = detectPlatform(location.hostname);
   const flag = feed ? FLAGGED[feed] : undefined;
-  // A feed whose flag is off behaves like any other website: nothing runs unless the user asks for it.
-  let platform: Platform | null = feed && (!flag || featuresOf(settings)[flag]) ? feed : null;
-  if (!platform && fw.__FEDO_WEB__) platform = "web";
+  /** set by "Check this page": the user asked for this one page */
+  let webRequested = false;
+  // A feed whose flag is off behaves like any other website: nothing runs (no Buddy, no observer) unless asked for.
+  const desired = (): Platform | null => (feed && (!flag || featuresOf(settings)[flag]) ? feed : webRequested ? "web" : null);
 
   const overlayOptions = () => ({
     minScore: settings.minScore,
@@ -61,25 +91,20 @@ async function main() {
     cloud: (settings.mode ?? "local") === "cloud",
     actions: { factCheck: (req: FactCheckRequest) => send({ type: "fedo/factCheck", req }) },
   });
-  let overlay = createOverlay(overlayOptions());
+  // Created on first use only: an inactive page gets no Buddy.
+  let overlay: ReturnType<typeof createOverlay> | undefined;
+  const ui = () => (overlay ??= createOverlay(overlayOptions()));
   const items = new Map<string, Entry>();
 
   // Text the user marked on the page + "Check with Fedo" in the context menu.
   const checkSelection = (text: string) => {
     const claim = text.trim().replace(/\s+/g, " ");
-    if (claim) overlay.showFactCheck?.({ claim, url: location.href, lang: (document.documentElement.lang || navigator.language || "en").slice(0, 2) });
+    if (claim) ui().showFactCheck?.({ claim, url: location.href, lang: (document.documentElement.lang || navigator.language || "en").slice(0, 2) });
   };
-  // Private channel from the background (never a DOM event: the page could read it).
-  chrome.runtime.onMessage.addListener((msg: { type?: string; text?: string }, sender) => {
-    if (sender.id !== chrome.runtime.id || msg?.type !== "fedo/selection" || typeof msg.text !== "string") return;
-    checkSelection(msg.text);
-  });
-  // "Check this page" clicked again on a page where Fedo already runs: nothing to do (an article is analyzed once).
-  if (!platform) return;
 
   function show(entry: Entry, state: OverlayState) {
     entry.state = state.status === "error" || !entry.progress ? state : { ...state, progress: entry.progress };
-    if (settings.enabled) overlay.render(entry.item.id, entry.anchor, entry.state);
+    if (settings.enabled) ui().render(entry.item.id, entry.anchor, entry.state);
   }
 
   /** Re-render the current state (e.g. progress changed, analysis unchanged). */
@@ -108,27 +133,38 @@ async function main() {
       .catch((e) => seq === entry.seq && !entry.transcript.length && show(entry, { status: "error", message: String(e) }));
   }
 
-  // Popup changes apply live: no tab reload needed.
+  // Popup changes apply live: no tab reload needed. Registered on every page, also inactive ones, so switching a
+  // feed (Reddit, Facebook, Instagram) on or off starts or stops it right away.
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !changes.settings) return;
     const next: Settings = { ...DEFAULT_SETTINGS, ...(changes.settings.newValue as Partial<Settings>) };
     const wasEnabled = settings.enabled;
     settings = next;
-    overlay.clear();
-    overlay = createOverlay(overlayOptions());
+    if (overlay) {
+      overlay.clear();
+      overlay = undefined;
+    }
+    sync();
     if (!settings.enabled) return;
     for (const entry of items.values()) {
       if (!entry.state || (!wasEnabled && entry.state.status === "pending")) {
         show(entry, { status: "pending" });
         analyze(entry);
       } else {
-        overlay.render(entry.item.id, entry.anchor, entry.state);
+        ui().render(entry.item.id, entry.anchor, entry.state);
       }
     }
   });
 
-  const scraper = createScraper(platform);
-  scraper.start({
+  const sink: ScraperSink = {
+    // Local mode / switched off: the scraper fetches nothing of its own (captions, media, local speech-to-text).
+    networkAllowed: () => settings.enabled && (settings.mode ?? "local") === "cloud",
+
+    onAudioUnavailable(itemId) {
+      const entry = items.get(itemId);
+      if (entry && settings.enabled && !entry.progress) setProgress(entry, { phase: "unavailable" });
+    },
+
     onItem(item, anchor) {
       const entry: Entry = { item, anchor, transcript: [], seq: 0, pendingAudio: 0 };
       items.set(item.id, entry);
@@ -211,9 +247,35 @@ async function main() {
 
     onItemRemoved(itemId) {
       items.delete(itemId);
-      overlay.remove(itemId);
+      overlay?.remove(itemId);
+    },
+  };
+
+  let platform: Platform | null = null;
+  let stopScraper: (() => void) | undefined;
+  /** Start, stop or switch the scraper to match the settings. Switching drops the old items and their hints. */
+  function sync() {
+    const want = desired();
+    if (want === platform) return;
+    stopScraper?.();
+    stopScraper = undefined;
+    for (const id of items.keys()) overlay?.remove(id);
+    items.clear();
+    platform = want;
+    if (!platform) return;
+    ui();
+    stopScraper = createScraper(platform).start(sink);
+  }
+  sync();
+
+  ready({
+    selection: checkSelection,
+    web() {
+      webRequested = true;
+      sync();
+      return platform !== null;
     },
   });
 }
 
-main().catch((e) => console.error("[fedo]", e));
+main();

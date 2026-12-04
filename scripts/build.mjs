@@ -76,7 +76,12 @@ function buildsFor(target) {
     target: ESBUILD_TARGET[target],
     sourcemap: target === "chromium" ? "inline" : false,
     logLevel: "info",
-    define: { __FEDO_CONFIG__: JSON.stringify(config), __FEDO_TARGET__: JSON.stringify(target) },
+    define: {
+      __FEDO_CONFIG__: JSON.stringify(config),
+      __FEDO_TARGET__: JSON.stringify(target),
+      // Firefox: `chrome.*` is the callback-style porting aid there; the code awaits promises → use `browser.*`.
+      ...(target === "firefox" ? { chrome: "browser" } : {}),
+    },
   };
   return [
     { ...common, entryPoints: ["extension/src/background.ts"], outfile: `${out}/background.js`, format: "esm" },

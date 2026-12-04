@@ -63,7 +63,7 @@ interface Entry {
   pendingSince?: number;
   /** calm mode: the reader chose to see this dimmed post */
   revealed: boolean;
-  /** full-post cover for AI slop, and whether the reader dismissed it */
+  /** AI-slop hint above the post (never covering it), and whether the reader dismissed it */
   cover?: HTMLElement;
   slopDismissed: boolean;
   /** AI-media pills on the post's pictures/videos */
@@ -647,17 +647,20 @@ const SLOP_KEYS = ["possible_ai_slop", "synthetic_media"] as const;
 const SLOP_MIN = 0.85;
 export const isSlop = (r: AnalysisResult) => r.signals.some((s) => (SLOP_KEYS as readonly string[]).includes(s.key) && s.score >= SLOP_MIN);
 
-/** Lays a full-width cover over the whole post when it reads as mass-produced AI content. The reader can dismiss it. */
+/**
+ * A slim hint ABOVE the post when it reads as mass-produced AI content. In the page flow (prepended to the post), so it
+ * never covers a single pixel of the post: nothing is hidden, the reader decides. One click dismisses it.
+ */
 function renderCover(e: Entry, state: OverlayState, enabled: boolean, theme: ThemeId, onDismiss: () => void) {
   const show = enabled && !e.slopDismissed && state.status === "done" && !state.result.partial && isSlop(state.result);
   if (!show) { e.cover?.remove(); e.cover = undefined; return; }
   if (!e.cover || !e.cover.isConnected) {
-    if (getComputedStyle(e.anchor).position === "static") e.anchor.style.position = "relative";
     const cover = document.createElement("fedo-cover");
-    for (const ev of ["click", "mousedown", "pointerdown", "touchstart", "wheel"]) cover.addEventListener(ev, (x) => x.stopPropagation());
+    cover.style.display = "block";
+    for (const ev of ["click", "mousedown", "pointerdown", "touchstart"]) cover.addEventListener(ev, (x) => x.stopPropagation());
     const root = cover.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${OVERLAY_CSS}</style><div class="cover"></div>`;
-    e.anchor.appendChild(cover);
+    root.innerHTML = `<style>${OVERLAY_CSS}</style><div class="cover" role="note"></div>`;
+    e.anchor.prepend(cover);
     e.cover = cover;
   }
   e.cover.dataset.theme = theme;
@@ -665,11 +668,10 @@ function renderCover(e: Entry, state: OverlayState, enabled: boolean, theme: The
   const top = r.signals.filter((s) => (SLOP_KEYS as readonly string[]).includes(s.key)).sort((a, b) => b.score - a.score)[0]!;
   const box = e.cover.shadowRoot!.querySelector(".cover")!;
   box.innerHTML = `
-    <button class="x" aria-label="Show post">×</button>
-    <div class="tag">AI slop</div>
-    <div class="why">${esc(SIGNALS[top.key].label)} <b>${pct(top.score)}</b>${top.evidence ? ` · <q>${esc(top.evidence)}</q>` : ""}</div>
-    <button class="btn secondary show">Show post anyway</button>`;
-  box.querySelectorAll("button").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); onDismiss(); }));
+    <span class="tag">AI slop?</span>
+    <span class="why">${esc(SIGNALS[top.key].label)} <b>${pct(top.score)}</b></span>
+    <button class="x" aria-label="Dismiss hint">×</button>`;
+  box.querySelector("button")!.addEventListener("click", (ev) => { ev.stopPropagation(); onDismiss(); });
 }
 
 // ── live tracker bookkeeping ───────────────────────────────────────────────────────────
