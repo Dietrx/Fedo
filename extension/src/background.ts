@@ -340,7 +340,7 @@ if (chrome.contextMenus) {
   chrome.runtime.onStartup.addListener(createMenu);
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== MENU_ID || !tab?.id || !info.selectionText) return;
-    injectInto(tab.id, { selection: info.selectionText.slice(0, 600), frameId: info.frameId }).catch((e) => console.warn("[fedo] selection check failed", e));
+    injectInto(tab.id, { selection: info.selectionText.slice(0, 5000) /* the checker itself answers honestly when a selection is too long */, frameId: info.frameId }).catch((e) => console.warn("[fedo] selection check failed", e));
   });
 }
 
