@@ -101,6 +101,8 @@ export function mapTikTokItem(raw: TikTokItemRaw, now: number = Date.now()): Map
   const text = fullDescription(raw);
   const structured = [...(raw.textExtra ?? []), ...(raw.contents ?? []).flatMap((c) => c.textExtra ?? [])];
 
+  const sponsored = raw.isAd === true;
+  const aiGenerated = typeof raw.AIGCDescription === "string" && raw.AIGCDescription.trim().length > 0;
   const item: FeedItem = {
     id: `tiktok:${rawId}`,
     platform: "tiktok",
@@ -111,6 +113,7 @@ export function mapTikTokItem(raw: TikTokItemRaw, now: number = Date.now()): Map
     media: mediaOf(raw),
     createdAt: raw.createTime ? new Date(raw.createTime * 1000).toISOString() : undefined,
     scrapedAt: now,
+    ...(sponsored || aiGenerated ? { labels: { ...(sponsored && { sponsored }), ...(aiGenerated && { aiGenerated }) } } : {}),
   };
 
   const caption = pickCaption(raw);

@@ -102,3 +102,11 @@ test("garbage input is rejected instead of throwing", () => {
   assert.equal(isTikTokItemRaw({ id: "1", author: {} }), true, "API shape");
   assert.equal(mapTikTokItem({} as TikTokItemRaw), null);
 });
+
+test("TikTok maps the ad flag and a displayed AI label", () => {
+  const author = { uniqueId: "example" };
+  assert.deepEqual(mapTikTokItem({ id: "3", author, isAd: true, AIGCDescription: "Creator labeled as AI-generated" })?.item.labels,
+    { sponsored: true, aiGenerated: true });
+  assert.equal(mapTikTokItem({ id: "4", author, isAd: false, AIGCDescription: " " })?.item.labels, undefined);
+  assert.equal(mapTikTokItem(capture.itemWithCaptions)?.item.labels, undefined, "ShowAIGC alone does not attach a label");
+});

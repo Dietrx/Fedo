@@ -5,20 +5,34 @@
 import type { Platform, Scraper } from "@contracts";
 import { createXScraper } from "./platforms/x";
 import { createTikTokScraper } from "./platforms/tiktok";
+import { createRedditScraper } from "./platforms/reddit";
+import { createFacebookScraper } from "./platforms/facebook";
+import { createInstagramScraper } from "./platforms/instagram";
+import { createWebScraper } from "./platforms/web";
 import { watchVideos } from "./video";
 
 export function detectPlatform(hostname: string): Platform | null {
   if (/(^|\.)(x|twitter)\.com$/.test(hostname)) return "x";
   if (/(^|\.)tiktok\.com$/.test(hostname)) return "tiktok";
+  if (/^(www\.)?reddit\.com$/.test(hostname)) return "reddit";
+  if (/^(www\.)?facebook\.com$/.test(hostname)) return "facebook";
+  if (hostname === "www.instagram.com") return "instagram";
   return null;
 }
 
-/** v0.3 wave 0: platforms without an adapter yet get a scraper that does nothing (Team D replaces this). */
-const NOOP = (platform: Platform): Scraper => ({ platform, start: () => () => {} });
+const factories: Record<Platform, () => Scraper> = {
+  x: createXScraper,
+  tiktok: createTikTokScraper,
+  reddit: createRedditScraper,
+  facebook: createFacebookScraper,
+  instagram: createInstagramScraper,
+  web: createWebScraper,
+};
 
 export function createScraper(platform: Platform): Scraper {
-  const posts = platform === "x" ? createXScraper() : platform === "tiktok" ? createTikTokScraper() : NOOP(platform);
-  // Posts come from the platform scraper; the audio of the playing video comes from the shared watcher.
+  const posts = factories[platform]();
+  // Page checks take a snapshot. The feeds also watch playing videos for audio and frames.
+  if (platform === "web") return posts;
   return {
     platform,
     start(sink) {
