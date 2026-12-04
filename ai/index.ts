@@ -3,7 +3,7 @@
  * Contract: AnalysisInput in → AnalysisResult out (see contracts/types.ts).
  * Rule: no `chrome.*`, no `document` in here → everything runs in Node via `npm run dev:ai`.
  */
-import type { Analyzer, AnalyzerConfig } from "@contracts";
+import type { AnalysisResult, Analyzer, AnalyzerConfig } from "@contracts";
 import { withCoverage } from "./coverage";
 import { withEnrichment } from "./enrich";
 import { createMockAnalyzer } from "./mock";
@@ -14,6 +14,8 @@ import { createVision } from "./vision";
 import { withVision } from "./with-vision";
 export { createTranscriber } from "./stt";
 export { createFactChecker } from "./factcheck";
+import { overall } from "./assess";
+import { applyCalibration, loadCalibration } from "./calibration";
 export { createMediaChecker } from "./media-check";
 
 /** Every analyzer gets the live-video wrapper (throttling + coalescing of transcript updates, timeline) and `coverage`. */
@@ -36,4 +38,18 @@ function createBaseAnalyzer(config: AnalyzerConfig): Analyzer {
     return createJevAnalyzer(config.jevApiUrl, config.jevApiKey);
   }
   return createMockAnalyzer();
+}
+
+/**
+ * v0.3: optional calibration of the displayed percentages (feature flag "calibration", off by default).
+ * A table is only used for the analyzer it was fitted on (eval/calibrate.ts writes `analyzer`), and only when it
+ * has curves; otherwise the result is returned unchanged. The overall level is recomputed from the calibrated scores.
+ */
+export function calibrateResult(result: AnalysisResult): AnalysisResult {
+  const table = loadCalibration();
+  if (!Object.keys(table.signals).length) return result;
+  const fittedFor = result.source === "local" || result.source === "mock" ? "local" : "jev";
+  if (table.analyzer !== fittedFor) return result;
+  const calibrated = applyCalibration(result, table);
+  return { ...calibrated, overall: overall(calibrated.signals) };
 }

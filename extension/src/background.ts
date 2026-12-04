@@ -23,7 +23,7 @@ import {
   type StatsWindow,
 } from "@contracts";
 import type { Request, Response } from "@contracts/messages";
-import { createAnalyzer, createFactChecker, createMediaChecker, createTranscriber } from "../../ai";
+import { calibrateResult, createAnalyzer, createFactChecker, createMediaChecker, createTranscriber } from "../../ai";
 
 // ── analyzers ────────────────────────────────────────────────────────────────────────
 // "local" never talks to the network. "cloud" is Jev when the build has a key, else local too.
@@ -46,7 +46,9 @@ async function analyze(input: AnalysisInput): Promise<AnalysisResult> {
   const key = `${mode}:${input.item.id}`;
   // Posts are immutable → cache. Transcripts change → always re-analyze.
   if (input.kind === "post" && cache.has(key)) return cache.get(key)!;
-  const result = withCoverage(input, await analyzers[mode].analyze(input));
+  const settings = await getSettings();
+  const raw = withCoverage(input, await analyzers[mode].analyze(input));
+  const result = featuresOf(settings).calibration ? calibrateResult(raw) : raw;
   if (input.kind === "post") cache.set(key, result);
   // The user's own draft is not feed exposure → never logged. Awaited, so the dashboard is never behind the overlay.
   if (input.item.kind !== "draft") await log.record(input, result);
