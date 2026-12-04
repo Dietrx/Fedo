@@ -132,6 +132,55 @@
       .det .open:hover { color: var(--ink); }
       .empty { padding: 40px 0; text-align: center; color: var(--ink-muted); display: grid; gap: 12px; justify-items: center; }
       .foot { text-align: center; margin-top: 8px; }
+
+      #topicHistory { --topic-blue: #287db4; --topic-rose: #bc6298; min-width: 0; }
+      [data-theme^="dark"] #topicHistory { --topic-blue: #69b4e6; --topic-rose: #e48fc0; }
+      #topicHistory h2 { margin: 0; font: 700 20px/26px var(--font-display); }
+      #topicHistory p { margin: 0; }
+      #topicHistory [hidden], #topicStatus:empty { display: none; }
+      .topic-heading, .topic-controls, .topic-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+      .topic-heading, .topic-summary { justify-content: space-between; }
+      .topic-controls select { max-width: 100%; padding: 6px 10px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); font: inherit; color: var(--ink); background: var(--surface-sunken); }
+      .topic-controls select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .topic-summary { margin-top: 16px; padding: 8px 10px 8px 14px; background: var(--surface-sunken); border-radius: var(--radius-sm); }
+      .topic-summary p { flex: 1 1 180px; }
+      #topicHistory .btn { transition: none; padding: 0 10px; }
+      #topicHistory #topicStatus, #topicStats, #topicDetails { margin-top: 16px; }
+      .topic-months, .topic-legend { list-style: none; margin: 0; padding: 0; }
+      .topic-month { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 4fr); align-items: center; gap: 2px 16px; border-top: 1px solid var(--hairline); padding: 8px 0; }
+      .topic-month time { font-weight: 600; }
+      .topic-meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--ink-muted); font-size: 12px; }
+      .topic-bar { display: flex; height: 16px; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-sunken); }
+      .topic-bar .topic-swatch + .topic-swatch { box-shadow: inset 1px 0 var(--surface); }
+      .topic-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; font-size: 13px; }
+      .topic-legend li { display: inline-flex; gap: 6px; align-items: center; }
+      .topic-legend .topic-swatch { width: 14px; height: 14px; border-radius: 2px; }
+      .topic-swatch { background-color: var(--topic-fill); --pattern: color-mix(in srgb, var(--surface) 72%, transparent); }
+      .topic-swatch[data-tone="0"] { --topic-fill: var(--cat-political); }
+      .topic-swatch[data-tone="1"] { --topic-fill: var(--cat-rhetoric); }
+      .topic-swatch[data-tone="2"] { --topic-fill: var(--clean); }
+      .topic-swatch[data-tone="3"] { --topic-fill: var(--topic-blue); }
+      .topic-swatch[data-tone="4"] { --topic-fill: var(--cat-credibility); }
+      .topic-swatch[data-tone="5"] { --topic-fill: var(--topic-rose); }
+      .topic-swatch[data-tone="other"] { --topic-fill: var(--cat-other); }
+      /* Repeat the same textures in the legend and chart so the colour-blind themes never rely on hue alone. */
+      [data-theme$="-cb"] .topic-swatch[data-tone="1"] { background-image: repeating-linear-gradient(45deg, transparent 0 4px, var(--pattern) 4px 6px); }
+      [data-theme$="-cb"] .topic-swatch[data-tone="2"] { background-image: radial-gradient(circle, var(--pattern) 1px, transparent 2px); background-size: 5px 5px; }
+      [data-theme$="-cb"] .topic-swatch[data-tone="3"] { background-image: repeating-linear-gradient(0deg, transparent 0 3px, var(--pattern) 3px 4px); }
+      [data-theme$="-cb"] .topic-swatch[data-tone="4"] { background-image: repeating-linear-gradient(90deg, transparent 0 3px, var(--pattern) 3px 4px); }
+      [data-theme$="-cb"] .topic-swatch[data-tone="5"] { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--pattern) 4px 6px); }
+      [data-theme$="-cb"] .topic-swatch[data-tone="other"] { background-image: repeating-linear-gradient(90deg, transparent 0 5px, var(--pattern) 5px 7px), repeating-linear-gradient(0deg, transparent 0 5px, var(--pattern) 5px 7px); }
+      .topic-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; }
+      .topic-table th, .topic-table td { border-bottom: 1px solid var(--hairline); padding: 8px; text-align: left; }
+      .topic-table thead th { color: var(--ink-muted); font-size: 12px; }
+      .topic-table tbody th { font-weight: 500; }
+      .topic-table td { white-space: nowrap; }
+      .topic-table-wrap { overflow-x: auto; }
+      .topic-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      @media (max-width: 580px) {
+        .topic-month { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+        .topic-meta { grid-column: 1; }
+      }
     </style>
   </head>
   <body>
@@ -154,6 +203,41 @@
         <div class="card"><h2 class="micro">With signals</h2><div class="readout" id="nSig">0</div><div class="sub" id="nSigSub">0% of feed</div></div>
         <div class="card"><h2 class="micro"><span class="hint" title="Posts whose overall use of persuasion techniques the analyzer rates 'high'. Not a judgment of the opinion.">Heavy use</span></h2><div class="readout" id="nHigh">0</div><div class="sub">overall level high</div></div>
         <div class="card"><h2 class="micro"><span class="hint" title="Posts that read as mass-produced AI content (possible_ai_slop or synthetic_media ≥ 85%). Fedo covered them in the feed.">AI slop</span></h2><div class="readout" id="nSlop">0</div><div class="sub">posts covered</div></div>
+      </section>
+
+
+      <section class="card" id="topicHistory" aria-labelledby="topicHeading">
+        <div class="topic-heading">
+          <h2 id="topicHeading">Your topics</h2>
+          <div class="topic-controls">
+            <span class="sub" id="topicDemo" hidden></span>
+            <label id="topicRangeLabel" for="topicRange"></label>
+            <select id="topicRange"></select>
+          </div>
+        </div>
+        <div class="topic-summary" id="topicSummary" hidden>
+          <p id="topicAwareness" aria-live="polite"></p>
+          <button type="button" class="btn ghost" id="topicDismiss">×</button>
+        </div>
+        <p class="sub" id="topicStatus" role="status"></p>
+        <div id="topicStats" hidden>
+          <ul class="topic-legend" id="topicLegend"></ul>
+          <ol class="topic-months" id="topicMonths" aria-describedby="topicChartNote"></ol>
+          <p class="sub" id="topicChartNote"></p>
+        </div>
+        <div id="topicDetails" hidden>
+          <div class="topic-controls">
+            <label id="topicDetailLabel" for="topicDetailMonth"></label>
+            <select id="topicDetailMonth"></select>
+          </div>
+          <div class="topic-table-wrap" tabindex="0" role="region" aria-labelledby="topicDetailLabel">
+            <table class="topic-table" aria-labelledby="topicDetailLabel" aria-describedby="topicTableNote">
+              <thead><tr id="topicHeaders"></tr></thead>
+              <tbody id="topicRows"></tbody>
+            </table>
+          </div>
+          <p class="sub" id="topicTableNote"></p>
+        </div>
       </section>
 
       <section class="grid2">
