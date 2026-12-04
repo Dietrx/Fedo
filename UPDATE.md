@@ -10,6 +10,32 @@
 
 ---
 
+## 2026-12-04 · `feat/buddy-factcheck-platforms` · All paths · v0.3: buddy UI, fact-checks, AI-media banner, Reddit/FB/IG/web, topics dashboard, eval system, every browser
+
+**What changed** (built by five agent teams: Claude + Codex gpt-6.2-astra / gpt-6.2-sol, every diff cross-reviewed by the other model family; plan in `docs/plan/AGENT_PLAN.md`):
+- **contracts/** (additive only, all new fields optional): platforms `reddit | facebook | instagram | web`, `FeedItem.title/outlet/labels`,
+  `AnalysisResult.topics/claims/media`, `FactCheckRequest/Result`, `MediaVerdict`, `VideoFrames`, `TopicMonth`, `FeatureFlags`
+  (+ `featuresOf`), `PLATFORM_LABELS`, `TOPICS`, new messages (`fedo/factCheck`, `fedo/checkFrames`, `fedo/getTopicHistory`,
+  `fedo/analyzeActiveTab`), `ScraperSink.onFrames`, `OverlayRenderer.showFactCheck`, `FactChecker`, `MediaChecker`.
+- **scraper/**: Reddit, Facebook + Instagram (experimental), web article extraction, platform labels (TikTok AI/ad, X notes/promoted),
+  Firefox audio capture (`mozCaptureStream`), video still frames for the AI-media check.
+- **ai/**: fact-check (OpenRouter web plugin, citations only, 14 s cap), claims, per-image AI verdicts (+ optional Sightengine),
+  frame checks, topics (Jev topic questions in Cloud mode, word list offline), calibration hook (flag, identity by default),
+  broader local lexicon. Technique scores in Cloud mode unchanged.
+- **ui/**: layouts Buddy + Focus (default still "Top right"), fact-check card, AI pills, topic tags, popup feature switches +
+  "Check this page", topics dashboard. HUD/strip render identical to before (snapshot test).
+- **extension/ + scripts/**: one `OPENROUTER_API_KEY` fills every endpoint (only from `.env`, never the shell), builds for
+  Chromium/Firefox/Safari, icons, `npm run package` (refuses builds with keys), context menu "Check with Fedo",
+  local mode never uploads audio.
+- **eval/**: gold sets, metrics (F1, Brier, ECE, AUC), SemEval importers, dev/holdout split, calibration fitter.
+
+**What you need to do:**
+- `git pull`, `npm install`, `npm run build:all`, reload the extension and the tab. Firefox/Safari: `docs/INSTALL.md`.
+- New scripts: `test:ai`, `test:ui`, `test:topics`, `test:eval`, `eval:text`, `eval:topics`, `eval:factcheck`, `eval:calibrate`.
+- **Felix / Franz:** please confirm the contract additions (all optional; nothing renamed).
+
+---
+
 ## 2026-09-21 · `chore/jury-ready` · All paths · Repository prepared for the jury: English docs, security audit, anonymised fixture
 
 **What changed:**

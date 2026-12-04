@@ -1,6 +1,6 @@
 # Fedo Shield
 
-**A Chrome extension that shows you, live in your feed, which persuasion techniques a post is using on you.**
+**A browser extension that shows you, live in your feed, which persuasion techniques a post is using on you.**
 Fear framing, us-vs-them, scapegoating, unsupported numbers, engagement bait, AI-generated images. On X and
 (experimentally) TikTok, for text, pictures and the spoken words of videos.
 
@@ -28,6 +28,27 @@ hides anything. It adds context next to the post and leaves the decision to you.
 - **Calm mode** dims high-intensity posts (one click to reveal). Four themes, two of them colour-blind safe.
 - **Local or cloud, your choice.** "Local" runs a rule engine inside the extension and sends nothing anywhere.
   "Cloud" adds the language models described below.
+
+### New in v0.3
+
+- **Fedo as a buddy.** Four ways to show results: *Buddy* (a small companion that only speaks up when a technique is
+  at or above your threshold, 50 % by default), *Focus* (a big side panel with everything about the post in view),
+  *Top right* and *Under post* (as before).
+- **Fact-check a claim** in ≤ 15 s: next to a check-worthy sentence, or mark any text on any page → right-click →
+  *Check with Fedo*. The answer says whether the **sources found** support it ("Supported" / "Not supported" /
+  "Disputed" / "Not checkable"), with the links. Only sources returned by the web search are shown, never links the
+  model wrote. Cloud mode only.
+- **AI-generated media banner** on pictures and videos: "Likely AI-generated · 87 %", with where the hint comes from
+  (the platform's own label > content credentials > a detector > the vision model). A hint, never proof.
+- **More places:** X, TikTok, **Reddit**, **Facebook** and **Instagram** (experimental, off by default), and **any
+  news site or blog** via *Check this page* in the popup (only on click, no permanent access to every site).
+- **Topics dashboard:** what your feed served you over the last 3 / 6 / 12 months, by topic and platform, and how
+  much of each topic used strong persuasion techniques.
+- **Every browser:** Chrome, Edge, Brave, Arc, Opera, Vivaldi, Firefox 128+, Safari 17+ (`npm run build:all`, see
+  [`docs/INSTALL.md`](docs/INSTALL.md)).
+- **One key:** `OPENROUTER_API_KEY` in `.env` switches on every cloud feature.
+- **Measured, not guessed:** an eval system with a labelled gold set, calibration metrics and research-dataset
+  importers ([`eval/README.md`](eval/README.md)).
 
 ## How the analysis works
 
@@ -163,6 +184,20 @@ Rebuild, then choose **Analysis → Cloud** in the popup. Keys are compiled into
 - Thresholds and corrections are calibrated on a few hundred posts, not tens of thousands. That is why the wording is
   "shows patterns of", never "is manipulation".
 - X is the primary platform. TikTok support is experimental, and logged-out X pages use different markup.
+
+### Measurements on the v0.3 gold set (`eval/gold/core.jsonl`, 128 synthetic posts DE/EN)
+
+Split into a *dev* half (odd ids, used for tuning) and a *holdout* half (even ids, only for measuring), so the numbers
+show how well a change generalises. Small sets (2–8 positives per signal): treat as a direction, not a benchmark.
+
+| What | dev | holdout |
+|---|---|---|
+| Local engine, macro-F1 at 0.5 (before → after v0.3 lexicon work) | 0.45 → 0.89 | 0.34 → 0.36 |
+| Offline topic word list, macro-F1 (before → after) | 0.22 → 0.92 | 0.16 → 0.29 |
+| Jev (Cloud) on the same set | needs a key: `npm run eval:text -- --analyzer=jev` | |
+
+Lesson: tuning word lists on a few dozen examples barely generalises. The real levers are more labelled data
+(SemEval importers are included) and the Cloud models. In Cloud mode Jev now also answers the topic questions.
 
 ## How we built it
 
