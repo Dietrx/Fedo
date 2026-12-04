@@ -15,6 +15,7 @@ import { debug, extractHashtags, hash, trackFeed } from "../observe";
 import { listenBridge, mainWorldPresent, TIKTOK_ID_ATTR } from "../bridge";
 import { isTikTokItemRaw, mapTikTokItem, type MappedTikTok } from "./tiktok-item";
 import { createTranscriptController } from "../transcript/controller";
+import { emitPost } from "./media";
 
 const SEL = {
   post: 'article[data-e2e="feed-video"], [data-e2e="recommend-list-item-container"]',
@@ -76,9 +77,13 @@ export function createTikTokScraper(): Scraper {
           sink.onItemRemoved?.(previous);
         }
         anchors.set(r.item.id, el);
-        el.dataset.fedoId = r.item.id;
         debug("NEW VIDEO", r.item, r.mapped?.extras);
-        sink.onItem(r.item, el);
+        const rawId = r.mapped?.rawId;
+        emitPost(sink, r.item, el, rawId ? (video) => {
+          if (el.getAttribute(TIKTOK_ID_ATTR) !== rawId) return false;
+          const players = el.querySelectorAll(SEL.video);
+          return players.length === 1 && players[0] === video;
+        } : undefined);
         if (activeVideo && activeVideo.closest<HTMLElement>(SEL.post) === el) startTranscript(el, activeVideo);
       };
 

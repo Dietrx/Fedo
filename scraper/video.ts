@@ -11,6 +11,7 @@
  */
 import type { AudioChunk, ScraperSink } from "@contracts";
 import { debug } from "./observe";
+import { videoAttachmentOf } from "./platforms/media";
 import { createFrameSampler } from "./video-frames";
 
 /** `captureStream()` is not in TypeScript's DOM lib yet, but shipped in Chrome since 53. */
@@ -41,9 +42,11 @@ interface Capture {
 
 /** One global watcher per page: media events don't bubble, but they can be caught in the capture phase. */
 export function watchVideos(sink: ScraperSink): () => void {
-  if ((!sink.onAudio && !sink.onFrames) || typeof IntersectionObserver === "undefined") return () => {};
+  const wantsAudio = !!(sink.onAudio || sink.onAudioUnavailable);
+  if ((!wantsAudio && !sink.onFrames) || typeof IntersectionObserver === "undefined") return () => {};
   const captures = new Map<HTMLVideoElement, Capture>();
-  const frames = sink.onFrames ? createFrameSampler((result) => sink.onFrames?.(result), itemIdOf) : undefined;
+  const unavailable = new Set<string>();
+  const frames = sink.onFrames ? createFrameSampler((result) => sink.onFrames?.(result), videoAttachmentOf) : undefined;
   const onscreen = new Set<HTMLVideoElement>();
 
   const visible = new IntersectionObserver(
@@ -70,15 +73,22 @@ export function watchVideos(sink: ScraperSink): () => void {
     return video.closest<HTMLElement>("[data-fedo-id]")?.dataset.fedoId;
   }
 
+  function reportUnavailable(itemId: string) {
+    if (!sink.onAudioUnavailable || unavailable.has(itemId)) return;
+    unavailable.add(itemId);
+    sink.onAudioUnavailable(itemId);
+  }
+
   function start(video: HTMLVideoElement) {
-    if (!sink.onAudio || captures.has(video)) return;
+    if (!wantsAudio || captures.has(video)) return;
     const itemId = itemIdOf(video);
     if (!itemId) return;
     const capturable = video as CapturableVideo;
-    if (typeof MediaRecorder === "undefined") return;
+    if (typeof MediaRecorder !== "function") return reportUnavailable(itemId);
     const firefox = typeof capturable.captureStream !== "function";
     const captureStream = firefox ? capturable.mozCaptureStream : capturable.captureStream;
-    if (typeof captureStream !== "function" || (firefox && typeof AudioContext === "undefined")) return;
+    if (typeof captureStream !== "function" || (firefox && typeof AudioContext === "undefined")) return reportUnavailable(itemId);
+    if (!sink.onAudio) return;
     let stream: MediaStream;
     let captured: MediaStream | undefined;
     let closePlayback: (() => void) | undefined;
@@ -86,6 +96,7 @@ export function watchVideos(sink: ScraperSink): () => void {
       captured = captureStream.call(video);
       const tracks = captured.getAudioTracks();
       if (!tracks.length) {
+        // A muted or still-loading player may supply tracks on a later attempt.
         if (firefox) captured.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -94,6 +105,7 @@ export function watchVideos(sink: ScraperSink): () => void {
     } catch (e) {
       if (firefox) captured?.getTracks().forEach((track) => track.stop());
       debug("captureStream failed", e);
+      reportUnavailable(itemId);
       return;
     }
     const cap: Capture = { itemId, video, stream, closePlayback, t0: video.currentTime, sentSec: 0, stopped: false, ending: false };
@@ -118,6 +130,7 @@ export function watchVideos(sink: ScraperSink): () => void {
         recorder = new MediaRecorder(cap.stream);
       } catch {
         stop(cap.video, false);
+        reportUnavailable(cap.itemId);
         return;
       }
     }
@@ -143,6 +156,7 @@ export function watchVideos(sink: ScraperSink): () => void {
       recorder.start();
     } catch {
       stop(cap.video, false);
+      reportUnavailable(cap.itemId);
       return;
     }
     cap.chunkTimer = setTimeout(() => recorder.state === "recording" && recorder.stop(), cap.sentSec === 0 ? FIRST_CHUNK_MS : CHUNK_MS);
@@ -193,7 +207,7 @@ export function watchVideos(sink: ScraperSink): () => void {
     const video = e.target as HTMLVideoElement;
     if (!(video instanceof HTMLVideoElement)) return;
     visible.observe(video);
-    if (sink.onAudio && isOnScreen(video)) start(video);
+    if (wantsAudio && isOnScreen(video)) start(video);
   };
   // Contract: `ended` = "video ended OR capture stopped". A paused / scrolled-away video gets no more audio, so
   // its last piece closes the session (scores become final). Pressing play again simply starts a new session.

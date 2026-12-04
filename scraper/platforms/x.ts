@@ -15,6 +15,7 @@ import type { FeedItem, MediaRef, Scraper } from "@contracts";
 import { debug, extractHashtags, observeFeed } from "../observe";
 import { listenBridge, mainWorldPresent } from "../bridge";
 import { isTweetResult, mapTweetResult, type MappedTweet } from "./x-graphql";
+import { emitPost } from "./media";
 
 /** Containers X renders immediately, before the actual <img>/<video> exists. */
 const MEDIA_HINT = '[data-testid="tweetPhoto"], [data-testid="videoPlayer"], [data-testid="videoComponent"]';
@@ -63,9 +64,8 @@ export function createXScraper(): Scraper {
             setTimeout(attempt, MEDIA_RETRY_MS);
             return;
           }
-          article.dataset.fedoId = item.id;
           debug("NEW POST", item);
-          sink.onItem(item, article);
+          emitPost(sink, item, article);
         };
         attempt();
       });

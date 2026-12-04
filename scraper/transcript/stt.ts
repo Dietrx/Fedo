@@ -27,31 +27,38 @@ export interface SttOptions {
   /** seconds of audio per request; 10 s ≈ 0.8–1.3 s latency on the measured setup */
   windowSec?: number;
   signal?: AbortSignal;
+  networkAllowed?: () => boolean;
   onChunk: (chunk: SttChunk) => void;
 }
 
-let availability: { ok: boolean; checkedAt: number } | undefined;
+let availability: { endpoint: string; ok: boolean; checkedAt: number } | undefined;
 
 /**
  * One cheap probe per minute; a missing companion must not slow the feed down.
  * A plain GET is used on purpose: whisper-server answers it with 404, but the answer proves the server is there and
  * carries the CORS headers. (`method: "OPTIONS"` would trigger a preflight the server rejects — measured.)
  */
-export async function sttAvailable(endpoint = DEFAULT_STT_ENDPOINT): Promise<boolean> {
+export async function sttAvailable(endpoint = DEFAULT_STT_ENDPOINT, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return false;
   // a positive answer is kept for a minute, a negative one only briefly — measured: while tiktok.com is still
   // booting, even a loopback GET took 3.5 s, and a cached "down" would have switched STT off for every video
-  if (availability && Date.now() - availability.checkedAt < (availability.ok ? 60_000 : 10_000)) return availability.ok;
+  if (availability?.endpoint === endpoint && Date.now() - availability.checkedAt < (availability.ok ? 60_000 : 10_000)) return availability.ok;
   let ok = false;
+  const ctrl = new AbortController();
+  const cancel = () => ctrl.abort();
+  const timer = setTimeout(cancel, 5_000);
+  signal?.addEventListener("abort", cancel, { once: true });
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 5_000);
     await fetch(endpoint, { method: "GET", signal: ctrl.signal });
-    clearTimeout(timer);
     ok = true;
   } catch {
-    ok = false;
+    // A missing companion stays unavailable until the next probe.
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
   }
-  availability = { ok, checkedAt: Date.now() };
+  if (signal?.aborted) return false;
+  availability = { endpoint, ok, checkedAt: Date.now() };
   return ok;
 }
 
@@ -59,19 +66,23 @@ export async function transcribeFromUrl(mediaUrl: string, opts: SttOptions): Pro
   const { signal } = opts;
   const endpoint = opts.endpoint ?? DEFAULT_STT_ENDPOINT;
   const windowSec = opts.windowSec ?? 10;
+  const canRequest = () => !signal?.aborted && opts.networkAllowed?.() !== false;
 
+  if (!canRequest()) return;
   const res = await fetch(mediaUrl, { credentials: "include", signal });
+  if (!canRequest()) return;
   if (!res.ok) throw new Error(`media ${res.status}`);
-  const pcm = await decodeTo16kMono(await res.arrayBuffer());
-  if (signal?.aborted) return;
+  const bytes = await res.arrayBuffer();
+  if (!canRequest()) return;
+  const pcm = await decodeTo16kMono(bytes);
 
   const step = windowSec * SAMPLE_RATE;
   for (let offset = 0; offset < pcm.length; offset += step) {
-    if (signal?.aborted) return;
+    if (!canRequest()) return;
     const slice = pcm.subarray(offset, Math.min(offset + step, pcm.length));
     if (slice.length < SAMPLE_RATE / 2) break; // < 0.5 s left: nothing to say
     const text = await inferWindow(endpoint, slice, opts.language, signal);
-    if (signal?.aborted) return;
+    if (!canRequest()) return;
     if (text) opts.onChunk({ text, t: offset / SAMPLE_RATE });
   }
 }

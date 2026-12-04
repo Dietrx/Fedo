@@ -37,7 +37,6 @@ export function videoOf(video: Element, base: string): MediaRef | undefined {
 
 export function socialMedia(post: Element, base: string): MediaRef[] {
   const media: MediaRef[] = [];
-  // The playing video gets the first index, which is the index supplied by the frame watcher.
   const seen = new Set<string>();
   for (const el of post.querySelectorAll<HTMLVideoElement>("video")) {
     const ref = videoOf(el, base);
