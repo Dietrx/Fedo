@@ -83,6 +83,38 @@ const samples: Sample[] = [
   [["climate", "economy"], "Renewable energy costs fell while electricity prices pushed up inflation."],
 ];
 
+const coverageCases: Sample[] = [
+  ["politics", "Im Stadtrat wurde der Haushaltsantrag angenommen."],
+  ["economy", "The warehouse is cutting jobs in September."],
+  ["health", "Der Hausarzt hat heute seine Sprechstunde abgesagt."],
+  ["science", "Der Satellit schickt Aufnahmen vom Saturn."],
+  ["sports", "Die Stürmerin traf in der Nachspielzeit."],
+  ["lifestyle", "Im Schrebergarten habe ich schon die Tomaten gepflanzt."],
+  ["tech_ai", "Apple will roll out a patch for its phones tomorrow."],
+  ["lifestyle", "These apples are great for making cider."],
+  ["other", "Apples were her first choice."],
+  ["health", "Ein Virus kann Fieber und Husten auslösen."],
+  ["tech_ai", "A virus locked the files on my desktop."],
+  ["entertainment", "Wir schauen heute Abend Krieg der Sterne."],
+  [["entertainment", "conflict"], "Beim Filmabend lief Krieg der Sterne. Danach las ich über den Krieg im Sudan."],
+  ["politics", "Vor der Wahl stellen sich die Spitzenkandidatinnen vor."],
+  ["other", "Bei der Farbe hast du freie Wahl."],
+  ["other", "Diese Farbe ist für mich keine Wahl."],
+  ["tech_ai", "", { hashtags: ["#AIForTeachers"] }],
+  ["society", "", { hashtags: ["#gleichberechtigungjetzt"] }],
+  ["migration", "", { hashtags: ["#migrationspolitik"] }],
+  ["sports", "Heute nur unterwegs #frauenfussball"],
+  ["entertainment", "#KriegDerSterne", { hashtags: ["#KriegDerSterne"] }],
+  ["other", "", { hashtags: ["#freie", "#Wahl"] }],
+  ["other", "Das war mein erster Versuch. Irgendwie kriegen wir es hin."],
+  ["entertainment", "War das dein erstes Konzert?"],
+  ["conflict", "Although the war has ended, nobody has been able to return home."],
+  ["climate", "", { hashtags: ["#solarpanels"] }],
+  ["entertainment", "We finally watched another Doctor Who episode."],
+  ["entertainment", "We finally watched the War of the Worlds adaptation."],
+  ["other", "The patient gardener waited for spring."],
+];
+
 function inputFor(text: string, fields: Partial<TopicItem> = {}, spoken?: string): AnalysisInput {
   const item: TopicItem = { id: "x:synthetic", platform: "x", author: { handle: "example" }, text, hashtags: [], media: [], scrapedAt: 0, ...fields };
   return spoken === undefined ? { kind: "post", item }
@@ -90,19 +122,26 @@ function inputFor(text: string, fields: Partial<TopicItem> = {}, spoken?: string
 }
 
 let correct = 0;
+const regressions: string[] = [];
 const counts = Object.fromEntries(TOPIC_KEYS.map((key) => [key, { expected: 0, predicted: 0, correct: 0 }])) as
   Record<TopicKey, { expected: number; predicted: number; correct: number }>;
 
-for (const [label, text, fields, spoken] of samples) {
+const cases = [...samples, ...coverageCases];
+for (const [i, [label, text, fields, spoken]] of cases.entries()) {
   const expected = new Set(Array.isArray(label) ? label : [label]);
   const input = inputFor(text, fields, spoken);
   const scores = classifyTopics(input);
-  const predicted = new Set<TopicKey>(scores.length ? scores.map(({ key }) => key) : ["other"]);
+  const counted = scores.filter(({ score }) => score >= 0.5).map(({ key }) => key);
+  const predicted = new Set<TopicKey>(counted.length ? counted : ["other"]);
   assert.deepEqual(classifyTopics(input), scores, "Classification should be deterministic");
   assert.ok(scores.length <= 3 && scores.every(({ score }, i) => score >= 0.35 && score <= (scores[i - 1]?.score ?? 1)));
   assert.equal(scores.some(({ key }) => key === "other"), false, "Unmatched items should return no scores");
   if (predicted.size === expected.size && [...expected].every((key) => predicted.has(key))) correct++;
-  else console.log(`Expected ${[...expected]}, got ${[...predicted]} — ${text || spoken || JSON.stringify(fields)}`);
+  else {
+    const mismatch = `Expected ${[...expected]}, got ${[...predicted]} — ${text || spoken || JSON.stringify(fields)}`;
+    console.log(mismatch);
+    if (i >= samples.length) regressions.push(mismatch);
+  }
   for (const key of expected) counts[key].expected++;
   for (const key of predicted) {
     counts[key].predicted++;
@@ -115,8 +154,9 @@ const macroF1 = TOPIC_KEYS.reduce((sum, key) => {
   const { expected, predicted, correct } = counts[key];
   return sum + 2 * correct / (expected + predicted);
 }, 0) / TOPIC_KEYS.length;
-console.log(`${samples.length} synthetic cases · accuracy ${(correct / samples.length).toFixed(3)} · macro-F1 ${macroF1.toFixed(3)}`);
+console.log(`${cases.length} synthetic cases · accuracy ${(correct / cases.length).toFixed(3)} · macro-F1 ${macroF1.toFixed(3)}`);
 if (macroF1 < 0.8) process.exitCode = 1;
+assert.deepEqual(regressions, [], "Coverage and ambiguity regressions should pass at the dashboard threshold");
 
 const election = classifyTopics(inputFor("Election"));
 const corroborated = classifyTopics(inputFor("The election took place in parliament."));
@@ -125,3 +165,10 @@ assert.deepEqual(classifyTopics(inputFor("Election", { title: "Election", quoted
   "Repeating a cue across sources should not raise confidence");
 assert.equal(classifyTopics(inputFor("The election, an asylum case, a missile strike and the climate crisis.")).length, 3,
   "Only the strongest three topics should be returned");
+
+assert.deepEqual(classifyTopics(inputFor("Heute #ClimateChange", { hashtags: ["#ClimateChange"] })),
+  classifyTopics(inputFor("Climate change")), "One hashtag should count once across text and metadata");
+assert.deepEqual(classifyTopics(inputFor("Wir schauen heute Abend Krieg der Sterne.")).map(({ key }) => key),
+  ["entertainment"], "A film title should not leave a weak conflict score either");
+assert.deepEqual(classifyTopics(inputFor("Bei der Farbe hast du freie Wahl.")), [],
+  "An isolated Wahl in the sense of choice should not leave a weak election score");
