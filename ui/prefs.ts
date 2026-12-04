@@ -6,13 +6,13 @@
 import type { AnyGroup } from "./theme";
 import type { ThemePref } from "./theme";
 
-export type Layout = "hud" | "strip";
+export type Layout = "hud" | "strip" | "buddy" | "focus";
 export interface UiPrefs {
   theme: ThemePref;
   colorBlind: boolean;
   /** cover posts that look like mass-produced AI content */
   slopCover: boolean;
-  /** "hud": one fixed panel top-right that follows the post in view · "strip": a line under each post */
+  /** "hud": one fixed panel top-right that follows the post in view · "strip": a line under each post · "buddy": a quiet companion bottom-right · "focus": a full-height panel on the right */
   layout: Layout;
 }
 export interface Stats { analyzed: number; withSignals: number; byGroup: Record<AnyGroup, number> }

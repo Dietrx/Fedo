@@ -2,12 +2,19 @@
  * Extension popup = the dashboard. Settings (enabled, minScore) go through the background via @contracts/messages;
  * appearance and the readout counters are UI-owned (ui/prefs.ts, chrome.storage.local) and need no contract change.
  */
+import { DEFAULT_FEATURES, featuresOf, type FeatureFlags } from "@contracts";
 import { send } from "@contracts/messages";
 import { loadPrefs, loadStats, onStorageChange, resetStats, savePrefs, type Stats, type UiPrefs } from "../prefs";
 import { GLYPH, GROUPS, resolveTheme, themeCss } from "../theme";
+import { langOf, t, type StrKey } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: themeCss(":root") }));
+
+// v0.3 texts follow the browser language (de* → German); the older English labels stay as they are.
+const lang = langOf(navigator.language);
+document.documentElement.lang = lang;
+document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => (el.textContent = t(lang, el.dataset.i18n as StrKey)));
 
 const systemDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 function applyTheme(p: UiPrefs) {
@@ -46,7 +53,36 @@ async function init() {
   $<HTMLInputElement>("calmMode").checked = !!settings.calmMode;
   document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => (r.checked = r.value === (settings.mode ?? "local")));
   renderThreshold(settings.minScore);
+  renderFeatures(featuresOf(settings));
 }
+
+// ── v0.3 feature switches: the background merges `settings` shallowly, so the FULL features object is always sent ──
+let features: FeatureFlags = { ...DEFAULT_FEATURES };
+const featureInputs = () => document.querySelectorAll<HTMLInputElement>("input[data-feature]");
+function renderFeatures(f: FeatureFlags) {
+  features = f;
+  featureInputs().forEach((i) => (i.checked = !!f[i.dataset.feature as keyof FeatureFlags]));
+}
+featureInputs().forEach((i) => i.addEventListener("change", () => {
+  features = { ...features, [i.dataset.feature as keyof FeatureFlags]: i.checked };
+  send({ type: "fedo/setSettings", settings: { features } }).then((s) => renderFeatures(featuresOf(s))).catch((e) => console.error("[fedo:popup]", e));
+}));
+
+// "Check this page": runs Fedo once on the active tab, on click only; says why when it could not.
+const checkBtn = $<HTMLButtonElement>("checkPage"), checkMsg = $("checkMsg");
+checkBtn.addEventListener("click", async () => {
+  if (!features.webPages) { checkMsg.textContent = t(lang, "popup.checkOff"); return; }
+  checkBtn.disabled = true;
+  checkMsg.textContent = t(lang, "popup.checking");
+  try {
+    const r = await send({ type: "fedo/analyzeActiveTab" });
+    checkMsg.textContent = r.injected ? t(lang, "popup.checkStarted") : t(lang, "popup.checkFailed", { reason: r.reason ?? "–" });
+  } catch (e) {
+    checkMsg.textContent = t(lang, "popup.checkFailed", { reason: e instanceof Error ? e.message : String(e) });
+  } finally {
+    checkBtn.disabled = false;
+  }
+});
 
 $("calmMode").addEventListener("change", (e) => send({ type: "fedo/setSettings", settings: { calmMode: (e.target as HTMLInputElement).checked } }));
 document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener("change", () => send({ type: "fedo/setSettings", settings: { mode: r.value as "local" | "cloud" } })));
