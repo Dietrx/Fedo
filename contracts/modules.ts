@@ -22,6 +22,14 @@ export interface ScraperSink {
   onItemRemoved?(itemId: string): void;
   /** v0.3: a few still frames of the playing video, for the AI-generated check. At most once per video. */
   onFrames?(frames: VideoFrames): void;
+  /**
+   * v0.3: may the scraper make requests of its own right now (caption files, media download, local speech-to-text)?
+   * Asked before EVERY such request; `false` (Local mode or Fedo switched off) = fetch nothing, abort what runs.
+   * Missing = allowed (old glue).
+   */
+  networkAllowed?(): boolean;
+  /** v0.3: this browser cannot capture this video's audio (e.g. Safari 17 without captureStream) → the UI says "unavailable". */
+  onAudioUnavailable?(itemId: string): void;
 }
 
 export interface Scraper {
