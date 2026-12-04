@@ -2,10 +2,11 @@
  * The analysis dashboard: an extension page (dashboard.html) where the reader sees everything Fedo analyzed.
  * Reads the UI-owned log (ui/log.ts). No chrome context (opened as a plain file/URL) → demo data, so the page can be designed and reviewed.
  */
-import { SIGNALS, SIGNAL_KEYS, type SignalKey } from "@contracts";
+import { PLATFORM_LABELS, SIGNALS, SIGNAL_KEYS, type SignalKey } from "@contracts";
 import { clearLog, loadLog, onLogChange, safeHttpUrl, type LogEntry } from "../log";
 import { loadPrefs, onStorageChange, type UiPrefs } from "../prefs";
 import { GLYPH, GROUPS, groupOf, isTopic, resolveTheme, themeCss, type AnyGroup } from "../theme";
+import { initTopicHistory } from "./topic-history";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: themeCss(":root") }));
@@ -95,7 +96,7 @@ function renderTechniques(all: LogEntry[]) {
 }
 
 function renderSources(all: LogEntry[]) {
-  const by = new Map<string, { n: number; groups: Set<AnyGroup>; name?: string; platform: string }>();
+  const by = new Map<string, { n: number; groups: Set<AnyGroup>; name?: string; platform: LogEntry["platform"] }>();
   for (const e of all) {
     if (!e.signals.some((s) => s.score >= 0.5 && !isTopic(s.key))) continue;
     const cur = by.get(e.handle) ?? { n: 0, groups: new Set<AnyGroup>(), name: e.displayName, platform: e.platform };
@@ -105,7 +106,7 @@ function renderSources(all: LogEntry[]) {
   }
   const top = [...by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8);
   $("src").innerHTML = top.length
-    ? top.map(([h, v]) => `<div class="row${active.handle === h ? " on" : ""}" data-handle="${esc(h)}"><span class="who">${esc(v.name ?? h)} <span>@${esc(h)} · ${v.platform === "x" ? "X" : "TikTok"}</span></span><span class="dots">${[...v.groups].map((g) => `<span data-group="${g}"><i></i></span>`).join("")}</span><span class="n">${v.n}</span></div>`).join("")
+    ? top.map(([h, v]) => `<div class="row${active.handle === h ? " on" : ""}" data-handle="${esc(h)}"><span class="who">${esc(v.name ?? h)} <span>@${esc(h)} · ${esc(PLATFORM_LABELS[v.platform] ?? v.platform)}</span></span><span class="dots">${[...v.groups].map((g) => `<span data-group="${g}"><i></i></span>`).join("")}</span><span class="n">${v.n}</span></div>`).join("")
     : `<div class="sub">No flagged sources yet.</div>`;
   $("src").querySelectorAll<HTMLElement>(".row").forEach((el) => focusable(el, () => { const h = el.dataset.handle!; active.handle = active.handle === h ? undefined : h; limit = PAGE; render(); }));
 }
@@ -143,7 +144,7 @@ function renderPosts(list: LogEntry[]) {
     const url = safeHttpUrl(e.url);
     return `
       <article class="post${open.has(e.id) ? " open" : ""}" data-id="${esc(e.id)}" aria-expanded="${open.has(e.id)}">
-        <div class="t">${e.platform === "x" ? "X" : "TikTok"}<b title="${new Date(e.ts).toLocaleString()}">${ago(e.ts)}</b></div>
+        <div class="t">${esc(PLATFORM_LABELS[e.platform] ?? e.platform)}<b title="${new Date(e.ts).toLocaleString()}">${ago(e.ts)}</b></div>
         <div>
           <div class="who">${esc(e.displayName ?? e.handle)} <span>@${esc(e.handle)}</span></div>
           <div class="ex">${esc(e.text) || "<i>no text</i>"}</div>
@@ -213,4 +214,5 @@ onLogChange((l) => { log = l; render(); flash(); });
 function flash() { const el = $("sync"); el.textContent = "Updated"; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1500); }
 onStorageChange((c) => { if (c.prefs) { applyTheme(c.prefs); render(); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", async () => { applyTheme(await loadPrefs()); });
+initTopicHistory(hasChrome);
 init().catch((e) => console.error("[fedo:dashboard]", e));
