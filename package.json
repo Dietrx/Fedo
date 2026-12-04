@@ -23,7 +23,8 @@
     "eval:topics": "tsx eval/run-topics.ts",
     "eval:factcheck": "tsx eval/run-factcheck.ts",
     "eval:calibrate": "tsx eval/calibrate.ts",
-    "test:eval": "tsc --noEmit -p eval/tsconfig.json && node --import tsx --test eval/test/*.test.ts"
+    "test:eval": "tsc --noEmit -p eval/tsconfig.json && node --import tsx --test eval/test/*.test.ts",
+    "test:ai": "node --import tsx --test ai/test/*.test.ts"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",

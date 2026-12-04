@@ -23,7 +23,7 @@ import {
   type StatsWindow,
 } from "@contracts";
 import type { Request, Response } from "@contracts/messages";
-import { calibrateResult, createAnalyzer, createFactChecker, createMediaChecker, createTranscriber } from "../../ai";
+import { calibrateResult, createAnalyzer, createFactChecker, createMediaChecker, createTranscriber, setDetectorEnabled } from "../../ai";
 
 // ── analyzers ────────────────────────────────────────────────────────────────────────
 // "local" never talks to the network. "cloud" is Jev when the build has a key, else local too.
@@ -38,7 +38,10 @@ const cache = new Map<string, AnalysisResult>();
 
 async function getSettings(): Promise<Settings> {
   const { settings } = await chrome.storage.local.get("settings");
-  return { ...DEFAULT_SETTINGS, ...(settings as Partial<Settings> | undefined) };
+  const merged: Settings = { ...DEFAULT_SETTINGS, ...(settings as Partial<Settings> | undefined) };
+  // Paid AI-image detector calls only while the AI-media feature is on (OCR and the vision hint are unaffected).
+  setDetectorEnabled(featuresOf(merged).mediaCheck && merged.enabled);
+  return merged;
 }
 
 async function analyze(input: AnalysisInput): Promise<AnalysisResult> {

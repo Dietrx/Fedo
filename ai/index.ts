@@ -17,6 +17,7 @@ export { createFactChecker } from "./factcheck";
 import { overall } from "./assess";
 import { applyCalibration, loadCalibration } from "./calibration";
 export { createMediaChecker } from "./media-check";
+export { setDetectorEnabled } from "./detector";
 
 /** Every analyzer gets the live-video wrapper (throttling + coalescing of transcript updates, timeline) and `coverage`. */
 export function createAnalyzer(config: AnalyzerConfig): Analyzer {
