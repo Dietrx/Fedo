@@ -17,7 +17,7 @@ export interface UiPrefs {
 }
 export interface Stats { analyzed: number; withSignals: number; byGroup: Record<AnyGroup, number> }
 
-export const DEFAULT_PREFS: UiPrefs = { theme: "system", colorBlind: false, slopCover: true, layout: "hud" };
+export const DEFAULT_PREFS: UiPrefs = { theme: "system", colorBlind: false, slopCover: true, layout: "buddy" };
 export const EMPTY_STATS: Stats = { analyzed: 0, withSignals: 0, byGroup: { political: 0, rhetoric: 0, credibility: 0, synthetic: 0, other: 0 } };
 
 const PREFS_KEY = "fedo.ui.prefs";

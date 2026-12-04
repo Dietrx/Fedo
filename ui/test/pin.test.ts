@@ -32,8 +32,8 @@ test("theme: four themes, each with the category colours", () => {
   assert.ok(css.includes("--cat-rhetoric:") && css.includes("--ink-muted:"));
 });
 
-test("card: top-right panel is the default layout and stays fixed top right", () => {
-  assert.equal(DEFAULT_PREFS.layout, "hud");
+test("v0.3: the buddy is the default layout; the top-right card stays fixed top right when chosen", () => {
+  assert.equal(DEFAULT_PREFS.layout, "buddy");
   assert.match(OVERLAY_CSS, /:host\(\.hud\)\s*\{[^}]*position:\s*fixed;[^}]*top:\s*12px;[^}]*right:\s*12px;/);
 });
 
