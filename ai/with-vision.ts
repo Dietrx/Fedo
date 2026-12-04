@@ -8,13 +8,27 @@
  *
  * Then: `synthetic_media` signal from the vision score, overall + explanation rebuilt,
  * source "combined", and coverage "full" when every picture of an image post was looked at.
+ *
+ * v0.3: `result.media` = one "signs of AI generation" verdict per picture/video (platform label > detector >
+ * vision model, see media-check.ts). Timing, with ONE absolute deadline for the displayed result:
+ *
+ *   hard cap for the whole call: 4 s for posts with text, 8 s for a post that is nothing but a picture
+ *   (vision attempts + OCR re-analysis included); at the cap the best result so far is returned
+ *   detector deadline = t0 + 4 s, or — image-only posts — the moment vision answered if later (never past the cap)
+ *   vision answers → the OCR re-analysis starts at once (never waits for the detector)
+ *                  → the detector (optional, paid) is asked only for pictures vision scored ≥ 0.3 or had no answer
+ *                    for; whatever it returns before the deadline counts, it never extends the deadline
+ *
+ * Without vision (offline mode) only the platform's own label is attached — no network.
  */
 import type { AnalysisInput, AnalysisResult, Analyzer, Signal } from "@contracts";
 import { overall } from "./assess";
 import { MIN_WORDS, coverageOf, wordCount } from "./coverage";
 import { buildExplanation } from "./explain";
+import { isDetectorEnabled, withDeadline } from "./detector";
+import { buildMediaVerdicts, detectorCandidates, detectRefs, platformLabelVerdicts, type DetectorScores } from "./media-check";
 import type { SeenItem } from "./state";
-import { imageUrls, type Vision, type VisionResult } from "./vision";
+import { imageRefs, imageUrls, type Vision, type VisionResult } from "./vision";
 
 /** Below this the picture has no message of its own (a logo, a street sign) → not worth a second pass. */
 const MIN_IMAGE_WORDS = MIN_WORDS;
@@ -24,9 +38,25 @@ const MIN_IMAGE_WORDS = MIN_WORDS;
  * the vision cache, so the next analysis of the same picture gets it for free.
  */
 const VISION_WAIT_MS = 4_000;
+/**
+ * A post that is nothing but a picture waits for vision — but not forever: vision has two 8 s attempts, so without a
+ * cap a post could hang ~16 s plus re-scoring. 8 s from the start covers one full attempt including the OCR pass.
+ */
+const IMAGE_ONLY_CAP_MS = 8_000;
+/** Starting a paid detector call that cannot finish before the deadline would only burn quota. */
+const MIN_DETECTOR_WINDOW_MS = 1_000;
 
-export function withVision(inner: Analyzer, vision?: Vision): Analyzer {
-  if (!vision) return inner;
+export interface WithVisionOptions {
+  /** the 4 s wait / cap for posts with text (tests use less) */
+  waitMs?: number;
+  /** the 8 s cap for image-only posts (tests use less) */
+  imageOnlyCapMs?: number;
+}
+
+export function withVision(inner: Analyzer, vision?: Vision, opts: WithVisionOptions = {}): Analyzer {
+  if (!vision) return withPlatformLabels(inner);
+  const waitMs = opts.waitMs ?? VISION_WAIT_MS;
+  const imageOnlyCapMs = opts.imageOnlyCapMs ?? IMAGE_ONLY_CAP_MS;
   return {
     async analyze(input) {
       const t0 = Date.now();
@@ -37,32 +67,73 @@ export function withVision(inner: Analyzer, vision?: Vision): Analyzer {
       }
       const looking = vision.look(input.item);
       const blind = inner.analyze(input);
-      // A post that is nothing but a picture has no text-only result worth showing ("not enough text") → wait for
-      // the picture as long as vision itself allows. Everything else gets its text result after VISION_WAIT_MS.
+      // A post that is nothing but a picture has no text-only result worth showing ("not enough text") → it waits for
+      // the picture, up to its own cap. Everything else gets its text result after VISION_WAIT_MS.
       const imageIsAllThereIs = wordCount(input) < MIN_WORDS;
-      const seen = imageIsAllThereIs ? await looking : await Promise.race([looking, new Promise<undefined>((r) => setTimeout(() => r(undefined), VISION_WAIT_MS))]);
+      const capAt = t0 + (imageIsAllThereIs ? imageOnlyCapMs : waitMs);
+      const seen = await withDeadline(looking, capAt - Date.now(), undefined);
+      const deadline = Math.min(capAt, Math.max(t0 + waitMs, imageIsAllThereIs ? Date.now() : 0));
+      const detecting = startDetector(vision, input, seen, deadline, Math.min(MIN_DETECTOR_WINDOW_MS, waitMs / 4));
       if (!seen) {
         if (imageUrls(input.item).length) console.log(`[fedo:ai] vision ${id}: no answer after ${Date.now() - t0} ms → text-only result`);
-        return blind;
+        const [result, scores] = await Promise.all([blind, until(detecting, deadline)]);
+        return withMedia(result, input, undefined, scores);
       }
       console.log(`[fedo:ai] vision ${id}: ${seen.seen} image(s), ${wordsIn(seen.text)} words in image, synthetic ${seen.synthetic} (${Date.now() - t0} ms)`);
 
       const hasMessage = wordsIn(seen.text) >= MIN_IMAGE_WORDS;
       const item: SeenItem = { ...input.item, imageText: hasMessage ? calm(seen.text) : undefined, imageDescription: seen.description || undefined };
-      // The blind result is only good enough if the picture says nothing. Otherwise score again with the image text.
-      const base = hasMessage ? await inner.analyze({ ...input, item } as AnalysisInput) : await blind;
-      return merge(base, seen, input, hasMessage);
+      // The blind result is only good enough if the picture says nothing. Otherwise score again with the image text —
+      // started right now, in parallel with the detector.
+      const rescoring = hasMessage ? withDeadline(inner.analyze({ ...input, item } as AnalysisInput), capAt - Date.now(), undefined) : blind;
+      const [base, scores] = await Promise.all([rescoring, until(detecting, deadline)]);
+      if (!base) {
+        // The OCR pass did not make the cap → the blind result, plus what we know about the pictures. Coverage stays as
+        // the blind analysis says (the image text was NOT scored), no "full".
+        console.log(`[fedo:ai] vision ${id}: image-text re-analysis missed the ${capAt - t0} ms cap → blind result`);
+        return withMedia(await blind, input, seen, scores);
+      }
+      return merge(base, seen, input, hasMessage, scores);
     },
   };
 }
 
-function merge(base: AnalysisResult, seen: VisionResult, input: AnalysisInput, hasMessage: boolean): AnalysisResult {
+/**
+ * The optional detector, only where it can change the answer and still make the deadline: not for platform-labelled
+ * items (the label outranks it), only for pictures vision scored ≥ 0.3 or could not score, and only with ≥ 1 s left.
+ */
+function startDetector(vision: Vision, input: AnalysisInput, seen: VisionResult | undefined, deadline: number, minWindowMs: number): Promise<DetectorScores> | undefined {
+  if (!vision.detector || !isDetectorEnabled() || input.item.labels?.aiGenerated || deadline - Date.now() < minWindowMs) return undefined;
+  const refs = detectorCandidates(imageRefs(input.item), seen);
+  return refs.length ? detectRefs(vision.detector, refs) : undefined;
+}
+
+const until = (p: Promise<DetectorScores> | undefined, deadline: number) => (p ? withDeadline(p, deadline - Date.now(), undefined) : Promise.resolve(undefined));
+
+/** Offline / no vision endpoint: the platform's own "AI-generated" label is a local fact → still shown. Nothing else changes. */
+function withPlatformLabels(inner: Analyzer): Analyzer {
+  return {
+    async analyze(input) {
+      const result = await inner.analyze(input);
+      const labelled = platformLabelVerdicts(input.item);
+      return labelled.length ? { ...result, media: labelled } : result;
+    },
+  };
+}
+
+/** Attaches per-media verdicts (undefined evidence → "unknown"); an item without media keeps its result untouched. */
+function withMedia(result: AnalysisResult, input: AnalysisInput, seen: VisionResult | undefined, scores: DetectorScores | undefined): AnalysisResult {
+  const media = buildMediaVerdicts(input.item, { vision: seen, detector: scores });
+  return media ? { ...result, media } : result;
+}
+
+function merge(base: AnalysisResult, seen: VisionResult, input: AnalysisInput, hasMessage: boolean, scores?: DetectorScores): AnalysisResult {
   const synthetic: Signal = { key: "synthetic_media", score: seen.synthetic, evidence: seen.syntheticReason };
   const signals = [...base.signals.filter((s) => s.key !== "synthetic_media"), synthetic];
   const changed = synthetic.score >= 0.5;
   const onlyImages = input.item.media.every((m) => m.type === "image");
   return {
-    ...base,
+    ...withMedia(base, input, seen, scores),
     signals,
     // A visible "signs of AI generation" hit is a driver like any other → level and explanation must include it.
     overall: changed ? overall(signals) : base.overall,
