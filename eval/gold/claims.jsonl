@@ -1,0 +1,48 @@
+{"id":"claim-001","lang":"en","claim":"Antarctica is a continent.","expected":"supported","note":"Continents include Antarctica."}
+{"id":"claim-002","lang":"de","claim":"Der Äquator teilt die Erde in Nord- und Südhalbkugel.","expected":"supported","note":"This is how the geographical hemispheres are defined."}
+{"id":"claim-003","lang":"en","claim":"Earth's Moon orbits Earth.","expected":"supported","note":"The Moon is Earth's natural satellite."}
+{"id":"claim-004","lang":"de","claim":"Ein Liter entspricht genau 1000 Millilitern.","expected":"supported","note":"The prefix milli denotes one thousandth."}
+{"id":"claim-005","lang":"en","claim":"The chemical symbol for gold is Au.","expected":"supported","note":"Au is the element symbol for gold."}
+{"id":"claim-006","lang":"de","claim":"Die Donau mündet ins Schwarze Meer.","expected":"supported","note":"The Danube delta opens into the Black Sea."}
+{"id":"claim-007","lang":"en","claim":"A cube has twelve edges.","expected":"supported","note":"Four edges on each of two opposite faces plus four linking them."}
+{"id":"claim-008","lang":"de","claim":"Eine Stunde besteht aus 3600 Sekunden.","expected":"supported","note":"Sixty minutes times sixty seconds."}
+{"id":"claim-009","lang":"en","claim":"Venus orbits closer to the Sun than Earth does.","expected":"supported","note":"Venus has the smaller orbital semimajor axis."}
+{"id":"claim-010","lang":"de","claim":"Berlin liegt an der Spree.","expected":"supported","note":"The river runs through the city."}
+{"id":"claim-011","lang":"en","claim":"Sound needs a material medium in which to propagate.","expected":"supported","note":"Sound is a mechanical wave."}
+{"id":"claim-012","lang":"de","claim":"Im Periodensystem hat Kohlenstoff die Ordnungszahl sechs.","expected":"supported","note":"Carbon nuclei have six protons."}
+{"id":"claim-013","lang":"en","claim":"The Pacific Ocean touches the west coast of mainland South America.","expected":"supported","note":"The Pacific lies along the continent’s western edge."}
+{"id":"claim-014","lang":"de","claim":"Ein Quadrat besitzt vier gleich lange Seiten.","expected":"supported","note":"This is part of the Euclidean definition of a square."}
+{"id":"claim-015","lang":"en","claim":"The Sun is a star.","expected":"supported","note":"It emits energy through fusion in its core."}
+{"id":"claim-016","lang":"de","claim":"Ein Jahr hat im gregorianischen Kalender entweder 365 oder 366 Tage.","expected":"supported","note":"Leap years add one day to February."}
+{"id":"claim-017","lang":"en","claim":"A neutral helium atom has two electrons.","expected":"supported","note":"Helium has atomic number two."}
+{"id":"claim-018","lang":"de","claim":"Die Alpen erstrecken sich auch über die Schweiz.","expected":"supported","note":"Switzerland contains part of the Alpine range."}
+{"id":"claim-019","lang":"en","claim":"In base ten, the number fifteen is divisible by three.","expected":"supported","note":"Fifteen equals three times five."}
+{"id":"claim-020","lang":"de","claim":"Ein Wassermolekül enthält ein Sauerstoffatom.","expected":"supported","note":"The molecular formula is H₂O."}
+{"id":"claim-021","lang":"de","claim":"Der Atlantik liegt vollständig auf der Nordhalbkugel.","expected":"unsupported","note":"It crosses the equator."}
+{"id":"claim-022","lang":"en","claim":"A right angle measures 45 degrees.","expected":"unsupported","note":"It measures 90 degrees."}
+{"id":"claim-023","lang":"de","claim":"Die chemische Formel für Kochsalz ist CO₂.","expected":"unsupported","note":"Sodium chloride has the formula NaCl."}
+{"id":"claim-024","lang":"en","claim":"Mercury is farther from the Sun than Neptune is.","expected":"unsupported","note":"Mercury is the innermost planet."}
+{"id":"claim-025","lang":"de","claim":"Ein Kilogramm entspricht hundert Gramm.","expected":"unsupported","note":"It is one thousand grams."}
+{"id":"claim-026","lang":"en","claim":"An ordinary six-sided cube has six vertices.","expected":"unsupported","note":"A cube has eight vertices."}
+{"id":"claim-027","lang":"de","claim":"Der Nil mündet in den Pazifischen Ozean.","expected":"unsupported","note":"It empties into the Mediterranean Sea."}
+{"id":"claim-028","lang":"en","claim":"Every prime number is odd.","expected":"unsupported","note":"Two is an even prime."}
+{"id":"claim-029","lang":"de","claim":"Der Mars ist der natürliche Mond der Erde.","expected":"unsupported","note":"Mars is a planet orbiting the Sun."}
+{"id":"claim-030","lang":"en","claim":"The equator passes through both geographic poles.","expected":"unsupported","note":"The poles lie at latitudes ±90 degrees."}
+{"id":"claim-031","lang":"de","claim":"Die Erde ist größer als die Sonne.","expected":"unsupported","note":"The Sun has a much larger diameter and volume."}
+{"id":"claim-032","lang":"en","claim":"Iron has the chemical symbol Ir.","expected":"unsupported","note":"Fe is iron and Ir is iridium."}
+{"id":"claim-033","lang":"de","claim":"Ein Dreieck in der euklidischen Ebene hat vier Ecken.","expected":"unsupported","note":"Triangles have three vertices."}
+{"id":"claim-034","lang":"en","claim":"The continent of Australia lies north of the equator.","expected":"unsupported","note":"It lies in the Southern Hemisphere."}
+{"id":"claim-035","lang":"de","claim":"Ein Zentimeter besteht aus hundert Millimetern.","expected":"unsupported","note":"A centimetre is ten millimetres."}
+{"id":"claim-036","lang":"en","claim":"A week consists of eight days.","expected":"unsupported","note":"The conventional week has seven days."}
+{"id":"claim-037","lang":"de","claim":"Schall kann sich als Schallwelle im vollkommenen Vakuum ausbreiten.","expected":"unsupported","note":"Mechanical sound waves require a material medium."}
+{"id":"claim-038","lang":"en","claim":"The chemical element with atomic number one is oxygen.","expected":"unsupported","note":"Hydrogen has atomic number one."}
+{"id":"claim-039","lang":"de","claim":"Die Ostsee ist ein Binnengewässer ohne Verbindung zum Weltmeer.","expected":"unsupported","note":"It connects to the North Sea through the Danish straits and adjacent waters."}
+{"id":"claim-040","lang":"en","claim":"The square of nine equals eighteen.","expected":"unsupported","note":"Nine times nine is eighty-one."}
+{"id":"claim-041","lang":"en","claim":"The nicest shade of blue is the one you see just before dusk.","expected":"unverifiable","note":"Personal aesthetic preference."}
+{"id":"claim-042","lang":"de","claim":"Ein verregneter Sonntag fühlt sich besser an als ein sonniger.","expected":"unverifiable","note":"Subjective comparison."}
+{"id":"claim-043","lang":"en","claim":"The melody I dreamed last night was the best I have ever heard.","expected":"unverifiable","note":"Private experience and subjective ranking."}
+{"id":"claim-044","lang":"de","claim":"Für mich schmeckt Brot am besten, wenn die Kruste noch warm ist.","expected":"unverifiable","note":"Personal taste."}
+{"id":"claim-045","lang":"en","claim":"That unfinished painting would be more moving without the final brushstroke.","expected":"unverifiable","note":"Subjective artistic judgement."}
+{"id":"claim-046","lang":"de","claim":"Ein Spaziergang ist für mich die schönste Art, einen Geburtstag zu feiern.","expected":"unverifiable","note":"Personal preference."}
+{"id":"claim-047","lang":"en","claim":"I would have picked a different seat if I had arrived earlier.","expected":"unverifiable","note":"Private counterfactual."}
+{"id":"claim-048","lang":"de","claim":"Das Gedicht auf meinem nie aufgeschriebenen Zettel hätte dir gefallen.","expected":"unverifiable","note":"Inaccessible text and a hypothetical reaction."}
