@@ -6,9 +6,11 @@ Branch: `feat/buddy-factcheck-platforms` · Basislinie: `main @ b6c4279` (15/15 
 |---|---|---|
 | Welle 0: Contracts, Flags, ein Key, Cross-Browser-Build | Organisator (Claude) | **fertig**, Tag `v0.3-g0`, check grün (15/15, 17 Scraper-, 10 UI-Tests) |
 | G0 Gate-Review | Codex Astra (read-only) | **BLOCK → 8 Fixes committet** (`v0.3-g0-fixed`); 3 Punkte gehören zu B/C/D |
-| A Eval & Kalibrierung | Codex Astra, `.worktrees/a-eval` | läuft seit 13:35 |
+| A Eval & Kalibrierung | Codex Astra, `.worktrees/a-eval` | **gemerged**: Gold-Sets (128 Posts, 48 Claims), Metriken, SemEval-Importer, Kalibrierung (hinter Flag). Erstmessung lokale Engine: Macro-F1 0,415 |
+| A2 Lokales Lexikon (Recall) | Codex Sol, `.worktrees/a2-lexicon` | läuft (Dev/Holdout-Trennung) |
+| E Fix 1: Themen generalisieren | Codex Sol | läuft (vorher Holdout-F1 0,16) |
 | B Buddy UI | Claude-Subagent, `.worktrees/b-ui` | läuft seit 13:38 |
-| C Fact-Check & KI-Medien | Claude-Subagent, `.worktrees/c-truth` | fertig (40/40 Tests), **Review durch Codex Astra läuft** |
+| C Fact-Check & KI-Medien | Claude-Subagent, `.worktrees/c-truth` | Astra-Review: BLOCK (9 Punkte) → Fix-Runde 1 läuft |
 | D Plattformen + Firefox-Video | Codex Sol, `.worktrees/d-platforms` | **gemerged**: Reddit, FB/IG (exp.), Web-Artikel, Plattform-Labels, Firefox-Audio, Video-Frames; 31/31 Tests; live auf den Seiten noch nicht geprüft |
 | E Themen + Dashboard | Codex Sol, `.worktrees/e-topics` | **gemerged**: Klassifikator (75/75 eigene Fälle, echter Test folgt mit Team-A-Gold-Set), Themen-Dashboard; visuell noch nicht im Browser geprüft |
 | Install-Anleitung alle Browser | Organisator | fertig: `docs/INSTALL.md` |
