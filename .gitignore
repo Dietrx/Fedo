@@ -11,3 +11,4 @@ dist-firefox/
 dist-safari/
 eval/.cache/
 .worktrees/
+.claude/
