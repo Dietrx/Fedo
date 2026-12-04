@@ -314,11 +314,14 @@ async function analyzeActiveTab(): Promise<{ injected: boolean; reason?: string 
 }
 
 const MENU_ID = "fedo-check-selection";
-chrome.runtime.onInstalled.addListener(() => {
+// Created on install AND on every browser start: Firefox (event page) does not keep menus across restarts.
+const createMenu = () =>
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: MENU_ID, title: "Check with Fedo: “%s”", contexts: ["selection"] });
+    const de = (chrome.i18n?.getUILanguage?.() ?? "en").startsWith("de");
+    chrome.contextMenus.create({ id: MENU_ID, title: de ? "Mit Fedo prüfen: „%s“" : "Check with Fedo: “%s”", contexts: ["selection"] });
   });
-});
+chrome.runtime.onInstalled.addListener(createMenu);
+chrome.runtime.onStartup.addListener(createMenu);
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== MENU_ID || !tab?.id || !info.selectionText) return;
   injectInto(tab.id, { selection: info.selectionText.slice(0, 600) }).catch((e) => console.warn("[fedo] selection check failed", e));
