@@ -9,7 +9,8 @@ import { join, resolve } from "node:path";
 
 const version = JSON.parse(readFileSync("extension/manifest.json", "utf8")).version;
 mkdirSync("release", { recursive: true });
-const KEY_PATTERN = /sk-or-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|"(?:jevApiKey|sttApiKey|visionApiKey|factCheckApiKey|detectorApiSecret)":"[^"]+"/;
+// Matches both JSON ("key":"v") and what esbuild emits for the define (key: "v"), any quote style.
+const KEY_PATTERN = /sk-or-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|["']?(?:jevApiKey|sttApiKey|visionApiKey|factCheckApiKey|detectorApiUser|detectorApiSecret)["']?\s*:\s*["'`][^"'`]+["'`]/;
 
 for (const [target, dir] of [["chromium", "dist"], ["firefox", "dist-firefox"], ["safari", "dist-safari"]]) {
   if (!existsSync(dir)) { console.log(`skip ${target}: ${dir}/ missing (npm run build:all)`); continue; }

@@ -36,7 +36,7 @@ function withMedia(entry: Entry, result: import("@contracts").AnalysisResult): i
 const STT_LATENCY_MS = 6_000;
 
 /** Flags the background sets before injecting this script on request (see background.ts → injectInto). */
-type FedoWindow = Window & { __FEDO_LOADED__?: boolean; __FEDO_WEB__?: boolean; __FEDO_PENDING__?: string[] };
+type FedoWindow = Window & { __FEDO_LOADED__?: boolean; __FEDO_WEB__?: boolean };
 const fw = window as FedoWindow;
 
 /** Feeds that are switched on by a feature flag (X and TikTok are always on, as before v0.3). */
@@ -69,8 +69,11 @@ async function main() {
     const claim = text.trim().replace(/\s+/g, " ");
     if (claim) overlay.showFactCheck?.({ claim, url: location.href, lang: (document.documentElement.lang || navigator.language || "en").slice(0, 2) });
   };
-  window.addEventListener("fedo:selection", (e) => checkSelection(String((e as CustomEvent).detail ?? "")));
-  for (const text of fw.__FEDO_PENDING__?.splice(0) ?? []) checkSelection(text);
+  // Private channel from the background (never a DOM event: the page could read it).
+  chrome.runtime.onMessage.addListener((msg: { type?: string; text?: string }, sender) => {
+    if (sender.id !== chrome.runtime.id || msg?.type !== "fedo/selection" || typeof msg.text !== "string") return;
+    checkSelection(msg.text);
+  });
   // "Check this page" clicked again on a page where Fedo already runs: nothing to do (an article is analyzed once).
   if (!platform) return;
 

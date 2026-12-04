@@ -27,14 +27,16 @@ export function withOpenRouterDefaults(env) {
   if (!key) return env;
   const out = { ...env };
   const fill = (name, value) => { if (!out[name]) out[name] = value; };
+  const isOpenRouter = (url) => { try { return new URL(url).origin === "https://openrouter.ai"; } catch { return false; } };
+  // URL and key per service: the OpenRouter key only ever goes to an OpenRouter URL, never to a custom endpoint.
+  const service = (urlName, keyName, url) => {
+    fill(urlName, url);
+    if (isOpenRouter(out[urlName])) fill(keyName, key);
+  };
   fill("FEDO_ANALYZER", "jev");
-  fill("JEV_API_URL", OR_DECISIONS);
-  fill("JEV_API_KEY", key);
-  fill("STT_API_URL", OR_CHAT);
-  fill("STT_API_KEY", key);
-  fill("VISION_API_URL", OR_CHAT);
-  fill("VISION_API_KEY", key);
-  fill("FACTCHECK_API_URL", OR_CHAT);
-  fill("FACTCHECK_API_KEY", key);
+  service("JEV_API_URL", "JEV_API_KEY", OR_DECISIONS);
+  service("STT_API_URL", "STT_API_KEY", OR_CHAT);
+  service("VISION_API_URL", "VISION_API_KEY", OR_CHAT);
+  service("FACTCHECK_API_URL", "FACTCHECK_API_KEY", OR_CHAT);
   return out;
 }

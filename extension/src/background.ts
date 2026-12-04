@@ -101,18 +101,23 @@ const log = {
       } else {
         records.push(rec);
       }
-      await months.apply(before, rec, aiMedia);
+      const topicMonths = await months.apply(before, rec, aiMedia);
       if (records.length > MAX_RECORDS) records.splice(0, records.length - MAX_RECORDS);
-      await chrome.storage.local.set({ records });
+      // one write: records and monthly aggregates can never get out of step
+      await chrome.storage.local.set({ records, topicMonths });
       await updateBadge(records);
     });
     return this.queue;
   },
-  async clear(): Promise<number> {
-    const n = (await this.all()).length;
-    await chrome.storage.local.set({ records: [], topicMonths: [] });
-    await updateBadge([]);
-    return n;
+  /** Runs on the same queue as record(): a pending update can never resurrect cleared data. */
+  clear(): Promise<number> {
+    let n = 0;
+    this.queue = this.queue.then(async () => {
+      n = (await this.all()).length;
+      await chrome.storage.local.set({ records: [], topicMonths: [] });
+      await updateBadge([]);
+    });
+    return this.queue.then(() => n);
   },
 };
 
@@ -206,6 +211,8 @@ async function stats(window: StatsWindow): Promise<FeedStats> {
 // aggregates: one TopicMonth per calendar month, updated by the DIFFERENCE between a record's old and new version
 // (a live video re-scored ten times still counts once). Never leaves the browser.
 const MAX_MONTHS = 24;
+/** bookkeeping fields stored on an ExposureRecord once it has been counted into a month */
+type Counted = { m?: string; ai?: boolean };
 const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7);
 const flaggedLevel = (l?: IntensityLevel) => l === "medium" || l === "high";
 
@@ -214,8 +221,12 @@ const months = {
     const { topicMonths } = await chrome.storage.local.get("topicMonths");
     return (topicMonths as TopicMonth[] | undefined) ?? [];
   },
-  /** called inside the log queue, so updates are serialized */
-  async apply(before: ExposureRecord | undefined, after: ExposureRecord, aiMedia: boolean): Promise<void> {
+  /**
+   * Called inside the log queue, so updates are serialized. Returns the new list; the caller writes it together
+   * with the records. A record remembers which month it was counted in (`m`) and whether it had AI media (`ai`):
+   * only a record that was really counted is subtracted again (records from before v0.3 were never counted).
+   */
+  async apply(before: ExposureRecord | undefined, after: ExposureRecord, aiMedia: boolean): Promise<TopicMonth[]> {
     const all = await this.all();
     const key = monthOf(after.t);
     let m = all.find((x) => x.month === key);
@@ -239,10 +250,15 @@ const months = {
       }
       if (ai) m!.aiMedia += sign;
     };
-    if (before && monthOf(before.t) === key) add(before, -1, Boolean((before as ExposureRecord & { ai?: boolean }).ai));
-    (after as ExposureRecord & { ai?: boolean }).ai = aiMedia;
+    const prev = before as (ExposureRecord & Counted) | undefined;
+    if (prev?.m === key) add(prev, -1, Boolean(prev.ai));
+    Object.assign(after as ExposureRecord & Counted, { m: key, ai: aiMedia });
     add(after, 1, aiMedia);
-    await chrome.storage.local.set({ topicMonths: all });
+    // guard against drift (e.g. a record counted in an older month): never show negative counts
+    for (const [k, v] of Object.entries(m.bySignal)) if ((v ?? 0) < 0) m.bySignal[k as SignalKey] = 0;
+    m.total = Math.max(0, m.total);
+    m.flagged = Math.max(0, m.flagged);
+    return all;
   },
   async last(n: number): Promise<TopicMonth[]> {
     return (await this.all()).slice(-Math.max(1, Math.min(MAX_MONTHS, n)));
@@ -280,25 +296,21 @@ async function checkFrames(frames: VideoFrames, item?: FeedItem): Promise<MediaV
 // ── v0.3: run Fedo on any page, on request ─────────────────────────────────────────────
 // No permanent access to every site: `activeTab` grants the current tab for this one click (popup button or
 // context menu). The content script reads the flag below and treats the page as an article / a selection.
-async function injectInto(tabId: number, flags: { web?: boolean; selection?: string }): Promise<void> {
-  await chrome.scripting.executeScript({
-    target: { tabId },
-    func: (web: boolean, selection: string | null) => {
-      const w = window as unknown as { __FEDO_WEB__?: boolean; __FEDO_LOADED__?: boolean; __FEDO_PENDING__?: string[] };
-      if (web) w.__FEDO_WEB__ = true;
-      if (selection) {
-        if (w.__FEDO_LOADED__) window.dispatchEvent(new CustomEvent("fedo:selection", { detail: selection }));
-        else (w.__FEDO_PENDING__ ??= []).push(selection);
-      }
-      if (web && w.__FEDO_LOADED__) window.dispatchEvent(new CustomEvent("fedo:web"));
-    },
-    args: [Boolean(flags.web), flags.selection ?? null],
-  });
+async function injectInto(tabId: number, flags: { web?: boolean; selection?: string; frameId?: number }): Promise<void> {
+  const target = { tabId, frameIds: [flags.frameId ?? 0] };
+  if (flags.web) {
+    await chrome.scripting.executeScript({ target, func: () => { (window as unknown as { __FEDO_WEB__?: boolean }).__FEDO_WEB__ = true; } });
+  }
   const [{ result: loaded } = { result: false }] = await chrome.scripting.executeScript({
-    target: { tabId },
+    target,
     func: () => Boolean((window as unknown as { __FEDO_LOADED__?: boolean }).__FEDO_LOADED__),
   });
-  if (!loaded) await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+  if (!loaded) await chrome.scripting.executeScript({ target, files: ["content.js"] });
+  // The selection travels through extension messaging to exactly the frame it was marked in:
+  // never through the page (a DOM event would be readable by the site and by the parent page of an iframe).
+  if (flags.selection) {
+    await chrome.tabs.sendMessage(tabId, { type: "fedo/selection", text: flags.selection }, { frameId: flags.frameId ?? 0 });
+  }
 }
 
 async function analyzeActiveTab(): Promise<{ injected: boolean; reason?: string }> {
@@ -320,12 +332,15 @@ const createMenu = () =>
     const de = (chrome.i18n?.getUILanguage?.() ?? "en").startsWith("de");
     chrome.contextMenus.create({ id: MENU_ID, title: de ? "Mit Fedo prüfen: „%s“" : "Check with Fedo: “%s”", contexts: ["selection"] });
   });
-chrome.runtime.onInstalled.addListener(createMenu);
-chrome.runtime.onStartup.addListener(createMenu);
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== MENU_ID || !tab?.id || !info.selectionText) return;
-  injectInto(tab.id, { selection: info.selectionText.slice(0, 600) }).catch((e) => console.warn("[fedo] selection check failed", e));
-});
+// iOS Safari has no context menus: everything else (the message router below) must still register.
+if (chrome.contextMenus) {
+  chrome.runtime.onInstalled.addListener(createMenu);
+  chrome.runtime.onStartup.addListener(createMenu);
+  chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId !== MENU_ID || !tab?.id || !info.selectionText) return;
+    injectInto(tab.id, { selection: info.selectionText.slice(0, 600), frameId: info.frameId }).catch((e) => console.warn("[fedo] selection check failed", e));
+  });
+}
 
 // ── routing ──────────────────────────────────────────────────────────────────────────
 
@@ -333,8 +348,12 @@ async function handle(req: Request): Promise<unknown> {
   switch (req.type) {
     case "fedo/analyze":
       return analyze(req.input);
-    case "fedo/transcribe":
+    case "fedo/transcribe": {
+      // Local mode promises that nothing leaves the browser: no audio upload, even when a key is configured.
+      const st = await getSettings();
+      if (!st.enabled || (st.mode ?? "local") !== "cloud") return { configured: false, text: "", segments: [] };
       return transcriber.transcribe(req.chunk);
+    }
     case "fedo/getSettings":
       return getSettings();
     case "fedo/setSettings": {
