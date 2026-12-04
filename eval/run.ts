@@ -11,6 +11,8 @@ const { values } = parseArgs({ options: {
   analyzer: { type: "string", default: "local" }, model: { type: "string" },
   dataset: { type: "string", default: "eval/gold/core.jsonl" }, limit: { type: "string" },
   concurrency: { type: "string", default: "4" }, out: { type: "string" },
+  // dev = odd ids (may be looked at while tuning), holdout = even ids (only for measuring), all = both
+  split: { type: "string", default: "all" },
 } });
 function positiveInt(value: string) {
   const n = Number(value);
@@ -18,7 +20,9 @@ function positiveInt(value: string) {
   return n;
 }
 const concurrency = positiveInt(values.concurrency);
-const all = readRows(values.dataset, isPost);
+const idNumber = (id: string) => Number(id.match(/(\d+)$/)?.[1] ?? 0);
+const inSplit = (id: string) => values.split === "all" || (values.split === "dev" ? idNumber(id) % 2 === 1 : idNumber(id) % 2 === 0);
+const all = readRows(values.dataset, isPost).filter(r => inSplit(r.id));
 const rows = values.limit ? all.slice(0, positiveInt(values.limit)) : all;
 if (!rows.length) throw new Error("No labelled posts in dataset");
 const { mode, model, endpoint, config } = analyzerConfig(values.analyzer, values.model, values.analyzer === "local" ? {} : readEnv());
