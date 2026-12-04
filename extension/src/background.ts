@@ -6,6 +6,13 @@
 import {
   DEFAULT_SETTINGS,
   SIGNALS,
+  featuresOf,
+  type FactCheckRequest,
+  type FactCheckResult,
+  type FeedItem,
+  type MediaVerdict,
+  type TopicMonth,
+  type VideoFrames,
   type AnalysisInput,
   type AnalysisResult,
   type ExposureRecord,
@@ -16,7 +23,7 @@ import {
   type StatsWindow,
 } from "@contracts";
 import type { Request, Response } from "@contracts/messages";
-import { createAnalyzer, createTranscriber } from "../../ai";
+import { createAnalyzer, createFactChecker, createMediaChecker, createTranscriber } from "../../ai";
 
 // ── analyzers ────────────────────────────────────────────────────────────────────────
 // "local" never talks to the network. "cloud" is Jev when the build has a key, else local too.
@@ -25,6 +32,8 @@ const analyzers = {
   cloud: createAnalyzer(__FEDO_CONFIG__),
 };
 const transcriber = createTranscriber(__FEDO_CONFIG__);
+const factChecker = createFactChecker(__FEDO_CONFIG__);
+const mediaChecker = createMediaChecker(__FEDO_CONFIG__);
 const cache = new Map<string, AnalysisResult>();
 
 async function getSettings(): Promise<Settings> {
@@ -79,16 +88,20 @@ const log = {
       score: result.overall?.score ?? 0,
       signals: result.signals.filter((s) => s.score >= 0.5).map((s) => s.key),
       source: result.source,
+      topics: result.topics?.filter((t) => t.score >= 0.5).map((t) => t.key),
     };
+    const aiMedia = (result.media ?? []).some((m) => m.label === "likely_ai" || m.label === "possible_ai");
     this.queue = this.queue.then(async () => {
       const records = await this.all();
       const i = records.findIndex((r) => r.itemId === rec.itemId);
+      const before = i >= 0 ? records[i] : undefined;
       if (i >= 0) {
         rec.t = records[i]!.t; // keep the first-seen time, refresh the scores
         records[i] = rec;
       } else {
         records.push(rec);
       }
+      await months.apply(before, rec, aiMedia);
       if (records.length > MAX_RECORDS) records.splice(0, records.length - MAX_RECORDS);
       await chrome.storage.local.set({ records });
       await updateBadge(records);
@@ -97,7 +110,7 @@ const log = {
   },
   async clear(): Promise<number> {
     const n = (await this.all()).length;
-    await chrome.storage.local.set({ records: [] });
+    await chrome.storage.local.set({ records: [], topicMonths: [] });
     await updateBadge([]);
     return n;
   },
@@ -188,6 +201,129 @@ async function stats(window: StatsWindow): Promise<FeedStats> {
   };
 }
 
+// ── v0.3: monthly topic history ─────────────────────────────────────────────────────
+// The record log above is capped (3,000 items ≈ a few days of heavy scrolling), so months are kept as compact
+// aggregates: one TopicMonth per calendar month, updated by the DIFFERENCE between a record's old and new version
+// (a live video re-scored ten times still counts once). Never leaves the browser.
+const MAX_MONTHS = 24;
+const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7);
+const flaggedLevel = (l?: IntensityLevel) => l === "medium" || l === "high";
+
+const months = {
+  async all(): Promise<TopicMonth[]> {
+    const { topicMonths } = await chrome.storage.local.get("topicMonths");
+    return (topicMonths as TopicMonth[] | undefined) ?? [];
+  },
+  /** called inside the log queue, so updates are serialized */
+  async apply(before: ExposureRecord | undefined, after: ExposureRecord, aiMedia: boolean): Promise<void> {
+    const all = await this.all();
+    const key = monthOf(after.t);
+    let m = all.find((x) => x.month === key);
+    if (!m) {
+      m = { month: key, total: 0, flagged: 0, byTopic: {}, byPlatform: {}, bySignal: {}, aiMedia: 0 };
+      all.push(m);
+      all.sort((a, b) => a.month.localeCompare(b.month));
+      if (all.length > MAX_MONTHS) all.splice(0, all.length - MAX_MONTHS);
+    }
+    const add = (r: ExposureRecord, sign: 1 | -1, ai: boolean) => {
+      const flagged = flaggedLevel(r.level);
+      m!.total += sign;
+      if (flagged) m!.flagged += sign;
+      m!.byPlatform[r.platform] = (m!.byPlatform[r.platform] ?? 0) + sign;
+      for (const k of r.signals) m!.bySignal[k] = (m!.bySignal[k] ?? 0) + sign;
+      for (const t of r.topics?.length ? r.topics : (["other"] as const)) {
+        const cur = m!.byTopic[t] ?? { items: 0, flagged: 0 };
+        cur.items += sign;
+        if (flagged) cur.flagged += sign;
+        m!.byTopic[t] = cur;
+      }
+      if (ai) m!.aiMedia += sign;
+    };
+    if (before && monthOf(before.t) === key) add(before, -1, Boolean((before as ExposureRecord & { ai?: boolean }).ai));
+    (after as ExposureRecord & { ai?: boolean }).ai = aiMedia;
+    add(after, 1, aiMedia);
+    await chrome.storage.local.set({ topicMonths: all });
+  },
+  async last(n: number): Promise<TopicMonth[]> {
+    return (await this.all()).slice(-Math.max(1, Math.min(MAX_MONTHS, n)));
+  },
+};
+
+// ── v0.3: fact-checks, AI-media frames ─────────────────────────────────────────────────
+const factCache = new Map<string, FactCheckResult>();
+
+async function factCheck(req: FactCheckRequest): Promise<FactCheckResult> {
+  const settings = await getSettings();
+  const t0 = Date.now();
+  const offline = (summary: string): FactCheckResult => ({ claim: req.claim, verdict: "unverifiable", confidence: 0, summary, sources: [], checkedAt: Date.now(), latencyMs: 0, status: "offline" });
+  if (!featuresOf(settings).factCheck) return offline("Fact-checks are switched off in the Fedo settings.");
+  // Local mode promises that nothing leaves the browser → no web search, say so instead.
+  if ((settings.mode ?? "local") === "local") return offline("Fact-checks search the web, so they need the Cloud mode (Fedo popup → Analysis → Cloud).");
+  const key = req.claim.trim().toLowerCase();
+  const hit = factCache.get(key);
+  if (hit && Date.now() - hit.checkedAt < 6 * 3600_000) return hit;
+  const res = await factChecker.check(req).catch((e): FactCheckResult => ({ ...offline(String(e?.message ?? e)), status: "error", latencyMs: Date.now() - t0 }));
+  if (res.status === "web") factCache.set(key, res);
+  if (factCache.size > 200) factCache.delete(factCache.keys().next().value!);
+  return res;
+}
+
+async function checkFrames(frames: VideoFrames, item?: FeedItem): Promise<MediaVerdict> {
+  const settings = await getSettings();
+  const none: MediaVerdict = { mediaIndex: frames.mediaIndex, type: "video", aiScore: 0, label: "unknown", provider: "vision" };
+  if (!featuresOf(settings).mediaCheck) return none;
+  // Local mode: only the platform's own label may be used (no network).
+  if ((settings.mode ?? "local") === "local") return item?.labels?.aiGenerated ? mediaChecker.checkFrames(frames, item) : none;
+  return mediaChecker.checkFrames(frames, item);
+}
+
+// ── v0.3: run Fedo on any page, on request ─────────────────────────────────────────────
+// No permanent access to every site: `activeTab` grants the current tab for this one click (popup button or
+// context menu). The content script reads the flag below and treats the page as an article / a selection.
+async function injectInto(tabId: number, flags: { web?: boolean; selection?: string }): Promise<void> {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (web: boolean, selection: string | null) => {
+      const w = window as unknown as { __FEDO_WEB__?: boolean; __FEDO_LOADED__?: boolean; __FEDO_PENDING__?: string[] };
+      if (web) w.__FEDO_WEB__ = true;
+      if (selection) {
+        if (w.__FEDO_LOADED__) window.dispatchEvent(new CustomEvent("fedo:selection", { detail: selection }));
+        else (w.__FEDO_PENDING__ ??= []).push(selection);
+      }
+      if (web && w.__FEDO_LOADED__) window.dispatchEvent(new CustomEvent("fedo:web"));
+    },
+    args: [Boolean(flags.web), flags.selection ?? null],
+  });
+  const [{ result: loaded } = { result: false }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => Boolean((window as unknown as { __FEDO_LOADED__?: boolean }).__FEDO_LOADED__),
+  });
+  if (!loaded) await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+}
+
+async function analyzeActiveTab(): Promise<{ injected: boolean; reason?: string }> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !/^https?:/.test(tab.url ?? "")) return { injected: false, reason: "This page cannot be analyzed (browser or extension page)." };
+  if (!featuresOf(await getSettings()).webPages) return { injected: false, reason: "Page checks are switched off in the settings." };
+  try {
+    await injectInto(tab.id, { web: true });
+    return { injected: true };
+  } catch (e) {
+    return { injected: false, reason: String((e as Error)?.message ?? e) };
+  }
+}
+
+const MENU_ID = "fedo-check-selection";
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: MENU_ID, title: "Check with Fedo: “%s”", contexts: ["selection"] });
+  });
+});
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId !== MENU_ID || !tab?.id || !info.selectionText) return;
+  injectInto(tab.id, { selection: info.selectionText.slice(0, 600) }).catch((e) => console.warn("[fedo] selection check failed", e));
+});
+
 // ── routing ──────────────────────────────────────────────────────────────────────────
 
 async function handle(req: Request): Promise<unknown> {
@@ -209,6 +345,14 @@ async function handle(req: Request): Promise<unknown> {
       return log.all();
     case "fedo/clearStats":
       return { cleared: await log.clear() };
+    case "fedo/factCheck":
+      return factCheck(req.req);
+    case "fedo/checkFrames":
+      return checkFrames(req.frames, req.item);
+    case "fedo/getTopicHistory":
+      return months.last(req.months);
+    case "fedo/analyzeActiveTab":
+      return analyzeActiveTab();
   }
 }
 
@@ -220,4 +364,4 @@ chrome.runtime.onMessage.addListener((req: Request, _sender, sendResponse: (r: R
 });
 
 void sessionStart().then(() => log.all().then(updateBadge));
-console.log("[fedo] background ready, cloud analyzer:", __FEDO_CONFIG__.mode, "· speech-to-text:", __FEDO_CONFIG__.sttApiUrl ? "on" : "off");
+console.log("[fedo] background ready (" + __FEDO_TARGET__ + "), cloud analyzer:", __FEDO_CONFIG__.mode, "· speech-to-text:", __FEDO_CONFIG__.sttApiUrl ? "on" : "off", "· fact-check:", __FEDO_CONFIG__.factCheckApiUrl ? "on" : "off");

@@ -5,6 +5,7 @@
  */
 import type { Analyzer, AnalyzerConfig } from "@contracts";
 import { withCoverage } from "./coverage";
+import { withEnrichment } from "./enrich";
 import { createMockAnalyzer } from "./mock";
 import { createJevAnalyzer } from "./jev";
 import { withLiveVideo } from "./live";
@@ -12,12 +13,14 @@ import { createLlmAnalyzer, isChatCompletionsUrl } from "./llm";
 import { createVision } from "./vision";
 import { withVision } from "./with-vision";
 export { createTranscriber } from "./stt";
+export { createFactChecker } from "./factcheck";
+export { createMediaChecker } from "./media-check";
 
 /** Every analyzer gets the live-video wrapper (throttling + coalescing of transcript updates, timeline) and `coverage`. */
 export function createAnalyzer(config: AnalyzerConfig): Analyzer {
   // Vision only for API modes: the offline engine ("mock") must never touch the network.
   const vision = config.mode === "mock" ? undefined : createVision(config);
-  return withCoverage(withLiveVideo(withVision(createBaseAnalyzer(config), vision)));
+  return withEnrichment(withCoverage(withLiveVideo(withVision(createBaseAnalyzer(config), vision))));
 }
 
 function createBaseAnalyzer(config: AnalyzerConfig): Analyzer {

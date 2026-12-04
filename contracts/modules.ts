@@ -7,7 +7,7 @@
  *
  * The glue code in extension/src wires them together. Nobody imports another path directly.
  */
-import type { AnalysisInput, AnalysisResult, AudioChunk, FeedItem, OverlayState, Platform, TranscriptChunk, TranscriptionResult } from "./types";
+import type { AnalysisInput, AnalysisResult, AudioChunk, FactCheckRequest, FactCheckResult, FeedItem, MediaVerdict, OverlayState, Platform, TranscriptChunk, TranscriptionResult, VideoFrames } from "./types";
 
 // ── Path 1: Scraper (runs in the content script, on x.com / tiktok.com) ─────────────
 
@@ -20,6 +20,8 @@ export interface ScraperSink {
   onAudio?(chunk: AudioChunk): void;
   /** Called when a post leaves the DOM / is recycled by the virtual list. */
   onItemRemoved?(itemId: string): void;
+  /** v0.3: a few still frames of the playing video, for the AI-generated check. At most once per video. */
+  onFrames?(frames: VideoFrames): void;
 }
 
 export interface Scraper {
@@ -45,6 +47,32 @@ export interface AnalyzerConfig {
   visionApiUrl?: string;
   visionApiKey?: string;
   visionModel?: string;
+  /**
+   * v0.3 fact-checking: an OpenAI-compatible `/chat/completions` URL (OpenRouter) whose model can search the web
+   * (OpenRouter web plugin). Optional — when unset, ai/ reuses the vision/STT endpoint and key.
+   */
+  factCheckApiUrl?: string;
+  factCheckApiKey?: string;
+  factCheckModel?: string;
+  /** OpenRouter web-search engine for fact checks: "parallel" (default, fastest) | "exa" | "native" */
+  factCheckSearchEngine?: string;
+  /** v0.3 optional dedicated AI-image detector (Sightengine `genai`). Without it, the vision model gives a capped hint. */
+  detectorApiUser?: string;
+  detectorApiSecret?: string;
+}
+
+/** v0.3: web-grounded check of ONE claim. Hard budget 15 s end to end; must resolve (never reject) with a result. */
+export interface FactChecker {
+  /** Must never touch `chrome.*` or `document` — fetch only, so it runs in Node too. */
+  check(req: FactCheckRequest): Promise<FactCheckResult>;
+}
+
+/** v0.3: signs of AI generation in pictures (URLs) or video frames (data URLs). Must resolve, never reject. */
+export interface MediaChecker {
+  /** Pictures of a post (by URL) — also folds in platform labels on the item. */
+  checkItem(item: FeedItem): Promise<MediaVerdict[]>;
+  /** Frames captured from a playing video. */
+  checkFrames(frames: VideoFrames, item?: FeedItem): Promise<MediaVerdict>;
 }
 
 export interface Transcriber {
@@ -65,6 +93,11 @@ export interface OverlayRenderer {
   remove(itemId: string): void;
   /** Remove everything (extension disabled). */
   clear(): void;
+  /**
+   * v0.3: show a fact-check card for a claim that is not tied to a feed item (text the user marked on any page).
+   * The UI runs the check itself through the `actions.factCheck` callback it was created with.
+   */
+  showFactCheck?(req: FactCheckRequest): void;
 }
 
 export type { Platform };

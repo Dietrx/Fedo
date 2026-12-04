@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Fedo Shield",
-  "version": "0.2.0",
-  "description": "Live persuasion-technique signals on your social media feed, plus a dashboard of what your feed serves you.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://*/*"],
+  "version": "0.3.0",
+  "description": "Live persuasion-technique signals, fact-checks and AI-media hints in your feed, plus a dashboard of what your feed serves you.",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "permissions": ["storage", "contextMenus", "activeTab", "scripting"],
+  "host_permissions": [],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [
     {
@@ -14,13 +15,34 @@
       "world": "MAIN"
     },
     {
-      "matches": ["https://x.com/*", "https://twitter.com/*", "https://www.tiktok.com/*"],
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://www.tiktok.com/*",
+        "https://www.reddit.com/*",
+        "https://www.facebook.com/*",
+        "https://www.instagram.com/*"
+      ],
       "js": ["content.js"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
-    { "resources": ["dashboard.html"], "matches": ["https://x.com/*", "https://twitter.com/*", "https://www.tiktok.com/*"] }
+    {
+      "resources": ["dashboard.html"],
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://www.tiktok.com/*",
+        "https://www.reddit.com/*",
+        "https://www.facebook.com/*",
+        "https://www.instagram.com/*"
+      ]
+    }
   ],
-  "action": { "default_popup": "popup.html", "default_title": "Fedo Shield" }
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Fedo Shield",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+  }
 }

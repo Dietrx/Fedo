@@ -6,3 +6,8 @@ dist/
 ui/playground/playground.js
 .playwright-mcp/
 brag-output/
+release/
+dist-firefox/
+dist-safari/
+eval/.cache/
+.worktrees/

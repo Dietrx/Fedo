@@ -6,7 +6,7 @@
  * Design rules (see the Fedo Shield design system):
  *   colour = category of the technique, fill weight = strength, red = LIVE only, always a label next to a colour.
  */
-import { DEFAULT_SETTINGS, RESEARCH, SIGNALS, type AnalysisResult, type OverlayRenderer, type OverlayState, type Signal, type VideoProgress } from "@contracts";
+import { DEFAULT_SETTINGS, RESEARCH, SIGNALS, type FactCheckRequest, type FactCheckResult, type FeatureFlags, type AnalysisResult, type OverlayRenderer, type OverlayState, type Signal, type VideoProgress } from "@contracts";
 import { loadPrefs, onStorageChange, bumpStats, DEFAULT_PREFS, type Layout, type UiPrefs } from "./prefs";
 import { appendLog, authorFrom, entryFrom } from "./log";
 import { GLYPH, groupOf, hostIsDark, isTopic, rankSignals, resolveTheme, type ThemeId } from "./theme";
@@ -24,6 +24,12 @@ export interface OverlayOptions {
   dashboardUrl?: string;
   /** Calm mode: dim (never hide) posts whose overall level is "high" until the reader reveals them. Follows Settings.calmMode. */
   calmMode?: boolean;
+  /** v0.3: which new features are on (fact-check button, AI banner). Default: DEFAULT_FEATURES. */
+  features?: FeatureFlags;
+  /** v0.3: cloud mode on? (fact-checks need it; the UI explains instead of showing a dead button) */
+  cloud?: boolean;
+  /** v0.3: things the UI can ask the extension to do. The playground passes fakes. */
+  actions?: { factCheck?: (req: FactCheckRequest) => Promise<FactCheckResult> };
 }
 
 interface Entry {

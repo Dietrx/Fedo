@@ -13,8 +13,11 @@ export function detectPlatform(hostname: string): Platform | null {
   return null;
 }
 
+/** v0.3 wave 0: platforms without an adapter yet get a scraper that does nothing (Team D replaces this). */
+const NOOP = (platform: Platform): Scraper => ({ platform, start: () => () => {} });
+
 export function createScraper(platform: Platform): Scraper {
-  const posts = platform === "x" ? createXScraper() : createTikTokScraper();
+  const posts = platform === "x" ? createXScraper() : platform === "tiktok" ? createTikTokScraper() : NOOP(platform);
   // Posts come from the platform scraper; the audio of the playing video comes from the shared watcher.
   return {
     platform,

@@ -1,10 +1,14 @@
 {
   "name": "fedo",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:firefox": "node scripts/build.mjs --target=firefox",
+    "build:safari": "node scripts/build.mjs --target=safari",
+    "build:all": "node scripts/build.mjs --target=all",
+    "package": "npm run build:all && node scripts/package.mjs",
     "dev": "node scripts/build.mjs --watch",
     "dev:scraper": "node scripts/build.mjs --watch --analyzer=mock",
     "dev:ai": "tsx ai/dev/run-fixtures.ts",

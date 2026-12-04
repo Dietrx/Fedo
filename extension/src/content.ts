@@ -2,7 +2,7 @@
  * GLUE — content script. Wires scraper → background (AI) → UI.
  * Keep this file thin. Logic belongs in scraper/, ai/ or ui/.
  */
-import { DEFAULT_SETTINGS, type AudioChunk, type FeedItem, type OverlayState, type Settings, type TranscriptChunk, type VideoProgress } from "@contracts";
+import { DEFAULT_SETTINGS, featuresOf, type AudioChunk, type FactCheckRequest, type FeedItem, type OverlayState, type Platform, type Settings, type TranscriptChunk, type VideoFrames, type VideoProgress } from "@contracts";
 import { send } from "@contracts/messages";
 import { createScraper, detectPlatform } from "../../scraper";
 import { createOverlay } from "../../ui";
@@ -21,18 +21,58 @@ interface Entry {
   pendingAudio: number;
   /** the scraper said "no more audio" (video ended, paused, scrolled away). A transcription that is still in flight must not reopen the video. */
   closed?: boolean;
+  /** v0.3: AI-generated verdicts from video frames (the analyzer itself only sees pictures and posters) */
+  mediaVerdicts?: import("@contracts").MediaVerdict[];
+}
+
+/** Frame verdicts (video) win over the analyzer's poster-based verdict for the same media index. */
+function withMedia(entry: Entry, result: import("@contracts").AnalysisResult): import("@contracts").AnalysisResult {
+  if (!entry.mediaVerdicts?.length) return result;
+  const own = new Set(entry.mediaVerdicts.map((v) => v.mediaIndex));
+  return { ...result, media: [...(result.media ?? []).filter((m) => !own.has(m.mediaIndex)), ...entry.mediaVerdicts] };
 }
 
 /** Roughly how long one chunk takes from capture to score — used for the countdown. */
 const STT_LATENCY_MS = 6_000;
 
+/** Flags the background sets before injecting this script on request (see background.ts → injectInto). */
+type FedoWindow = Window & { __FEDO_LOADED__?: boolean; __FEDO_WEB__?: boolean; __FEDO_PENDING__?: string[] };
+const fw = window as FedoWindow;
+
+/** Feeds that are switched on by a feature flag (X and TikTok are always on, as before v0.3). */
+const FLAGGED: Partial<Record<Platform, "reddit" | "facebook" | "instagram">> = { reddit: "reddit", facebook: "facebook", instagram: "instagram" };
+
 async function main() {
-  const platform = detectPlatform(location.hostname);
-  if (!platform) return;
+  // The script can be injected twice (manifest + "Check this page"): the second copy only hands over its flags.
+  if (fw.__FEDO_LOADED__) return;
+  fw.__FEDO_LOADED__ = true;
 
   let settings: Settings = { ...DEFAULT_SETTINGS, ...(await send({ type: "fedo/getSettings" })) };
-  let overlay = createOverlay({ minScore: settings.minScore, calmMode: settings.calmMode });
+  const feed = detectPlatform(location.hostname);
+  const flag = feed ? FLAGGED[feed] : undefined;
+  // A feed whose flag is off behaves like any other website: nothing runs unless the user asks for it.
+  let platform: Platform | null = feed && (!flag || featuresOf(settings)[flag]) ? feed : null;
+  if (!platform && fw.__FEDO_WEB__) platform = "web";
+
+  const overlayOptions = () => ({
+    minScore: settings.minScore,
+    calmMode: settings.calmMode,
+    features: featuresOf(settings),
+    cloud: (settings.mode ?? "local") === "cloud",
+    actions: { factCheck: (req: FactCheckRequest) => send({ type: "fedo/factCheck", req }) },
+  });
+  let overlay = createOverlay(overlayOptions());
   const items = new Map<string, Entry>();
+
+  // Text the user marked on the page + "Check with Fedo" in the context menu.
+  const checkSelection = (text: string) => {
+    const claim = text.trim().replace(/\s+/g, " ");
+    if (claim) overlay.showFactCheck?.({ claim, url: location.href, lang: (document.documentElement.lang || navigator.language || "en").slice(0, 2) });
+  };
+  window.addEventListener("fedo:selection", (e) => checkSelection(String((e as CustomEvent).detail ?? "")));
+  for (const text of fw.__FEDO_PENDING__?.splice(0) ?? []) checkSelection(text);
+  // "Check this page" clicked again on a page where Fedo already runs: nothing to do (an article is analyzed once).
+  if (!platform) return;
 
   function show(entry: Entry, state: OverlayState) {
     entry.state = state.status === "error" || !entry.progress ? state : { ...state, progress: entry.progress };
@@ -61,7 +101,7 @@ async function main() {
     const seq = ++entry.seq;
     const input = entry.transcript.length ? { kind: "transcript" as const, item: entry.item, transcript: entry.transcript } : { kind: "post" as const, item: entry.item };
     send({ type: "fedo/analyze", input })
-      .then((result) => seq === entry.seq && show(entry, { status: "done", result }))
+      .then((result) => seq === entry.seq && show(entry, { status: "done", result: withMedia(entry, result) }))
       .catch((e) => seq === entry.seq && !entry.transcript.length && show(entry, { status: "error", message: String(e) }));
   }
 
@@ -72,7 +112,7 @@ async function main() {
     const wasEnabled = settings.enabled;
     settings = next;
     overlay.clear();
-    overlay = createOverlay({ minScore: settings.minScore, calmMode: settings.calmMode });
+    overlay = createOverlay(overlayOptions());
     if (!settings.enabled) return;
     for (const entry of items.values()) {
       if (!entry.state || (!wasEnabled && entry.state.status === "pending")) {
@@ -152,6 +192,18 @@ async function main() {
         console.warn("[fedo] transcription failed", e);
         setProgress(entry, { phase: (chunk.ended || entry.closed === true) && !entry.pendingAudio ? "done" : "listening" });
       }
+    },
+
+    // v0.3: still frames of a playing video → AI-generated check in the background → merged into the result.
+    onFrames(frames: VideoFrames) {
+      const entry = items.get(frames.itemId);
+      if (!entry || !settings.enabled || !featuresOf(settings).mediaCheck) return;
+      send({ type: "fedo/checkFrames", frames, item: entry.item })
+        .then((verdict) => {
+          entry.mediaVerdicts = [...(entry.mediaVerdicts ?? []).filter((v) => v.mediaIndex !== verdict.mediaIndex), verdict];
+          if (entry.state?.status === "done") show(entry, { ...entry.state, result: withMedia(entry, entry.state.result) });
+        })
+        .catch((e) => console.warn("[fedo] frame check failed", e));
     },
 
     onItemRemoved(itemId) {
