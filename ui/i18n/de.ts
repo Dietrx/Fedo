@@ -94,6 +94,7 @@ export const de: Dict = {
   "popup.checking": "Starte…",
   "popup.checkStarted": "Fedo liest diese Seite.",
   "popup.checkFailed": "Diese Seite ließ sich nicht prüfen: {reason}",
+  "popup.notStarted": "Fedo konnte hier nicht starten (Browser-Seiten und Stores sperren Erweiterungen).",
   "popup.checkOff": "Schalte zuerst „Seiten prüfen“ ein.",
 
   "say.political_content": "Hier geht es um Politik",
@@ -159,6 +160,7 @@ export const de: Dict = {
   "video.done": "Ganzes Video analysiert",
   "video.eta": "volles Ergebnis in {s} s",
   "video.finishing": "fast fertig…",
+  "video.unavailable": "Sprache wird in diesem Browser nicht analysiert",
 
   "slop.tag": "KI-Massenware?",
 

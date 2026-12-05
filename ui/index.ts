@@ -81,7 +81,11 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
   const features: FeatureFlags = { ...DEFAULT_FEATURES, ...opts.features };
   const cloud = opts.cloud ?? false;
   let lang: Lang = opts.lang ?? resolveLang(prefs.lang, typeof navigator !== "undefined" ? navigator.language : undefined);
-  /** After the prefs load or change: a new language rebuilds the fixed panels (their frames hold translated labels). */
+  /**
+   * After the prefs load or change: a new language rebuilds the fixed panels (their frames hold translated labels).
+   * The marked-text card stays open (a running check must not vanish) and is redrawn in the new language by rerenderAll().
+   * Inline fact-checks asked in the old language are reset to their "Check" button: their summaries are in that language.
+   */
   function syncLang() {
     const next = opts.lang ?? resolveLang(prefs.lang, typeof navigator !== "undefined" ? navigator.language : undefined);
     if (next === lang) return;
@@ -89,7 +93,8 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
     hud?.host.remove(); hud = undefined;
     buddy?.host.remove(); buddy = undefined;
     focus?.host.remove(); focus = undefined;
-    float?.host.remove(); float = undefined;
+    clearTimeout(announceTimer);
+    for (const [key, f] of fcs) if (key !== float?.key && f.req.lang !== lang) fcs.delete(key);
   }
   /** "focus" collapsed into the buddy by the reader (holds until the page reloads, like the HUD's fold). */
   let focusCollapsed = false;
@@ -197,7 +202,12 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
   /** Bumped by clear(): async work started before (pref load, fact-checks) must not touch a retired overlay. */
   let gen = 0;
   // Live updates: popup Appearance / colour-blind switch, and the background's settings (minScore, enabled).
-  if (!forcedTheme) { const g0 = gen; loadPrefs().then((p) => { if (g0 !== gen) return; prefs = p; syncLang(); rerenderAll(); }); }
+  /** Resolves once the saved prefs (language, layout, theme) are in: a check started before that would use the wrong language. */
+  // Nothing to wait for with a forced theme (playground) or without extension storage (tests, plain pages).
+  let prefsLoaded = !!forcedTheme || typeof chrome === "undefined" || !chrome.storage?.local;
+  const prefsReady: Promise<void> = forcedTheme
+    ? Promise.resolve()
+    : (() => { const g0 = gen; return loadPrefs().then((p) => { prefsLoaded = true; if (g0 !== gen) return; prefs = p; syncLang(); rerenderAll(); }, () => { prefsLoaded = true; }); })();
   let unsubscribe: (() => void) | undefined;
   const subscribe = () => { unsubscribe ??= onStorageChange(onStorage); };
   function onStorage(c: Parameters<Parameters<typeof onStorageChange>[0]>[0]) {
@@ -622,9 +632,15 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
       startTicker();
       listenKeys();
       const key = `sel:${++selSeq}`;
-      if (float) fcs.delete(float.key);
-      startFc(key, { ...req, lang: req.lang ?? lang });
-      openFloat(key);
+      const g0 = gen;
+      const open = () => {
+        if (g0 !== gen || selSeq !== Number(key.slice(4))) return; // cleared, or a newer selection came in meanwhile
+        if (float) fcs.delete(float.key);
+        startFc(key, { ...req, lang: req.lang ?? lang });
+        openFloat(key);
+      };
+      // the first selection on a page can come before the saved language is loaded: wait for it (a few ms)
+      if (prefsLoaded) open(); else void prefsReady.then(open);
     },
   };
   return api;
@@ -649,6 +665,8 @@ const phaseText = (p: VideoProgress, lang: Lang) =>
   p.phase === "done" ? t(lang, "video.done") : "";
 const etaText = (etaAt: number, lang: Lang) => { const s = Math.max(0, Math.round((etaAt - Date.now()) / 1000)); return s ? t(lang, "video.eta", { s }) : t(lang, "video.finishing"); };
 const etaSpan = (lang: Lang, p?: VideoProgress) => (p && p.phase !== "unavailable" && p.phase !== "done" && p.etaAt ? `<span class="t" data-eta>${esc(etaText(p.etaAt, lang))}</span>` : "");
+/** Safari 17 and others without stream capture: say so instead of silently analyzing only the caption. */
+const noSpeech = (lang: Lang, p?: VideoProgress) => (p?.phase === "unavailable" && p.reason === "browser" ? `<span class="topic">${esc(t(lang, "video.unavailable"))}</span>` : "");
 const pendingText = (secs: number, lang: Lang) => (secs < 3 ? t(lang, "pending.analyzing") : secs < 12 ? t(lang, "pending.still", { s: secs }) : t(lang, "pending.slow", { s: secs }));
 const progClass = (state: OverlayState) => (state.status === "pending" ? "loading" : state.status === "error" ? "err" : state.result.partial ? "live" : "done");
 
@@ -738,7 +756,7 @@ interface ViewCtx {
 function tags(state: Extract<OverlayState, { status: "done" }>, minScore: number, dim: boolean, lang: Lang): string {
   const textOnly = state.result.coverage === "text_only" ? `<span class="topic" title="${esc(t(lang, "tag.textOnlyTitle"))}">${esc(t(lang, "tag.textOnly"))}</span>` : "";
   const reveal = dim ? `<button data-reveal class="btn ghost small">${esc(t(lang, "tag.dimmed"))}</button>` : "";
-  return `${textOnly}${topicTag(state.result, minScore, lang)}${etaSpan(lang, state.progress)}${reveal}`;
+  return `${textOnly}${topicTag(state.result, minScore, lang)}${noSpeech(lang, state.progress)}${etaSpan(lang, state.progress)}${reveal}`;
 }
 
 function renderView(e: Entry, state: OverlayState, c: ViewCtx): string {
@@ -748,7 +766,7 @@ function renderView(e: Entry, state: OverlayState, c: ViewCtx): string {
     const skeleton = c.hud && c.open ? SKELETON : "";
     if (vp && vp.phase !== "unavailable") return `<div class="strip pending"><span class="dot"></span><span class="muted">${esc(phaseText(vp, c.lang))}</span>${etaSpan(c.lang, vp)}</div>${skeleton}`;
     const secs = e.pendingSince ? Math.floor((Date.now() - e.pendingSince) / 1000) : 0;
-    return `<div class="strip pending"><span class="dot"></span><span class="muted" data-elapsed>${esc(pendingText(secs, c.lang))}</span><span class="skel w1"></span><span class="skel w2"></span></div>${skeleton}`;
+    return `<div class="strip pending"><span class="dot"></span><span class="muted" data-elapsed>${esc(pendingText(secs, c.lang))}</span>${noSpeech(c.lang, vp)}<span class="skel w1"></span><span class="skel w2"></span></div>${skeleton}`;
   }
   if (state.status === "error") return `<div class="strip"><span class="muted">${esc(t(c.lang, "strip.error"))}</span></div>`;
 

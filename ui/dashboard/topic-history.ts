@@ -127,9 +127,9 @@ export function initTopicHistory(hasChrome: boolean): { setLang(lang: Lang): voi
     chartNote.textContent = copy.chartNote;
     tableNote.textContent = copy.tableNote;
     const selected = Number(range.value) || 6;
-    range.innerHTML = WINDOWS.map((n) => `<option value="${n}"${n === selected ? " selected" : ""}>${n} ${copy.months}</option>`).join("");
+    range.innerHTML = WINDOWS.map((n) => `<option value="${n}"${n === selected ? " selected" : ""}>${n} ${esc(copy.months)}</option>`).join("");
     el("topicHeaders").innerHTML = [copy.topic, copy.posts, copy.share, copy.techniques, copy.change]
-      .map((heading) => `<th scope="col">${heading}</th>`).join("");
+      .map((heading) => `<th scope="col">${esc(heading)}</th>`).join("");
   }
   staticTexts();
 
@@ -147,7 +147,7 @@ export function initTopicHistory(hasChrome: boolean): { setLang(lang: Lang): voi
         const change = previous?.total
           ? `${points.format((share - rowCount(previous, key) / previous.total) * 100)} ${copy.points}` : copy.noChange;
         const strong = items ? `${number.format(flagged)} / ${number.format(items)} (${percent.format(flagged / items)})` : "—";
-        return `<tr><th scope="row">${esc(label(key))}</th><td>${number.format(items)}</td><td>${percent.format(share)}</td><td>${strong}</td><td>${change}</td></tr>`;
+        return `<tr><th scope="row">${esc(label(key))}</th><td>${number.format(items)}</td><td>${percent.format(share)}</td><td>${strong}</td><td>${esc(change)}</td></tr>`;
       }).join("");
   }
 
@@ -178,7 +178,7 @@ export function initTopicHistory(hasChrome: boolean): { setLang(lang: Lang): voi
       const month = history.get(key);
       const monthName = esc(name(key));
       if (!month?.total) {
-        return `<li class="topic-month"><time datetime="${key}">${monthName}</time><div class="sub">${copy.noMonth}</div></li>`;
+        return `<li class="topic-month"><time datetime="${key}">${monthName}</time><div class="sub">${esc(copy.noMonth)}</div></li>`;
       }
       const counts = topics.map((topic) => topic === "other"
         ? otherTopics.reduce((sum, k) => sum + rowCount(month, k), 0) : rowCount(month, topic));
@@ -196,7 +196,7 @@ export function initTopicHistory(hasChrome: boolean): { setLang(lang: Lang): voi
       return `<li class="topic-month">
         <time datetime="${key}">${monthName}</time>
         <div class="topic-bar" role="img" aria-label="${esc([name(key), ...(descriptions.length ? descriptions : [copy.noHistory])].join(" · "))}">${bar}</div>
-        <div class="topic-meta"><span>${copy.platforms} · ${platforms || "—"}</span><span>${copy.aiMedia} · ${number.format(month.aiMedia)}</span></div>
+        <div class="topic-meta"><span>${esc(copy.platforms)} · ${platforms || "—"}</span><span>${esc(copy.aiMedia)} · ${esc(number.format(month.aiMedia))}</span></div>
       </li>`;
     }).join("");
 

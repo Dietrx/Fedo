@@ -20,4 +20,4 @@ Nicht ohne Nutzer: Push, PR, `main` anfassen, Geld ausgeben, Keys anlegen.
 
 | G2 Abschluss-Gate | Codex Astra | **BLOCK (10 Punkte)** → Glue-Fixes vom Organisator (Commit `170be50`), Scraper-Fixes von Codex Sol (`.worktrees/g2-scraper`), danach Re-Check |
 
-| Sprachen (EN Quelle, DE komplett, Auswahl im Popup) | fertig, getestet, Commit `e4f366f` | Gegenprüfung Codex Astra läuft |
+| Sprachen (EN Quelle, DE komplett, Auswahl im Popup) | fertig, getestet, Commit `e4f366f` | Astra: BLOCK → 11 von 14 behoben, 3 bewusst gelassen (`reports/gate-g2-i18n-fixes.md`), Runde 2/2 |

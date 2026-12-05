@@ -118,6 +118,8 @@ export interface VideoProgress {
   durationSec?: number;
   /** ms since epoch when the full analysis is expected (UI shows a countdown) */
   etaAt?: number;
+  /** phase "unavailable" only: "browser" = this browser cannot capture video audio (e.g. Safari 17); missing = no speech-to-text set up */
+  reason?: "browser";
 }
 
 /** What the AI path gets asked to analyze. */

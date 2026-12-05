@@ -73,6 +73,22 @@ async function getSettings(): Promise<Settings> {
   return merged;
 }
 
+/**
+ * Settings writes run one after another: two popup changes in quick succession (e.g. "Local" then the sensitivity
+ * slider) would otherwise both read the old settings and the second write would bring Cloud back.
+ */
+let settingsWrite: Promise<unknown> = Promise.resolve();
+function writeSettings(patch: Partial<Settings>): Promise<Settings> {
+  const next = settingsWrite.then(async () => {
+    const settings = { ...(await getSettings()), ...patch };
+    await chrome.storage.local.set({ settings });
+    live = settings;
+    return settings;
+  });
+  settingsWrite = next.catch(() => {});
+  return next;
+}
+
 async function analyze(input: AnalysisInput): Promise<AnalysisResult> {
   // ONE settings read: mode and features come from the same snapshot (the gate above re-checks at send time).
   const settings = await getSettings();
@@ -361,7 +377,7 @@ async function analyzeActiveTab(): Promise<{ injected: boolean; reason?: string 
   if (!featuresOf(settings).webPages) return { injected: false, reason: "Page checks are switched off in the settings." };
   try {
     const started = await injectInto(tab.id, { web: true });
-    return started ? { injected: true } : { injected: false, reason: "Fedo could not start on this page." };
+    return started ? { injected: true } : { injected: false, reason: "not-started" /* the popup words it in the reader's language */ };
   } catch (e) {
     return { injected: false, reason: String((e as Error)?.message ?? e) };
   }
@@ -416,11 +432,8 @@ async function handle(req: Request): Promise<unknown> {
     }
     case "fedo/getSettings":
       return getSettings();
-    case "fedo/setSettings": {
-      const settings = { ...(await getSettings()), ...req.settings };
-      await chrome.storage.local.set({ settings });
-      return settings;
-    }
+    case "fedo/setSettings":
+      return writeSettings(req.settings);
     case "fedo/getStats":
       return stats(req.window);
     case "fedo/getRecords":

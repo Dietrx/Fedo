@@ -91,7 +91,7 @@ function renderReadouts(all: LogEntry[]) {
   const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i)); return d; });
   const counts = days.map((d, i) => log.filter((e) => e.ts >= d.getTime() && (i === 6 || e.ts < days[i + 1]!.getTime())).length);
   const max = Math.max(1, ...counts);
-  $("spark").innerHTML = counts.map((n, i) => `<i style="height:${Math.max(8, (n / max) * 100)}%" title="${days[i]!.toLocaleDateString(lang, { weekday: "short" })}: ${n}"></i>`).join("");
+  $("spark").innerHTML = counts.map((n, i) => `<i style="height:${Math.max(8, (n / max) * 100)}%" title="${esc(days[i]!.toLocaleDateString(lang, { weekday: "short" }))}: ${n}"></i>`).join("");
 }
 
 function renderTechniques(all: LogEntry[]) {
@@ -99,8 +99,8 @@ function renderTechniques(all: LogEntry[]) {
   const byGroup = Object.fromEntries(ALL_GROUPS.map((g) => [g, 0])) as Record<AnyGroup, number>;
   for (const e of all) for (const s of e.signals) if (s.score >= 0.5 && !isTopic(s.key)) { count.set(s.key, (count.get(s.key) ?? 0) + 1); byGroup[groupOf(s.key)]++; }
   const total = ALL_GROUPS.reduce((n, g) => n + byGroup[g], 0);
-  $("dist").innerHTML = ALL_GROUPS.filter((g) => byGroup[g] > 0).map((g) => `<i data-group="${g}" style="width:${(byGroup[g] / total) * 100}%" title="${LABEL(g)} ${byGroup[g]}"></i>`).join("");
-  $("legend").innerHTML = ALL_GROUPS.filter((g) => g !== "other" || byGroup[g] > 0).map((g) => `<span data-group="${g}">${cb ? mark(g) : "<i></i>"}${LABEL(g)}${byGroup[g] ? ` · ${byGroup[g]}` : ""}</span>`).join("");
+  $("dist").innerHTML = ALL_GROUPS.filter((g) => byGroup[g] > 0).map((g) => `<i data-group="${g}" style="width:${(byGroup[g] / total) * 100}%" title="${esc(LABEL(g))} ${byGroup[g]}"></i>`).join("");
+  $("legend").innerHTML = ALL_GROUPS.filter((g) => g !== "other" || byGroup[g] > 0).map((g) => `<span data-group="${g}">${cb ? mark(g) : "<i></i>"}${esc(LABEL(g))}${byGroup[g] ? ` · ${byGroup[g]}` : ""}</span>`).join("");
   const top = SIGNAL_KEYS.map((k) => [k, count.get(k) ?? 0] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const max = top[0]?.[1] ?? 1;
   $("rank").innerHTML = top.length

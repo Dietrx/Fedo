@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FIXTURE_RESULTS, LANGS, SIGNAL_KEYS, TOPIC_KEYS, resolveLang, signalLabel, topicName, type AnalysisResult } from "@contracts";
+import { DEFAULT_FEATURES, FIXTURE_RESULTS, LANGS, SIGNAL_KEYS, TOPIC_KEYS, resolveLang, signalLabel, topicName, type AnalysisResult } from "@contracts";
 import { DICTS, explanationOf, t } from "../i18n";
 import { installDom, shadowHtml } from "./dom-env";
 
@@ -94,5 +94,36 @@ test("store texts: manifest uses the locale messages, every language has name an
     const msg = JSON.parse(readFileSync(`extension/_locales/${lang}/messages.json`, "utf8"));
     assert.ok(msg.extName?.message, lang);
     assert.ok(msg.extDescription?.message && msg.extDescription.message.length <= 132, lang);
+  }
+});
+
+test("saved Deutsch + English browser: the first marked text waits for the language, the card survives, the check asks in German", async () => {
+  const { document } = installDom();
+  const listeners: ((c: Record<string, chrome.storage.StorageChange>, area: string) => void)[] = [];
+  const g = globalThis as Record<string, unknown>;
+  const before = g.chrome;
+  g.chrome = {
+    storage: {
+      local: { get: async () => ({ "fedo.ui.prefs": { lang: "de" } }), set: async () => {} },
+      onChanged: { addListener: (f: (typeof listeners)[number]) => listeners.push(f), removeListener() {} },
+    },
+  };
+  try {
+    const { createOverlay } = await import("../index");
+    const asked: (string | undefined)[] = [];
+    const o = createOverlay({ layout: "buddy", theme: undefined, stats: false, cloud: true, features: { ...DEFAULT_FEATURES, factCheck: true },
+      actions: { factCheck: (req) => { asked.push(req.lang); return new Promise(() => {}); } } });
+    o.showFactCheck!({ claim: "The city voted 31 to 12." });
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    const card = () => document.querySelector("fedo-factcheck")?.shadowRoot?.innerHTML ?? "";
+    assert.deepEqual(asked, ["de"]);
+    assert.match(card(), /Suche Quellen/);
+    // switching to English while the check runs: the card stays and speaks English
+    for (const f of listeners) f({ "fedo.ui.prefs": { newValue: { lang: "en" } } as chrome.storage.StorageChange }, "local");
+    assert.match(card(), /Searching sources/);
+    o.clear();
+  } finally {
+    g.chrome = before;
   }
 });

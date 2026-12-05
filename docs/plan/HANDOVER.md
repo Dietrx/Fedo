@@ -10,7 +10,7 @@
    ausprobiert hast (5 Minuten, Anleitung unten).
 
 ## Fertig und geprüft
-- **Alle Tests grün** (2026-12-05): Scraper 43/43, UI 48/48, KI 60/60, Eval 20/20, Themen 104/104, Regression 15/15,
+- **Alle Tests grün** (2026-12-05): Scraper 43/43, UI 49/49, KI 60/60, Eval 20/20, Themen 104/104, Regression 15/15,
   `npm run check` ok. Befehl: `npm run check && npm run test:all`.
 - **Builds für alle Browser** entstehen fehlerfrei: `dist/` (Chrome & Co.), `dist-firefox/`, `dist-safari/`. Firefox-Bundles
   enthalten 0 `chrome.`-Aufrufe (nutzen `browser.*`).
@@ -20,10 +20,14 @@
   Overlay ohne englische Reste, englische Ansicht byte-gleich wie vorher) und per Sichtprüfung (Popup, Dashboard, Strip-
   und Fokus-Layout auf Deutsch).
 - **Sichtprüfung früher:** Themen-Dashboard, Buddy-Sprechblase 91 %, Faktencheck-Karte (wartet → 82 %), Fokus-Panel.
+- **Gegenprüfung Codex Astra** (G2 + Sprachen): BLOCK mit 14 Punkten, 11 behoben, 3 bewusst so gelassen
+  (Begründung in `docs/plan/reports/gate-g2-i18n-fixes.md`). Das war die letzte erlaubte Korrekturrunde.
 - **G2-Gate-Funde** behoben: Lokal-Modus sendet nichts (zentrale Sperre plus Scraper), Auswahl-Check geht nicht mehr
   verloren, Slop-Hinweis verdeckt nichts, Faktencheck-Cache pro Kontext/Sprache, Firefox-Einwilligung, Builds mit Key nur in `private/`.
 
 ## Fertig, nicht geprüft
+- **Content-Script-Korrekturen** (Umschalten während des Ladens, Markierungs-Kontext, Overlay nach dem Ausschalten)
+  sind gelesen und gebaut, aber ohne eigenen Test: Für das Content-Script gibt es keine Testumgebung.
 - **Echte Webseiten:** Reddit, Facebook, Instagram, News-Seiten wurden nur mit nachgebauten Seiten (Fixtures)
   getestet, nicht live. Grund: Chrome lädt auf diesem Mac keine entpackte Extension per Kommandozeile, und für einen
   zweiten Browser fehlte der Speicherplatz.

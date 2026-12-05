@@ -6,6 +6,7 @@ import { DEFAULT_FEATURES, featuresOf, type FeatureFlags } from "@contracts";
 import { send } from "@contracts/messages";
 import { loadPrefs, loadStats, onStorageChange, resetStats, savePrefs, type Stats, type UiPrefs } from "../prefs";
 import { GLYPH, GROUPS, resolveTheme, themeCss } from "../theme";
+import { esc } from "../html";
 import { applyI18n, browserLang, LANG_NAMES, LANGS, pctL, resolveLang, t, type Lang, type LangPref, type StrKey } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -20,8 +21,8 @@ function applyLang(pref: LangPref) {
   lang = resolveLang(pref, navigator.language);
   document.documentElement.lang = lang;
   applyI18n(document, lang);
-  langSelect.innerHTML = [`<option value="auto">${t(lang, "lang.auto", { name: LANG_NAMES[browserLang()] })}</option>`,
-    ...LANGS.map((l) => `<option value="${l}" lang="${l}">${LANG_NAMES[l]}</option>`)].join("");
+  langSelect.innerHTML = [`<option value="auto">${esc(t(lang, "lang.auto", { name: LANG_NAMES[browserLang()] }))}</option>`,
+    ...LANGS.map((l) => `<option value="${l}" lang="${l}">${esc(LANG_NAMES[l])}</option>`)].join("");
   langSelect.value = pref;
   $("slopMin").textContent = `(≥ ${pctL(0.85, lang)})`;
   if (lastStats) renderStats(lastStats);
@@ -46,8 +47,8 @@ function renderStats(s: Stats) {
   $("ratio").textContent = t(lang, "popup.ofFeed", { pct: pctL(s.analyzed ? s.withSignals / s.analyzed : 0, lang) });
   const total = GROUPS.reduce((n, g) => n + s.byGroup[g], 0);
   $("dist").innerHTML = GROUPS.filter((g) => s.byGroup[g] > 0)
-    .map((g) => `<i data-group="${g}" style="width:${(s.byGroup[g] / total) * 100}%" title="${LABEL(g)} ${s.byGroup[g]}"></i>`).join("");
-  $("legend").innerHTML = GROUPS.map((g) => `<span data-group="${g}"><i>${GLYPH[g]}</i>${LABEL(g)} ${s.byGroup[g] ? `· ${s.byGroup[g]}` : ""}</span>`).join("");
+    .map((g) => `<i data-group="${g}" style="width:${(s.byGroup[g] / total) * 100}%" title="${esc(LABEL(g))} ${s.byGroup[g]}"></i>`).join("");
+  $("legend").innerHTML = GROUPS.map((g) => `<span data-group="${g}"><i>${GLYPH[g]}</i>${esc(LABEL(g))} ${s.byGroup[g] ? `· ${s.byGroup[g]}` : ""}</span>`).join("");
 }
 
 const minScore = $<HTMLInputElement>("minScore");
@@ -93,7 +94,7 @@ checkBtn.addEventListener("click", async () => {
   checkMsg.textContent = t(lang, "popup.checking");
   try {
     const r = await send({ type: "fedo/analyzeActiveTab" });
-    checkMsg.textContent = r.injected ? t(lang, "popup.checkStarted") : t(lang, "popup.checkFailed", { reason: r.reason ?? "–" });
+    checkMsg.textContent = r.injected ? t(lang, "popup.checkStarted") : t(lang, "popup.checkFailed", { reason: r.reason === "not-started" ? t(lang, "popup.notStarted") : r.reason ?? "–" });
   } catch (e) {
     checkMsg.textContent = t(lang, "popup.checkFailed", { reason: e instanceof Error ? e.message : String(e) });
   } finally {
@@ -113,7 +114,14 @@ async function cloudConsent(): Promise<boolean> {
   try {
     return await (chrome.permissions.request as (p: unknown) => Promise<boolean>)({ data_collection: ["websiteContent"] });
   } catch {
-    return true; // Firefox < 140 does not know the key: the install-time permissions apply
+    // Only Firefox < 140 may go on: it does not know the key, so the install-time permissions apply.
+    // On newer versions a failed request means no consent → stay Local.
+    try {
+      const info = await (chrome.runtime as unknown as { getBrowserInfo(): Promise<{ version: string }> }).getBrowserInfo();
+      return Number.parseInt(info.version, 10) < 140;
+    } catch {
+      return false;
+    }
   }
 }
 document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener("change", async () => {

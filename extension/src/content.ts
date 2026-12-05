@@ -76,13 +76,23 @@ function main() {
 }
 
 async function run(ready: (controls: { selection(text: string): void; web(): boolean }) => void) {
+  // A change while the first read is on its way (e.g. the user picks Local right now) must not be lost: catch it here,
+  // the real listener below takes over in the same tick as the read returns.
+  let early: Settings | undefined;
+  const earlyListener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === "local" && changes.settings) early = { ...DEFAULT_SETTINGS, ...(changes.settings.newValue as Partial<Settings>) };
+  };
+  chrome.storage.onChanged.addListener(earlyListener);
   let settings: Settings = { ...DEFAULT_SETTINGS, ...(await send({ type: "fedo/getSettings" })) };
+  chrome.storage.onChanged.removeListener(earlyListener);
+  if (early) settings = early;
   const feed = detectPlatform(location.hostname);
   const flag = feed ? FLAGGED[feed] : undefined;
   /** set by "Check this page": the user asked for this one page */
   let webRequested = false;
   // A feed whose flag is off behaves like any other website: nothing runs (no Buddy, no observer) unless asked for.
-  const desired = (): Platform | null => (feed && (!flag || featuresOf(settings)[flag]) ? feed : webRequested ? "web" : null);
+  // Fedo switched off: nothing runs at all; switching it on starts the scraper, which picks up the posts in view.
+  const desired = (): Platform | null => (!settings.enabled ? null : feed && (!flag || featuresOf(settings)[flag]) ? feed : webRequested ? "web" : null);
 
   const overlayOptions = () => ({
     minScore: settings.minScore,
@@ -99,13 +109,18 @@ async function run(ready: (controls: { selection(text: string): void; web(): boo
   // Text the user marked on the page + "Check with Fedo" in the context menu.
   const checkSelection = (text: string) => {
     const claim = text.trim().replace(/\s+/g, " ");
+    // The paragraph around the marked text tells the checker WHAT "it doubled" refers to (and keys the cache by it).
+    const node = document.getSelection()?.anchorNode;
+    const block = (node instanceof Element ? node : node?.parentElement)?.closest("article, p, li, blockquote, td, section, div");
+    const context = (block?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 1000) || undefined;
     // no `lang`: the overlay fills in the reader's Fedo language, so the answer comes back in the language of the UI
-    if (claim) ui().showFactCheck?.({ claim, url: location.href });
+    if (claim) ui().showFactCheck?.({ claim, url: location.href, context: context && context !== claim ? context : undefined });
   };
 
   function show(entry: Entry, state: OverlayState) {
     entry.state = state.status === "error" || !entry.progress ? state : { ...state, progress: entry.progress };
-    if (settings.enabled) ui().render(entry.item.id, entry.anchor, entry.state);
+    // only items of the running scraper: a late answer for a feed that was just switched off must not bring the Buddy back
+    if (settings.enabled && items.get(entry.item.id) === entry) ui().render(entry.item.id, entry.anchor, entry.state);
   }
 
   /** Re-render the current state (e.g. progress changed, analysis unchanged). */
@@ -163,7 +178,7 @@ async function run(ready: (controls: { selection(text: string): void; web(): boo
 
     onAudioUnavailable(itemId) {
       const entry = items.get(itemId);
-      if (entry && settings.enabled && !entry.progress) setProgress(entry, { phase: "unavailable" });
+      if (entry && settings.enabled && !entry.progress) setProgress(entry, { phase: "unavailable", reason: "browser" });
     },
 
     onItem(item, anchor) {

@@ -97,6 +97,7 @@ export const en = {
   "popup.checking": "Starting…",
   "popup.checkStarted": "Fedo is reading this page.",
   "popup.checkFailed": "Could not check this page: {reason}",
+  "popup.notStarted": "Fedo could not start here (browser pages and stores block extensions).",
   "popup.checkOff": "Switch on page checks first.",
 
   /* the buddy's one-line sentence per technique: what the TEXT does, never the author */
@@ -164,6 +165,7 @@ export const en = {
   "video.done": "Whole video analyzed",
   "video.eta": "full result in {s}s",
   "video.finishing": "finishing…",
+  "video.unavailable": "speech not analyzed in this browser",
 
   "slop.tag": "AI slop?",
 
