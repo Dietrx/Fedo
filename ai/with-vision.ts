@@ -24,7 +24,7 @@
 import type { AnalysisInput, AnalysisResult, Analyzer, Signal } from "@contracts";
 import { overall } from "./assess";
 import { MIN_WORDS, coverageOf, wordCount } from "./coverage";
-import { buildExplanation } from "./explain";
+import { buildExplanation, buildExplanations } from "./explain";
 import { isDetectorEnabled, withDeadline } from "./detector";
 import { buildMediaVerdicts, detectorCandidates, detectRefs, platformLabelVerdicts, type DetectorScores } from "./media-check";
 import type { SeenItem } from "./state";
@@ -138,6 +138,7 @@ function merge(base: AnalysisResult, seen: VisionResult, input: AnalysisInput, h
     // A visible "signs of AI generation" hit is a driver like any other → level and explanation must include it.
     overall: changed ? overall(signals) : base.overall,
     explanation: changed ? buildExplanation(signals, input.kind === "transcript") : base.explanation,
+    explanations: changed ? buildExplanations(signals, input.kind === "transcript") : base.explanations,
     source: "combined",
     // Videos: we saw one still frame, not the video → coverage stays whatever the text/speech side says.
     coverage: onlyImages && seen.seen >= input.item.media.length ? "full" : hasMessage && coverageOf(input) === "insufficient" ? "text_only" : base.coverage,

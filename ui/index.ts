@@ -6,13 +6,13 @@
  * Design rules (see the Fedo Shield design system):
  *   colour = category of the technique, fill weight = strength, red = LIVE only, always a label next to a colour.
  */
-import { DEFAULT_FEATURES, DEFAULT_SETTINGS, RESEARCH, SIGNALS, type FactCheckRequest, type FactCheckResult, type FeatureFlags, type AnalysisResult, type OverlayRenderer, type OverlayState, type Signal, type VideoProgress } from "@contracts";
+import { DEFAULT_FEATURES, DEFAULT_SETTINGS, RESEARCH, type FactCheckRequest, type FactCheckResult, type FeatureFlags, type AnalysisResult, type OverlayRenderer, type OverlayState, type Signal, type VideoProgress } from "@contracts";
 import { loadPrefs, onStorageChange, bumpStats, DEFAULT_PREFS, type Layout, type UiPrefs } from "./prefs";
 import { appendLog, authorFrom, entryFrom, postUrl } from "./log";
 import { GLYPH, groupOf, hostIsDark, isTopic, rankSignals, resolveTheme, type ThemeId } from "./theme";
 import { MEDIA_CSS, OVERLAY_CSS } from "./styles";
-import { CLOSE, EYE, esc, mmss, pct } from "./html";
-import { levelWord, pctL, t, techniqueLabel, topicLabel, uiLang, type Lang } from "./i18n";
+import { CLOSE, EYE, esc, mmss } from "./html";
+import { explanationOf, levelWord, pctL, resolveLang, t, techniqueDescription, techniqueLabel, topicLabel, topicSignalTag, type Lang } from "./i18n";
 import { announceDelay, buddyMessage, type BuddyMessage } from "./buddy-logic";
 import { announceText, checkButtonHtml, factCheckCardHtml, runCheck, type FcState } from "./factcheck-card";
 import { clearPills, mediaKind, mediaLabel, newPillSet, providerLabel, renderMediaPills, validVerdict, type PillSet } from "./media-banner";
@@ -38,7 +38,7 @@ export interface OverlayOptions {
   cloud?: boolean;
   /** v0.3: things the UI can ask the extension to do. The playground passes fakes. */
   actions?: { factCheck?: (req: FactCheckRequest) => Promise<FactCheckResult> };
-  /** Language of the v0.3 texts (buddy, focus, fact-check, AI pill). Default: navigator.language (de* → German). */
+  /** Force the language (playground, tests). Default: the popup's Language choice, "auto" = the browser's language if Fedo speaks it, else English. */
   lang?: Lang;
 }
 
@@ -80,7 +80,17 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
   const layout = (): Layout => opts.layout ?? prefs.layout;
   const features: FeatureFlags = { ...DEFAULT_FEATURES, ...opts.features };
   const cloud = opts.cloud ?? false;
-  const lang: Lang = opts.lang ?? uiLang();
+  let lang: Lang = opts.lang ?? resolveLang(prefs.lang, typeof navigator !== "undefined" ? navigator.language : undefined);
+  /** After the prefs load or change: a new language rebuilds the fixed panels (their frames hold translated labels). */
+  function syncLang() {
+    const next = opts.lang ?? resolveLang(prefs.lang, typeof navigator !== "undefined" ? navigator.language : undefined);
+    if (next === lang) return;
+    lang = next;
+    hud?.host.remove(); hud = undefined;
+    buddy?.host.remove(); buddy = undefined;
+    focus?.host.remove(); focus = undefined;
+    float?.host.remove(); float = undefined;
+  }
   /** "focus" collapsed into the buddy by the reader (holds until the page reloads, like the HUD's fold). */
   let focusCollapsed = false;
   const buddyOn = () => layout() === "buddy" || (layout() === "focus" && focusCollapsed);
@@ -114,13 +124,13 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
     for (const ev of ["click", "mousedown", "pointerdown", "touchstart", "wheel"]) host.addEventListener(ev, (x) => x.stopPropagation());
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${OVERLAY_CSS}</style><div class="hud"><div class="prog"><i></i></div>
-      <div class="top"><span class="brand">Fedo <span data-count></span></span><button class="dash" data-dash>Dashboard ↗</button><button class="fold" data-fold>${CHEVRON}</button></div>
+      <div class="top"><span class="brand">Fedo <span data-count></span></span><button class="dash" data-dash>${esc(t(lang, "hud.dashboard"))}</button><button class="fold" data-fold>${CHEVRON}</button></div>
       <div class="who" data-who></div><div class="view"></div></div>`;
     root.querySelector("[data-fold]")!.addEventListener("click", () => { hudCollapsed = !hudCollapsed; renderHud(); });
     root.querySelector("[data-dash]")!.addEventListener("click", () => {
       const url = opts.dashboardUrl ?? (typeof chrome !== "undefined" && chrome.runtime?.getURL ? chrome.runtime.getURL("dashboard.html") : undefined);
       const w = url ? window.open(url, "_blank", "noopener") : null;
-      if (!w) { const b = root.querySelector("[data-dash]")!; b.textContent = "Use the Fedo icon"; setTimeout(() => (b.textContent = "Dashboard ↗"), 1800); }
+      if (!w) { const b = root.querySelector("[data-dash]")!; b.textContent = t(lang, "hud.useIcon"); setTimeout(() => (b.textContent = t(lang, "hud.dashboard")), 1800); }
     });
     document.body.appendChild(host);
     hud = { host, root };
@@ -131,19 +141,19 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
     if (!hud) return;
     hud.host.dataset.theme = theme();
     const done = doneN;
-    hud.root.querySelector("[data-count]")!.textContent = done ? `· ${done} analyzed` : "";
+    hud.root.querySelector("[data-count]")!.textContent = done ? t(lang, "hud.analyzed", { n: done }) : "";
     const fold = hud.root.querySelector("[data-fold]")!;
     fold.setAttribute("aria-expanded", String(!hudCollapsed));
-    fold.setAttribute("aria-label", hudCollapsed ? "Expand the Fedo card" : "Collapse the Fedo card");
+    fold.setAttribute("aria-label", t(lang, hudCollapsed ? "hud.expand" : "hud.collapse"));
     const e = currentId ? entries.get(currentId) : undefined;
     const who = hud.root.querySelector("[data-who]")!, view = hud.root.querySelector(".view")!, prog = hud.root.querySelector(".prog")!;
-    if (!e) { hudShownId = undefined; who.innerHTML = ""; prog.className = "prog"; view.innerHTML = `<div class="idle">Scroll — Fedo analyzes each post as it comes into view.</div>`; return; }
+    if (!e) { hudShownId = undefined; who.innerHTML = ""; prog.className = "prog"; view.innerHTML = `<div class="idle">${esc(t(lang, "hud.idle"))}</div>`; return; }
     const id = currentId!;
     const a = authorFrom(e.anchor);
     setProg(prog, e.state);
     const dim = calmMode && !e.revealed && e.state.status === "done" && e.state.result.overall?.level === "high";
     // the card body is the panel itself, so the tags (topic, text only, countdown, "Dimmed · Show") sit next to the author
-    who.innerHTML = `<span class="name">${a.displayName ? `<b>${esc(a.displayName)}</b> ` : ""}@${esc(a.handle)}</span>${e.state.status === "done" ? tags(e.state, minScore, dim) : ""}`;
+    who.innerHTML = `<span class="name">${a.displayName ? `<b>${esc(a.displayName)}</b> ` : ""}@${esc(a.handle)}</span>${e.state.status === "done" ? tags(e.state, minScore, dim, lang) : ""}`;
     // fade only when another post takes over; a tap inside the card must not flicker or lose the scroll position
     const scrolled = hudShownId === id ? view.querySelector(".body")?.scrollTop ?? 0 : 0;
     view.innerHTML = `<div class="body${hudShownId === id ? "" : " swap"}">${renderView(e, e.state, { minScore, cb: theme().endsWith("-cb"), dim, open: !hudCollapsed, hud: true, ...ctxFor(id) })}</div>`;
@@ -187,13 +197,13 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
   /** Bumped by clear(): async work started before (pref load, fact-checks) must not touch a retired overlay. */
   let gen = 0;
   // Live updates: popup Appearance / colour-blind switch, and the background's settings (minScore, enabled).
-  if (!forcedTheme) { const g0 = gen; loadPrefs().then((p) => { if (g0 !== gen) return; prefs = p; rerenderAll(); }); }
+  if (!forcedTheme) { const g0 = gen; loadPrefs().then((p) => { if (g0 !== gen) return; prefs = p; syncLang(); rerenderAll(); }); }
   let unsubscribe: (() => void) | undefined;
   const subscribe = () => { unsubscribe ??= onStorageChange(onStorage); };
   function onStorage(c: Parameters<Parameters<typeof onStorageChange>[0]>[0]) {
     // the popup counters change after every analyzed post: nothing on the page shows them, so no re-render
     if (!c.prefs && !c.settings) return;
-    if (c.prefs) prefs = c.prefs;
+    if (c.prefs) { prefs = c.prefs; syncLang(); }
     if (c.settings) {
       if (typeof c.settings.minScore === "number") minScore = c.settings.minScore;
       if (typeof c.settings.calmMode === "boolean") calmMode = c.settings.calmMode;
@@ -210,17 +220,17 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
     for (const e of entries.values()) {
       if (e.state.status !== "pending" || !e.pendingSince) continue;
       const secs = Math.floor((Date.now() - e.pendingSince) / 1000);
-      const t = pendingText(secs);
-      e.root.querySelectorAll("[data-elapsed]").forEach((el) => (el.textContent = t));
-      if (hud && currentId === e.host.dataset.fedoId) hud.root.querySelectorAll("[data-elapsed]").forEach((el) => (el.textContent = t));
+      const txt = pendingText(secs, lang);
+      e.root.querySelectorAll("[data-elapsed]").forEach((el) => (el.textContent = txt));
+      if (hud && currentId === e.host.dataset.fedoId) hud.root.querySelectorAll("[data-elapsed]").forEach((el) => (el.textContent = txt));
     }
     // video ETA countdown ("full result in 12s")
     for (const e of entries.values()) {
       const eta = e.state.status !== "error" ? e.state.progress?.etaAt : undefined;
       if (!eta) continue;
-      const t = etaText(eta);
-      e.root.querySelectorAll("[data-eta]").forEach((el) => (el.textContent = t));
-      if (hud && currentId === e.host.dataset.fedoId) hud.root.querySelectorAll("[data-eta]").forEach((el) => (el.textContent = t));
+      const txt = etaText(eta, lang);
+      e.root.querySelectorAll("[data-eta]").forEach((el) => (el.textContent = txt));
+      if (hud && currentId === e.host.dataset.fedoId) hud.root.querySelectorAll("[data-eta]").forEach((el) => (el.textContent = txt));
     }
     // fact-check countdown ("12 s left"): text only, and only while a check is running
     if ([...fcs.values()].some((f) => f.state.status === "pending")) {
@@ -470,7 +480,7 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
     const a = authorFrom(e.anchor);
     setProg(prog, e.state);
     const dim = calmMode && !e.revealed && e.state.status === "done" && e.state.result.overall?.level === "high";
-    who.innerHTML = `<span class="name">${a.displayName ? `<b>${esc(a.displayName)}</b> ` : ""}@${esc(a.handle)}</span>${e.state.status === "done" ? tags(e.state, minScore, dim) : ""}`;
+    who.innerHTML = `<span class="name">${a.displayName ? `<b>${esc(a.displayName)}</b> ` : ""}@${esc(a.handle)}</span>${e.state.status === "done" ? tags(e.state, minScore, dim, lang) : ""}`;
     const scrolled = focusShownId === id ? view.scrollTop : 0;
     const active = root.activeElement as HTMLElement | null;
     const keep = active && view.contains(active) ? [...view.querySelectorAll("button, a")].indexOf(active) : -1;
@@ -574,7 +584,7 @@ export function createOverlay(opts: OverlayOptions = {}): OverlayRenderer {
         // another post finished: only the counter changes; the post in view re-renders fully
         if (itemId === currentId) { renderBuddy(); renderFocus(); } else { renderBuddy(true); renderFocus(true); }
       }
-      renderCover(e, state, prefs.slopCover, theme(), () => { e.slopDismissed = true; api.render(itemId, anchor, e.state); });
+      renderCover(e, state, prefs.slopCover, theme(), lang, () => { e.slopDismissed = true; api.render(itemId, anchor, e.state); });
       if (!features.mediaCheck) clearPills(e.pills);
       else if (state.status === "done") renderMediaPills(e.pills, anchor, state.result.media, { theme: theme(), lang, css: MEDIA_CSS });
       if (state.status === "done" && !state.result.partial && !e.counted && countStats) {
@@ -632,14 +642,14 @@ function setProg(prog: Element, state: OverlayState) {
   if (bar) bar.style.width = "";
   prog.className = `prog ${progClass(state)}`;
 }
-const phaseText = (p: VideoProgress) =>
-  p.phase === "muted" ? "Unmute the video to analyze the speech" :
-  p.phase === "listening" ? "Listening to the video" :
-  p.phase === "transcribing" ? (p.coveredSec ? `Listening · ${mmss(p.coveredSec)}${p.durationSec ? ` / ${mmss(p.durationSec)}` : ""}` : "Listening… first result in a few seconds") :
-  p.phase === "done" ? "Whole video analyzed" : "";
-const etaText = (etaAt: number) => { const s = Math.max(0, Math.round((etaAt - Date.now()) / 1000)); return s ? `full result in ${s}s` : "finishing…"; };
-const etaSpan = (p?: VideoProgress) => (p && p.phase !== "unavailable" && p.phase !== "done" && p.etaAt ? `<span class="t" data-eta>${etaText(p.etaAt)}</span>` : "");
-const pendingText = (secs: number) => (secs < 3 ? "Analyzing" : secs < 12 ? `Still analyzing · ${secs}s` : `Taking longer than usual · ${secs}s`);
+const phaseText = (p: VideoProgress, lang: Lang) =>
+  p.phase === "muted" ? t(lang, "video.muted") :
+  p.phase === "listening" ? t(lang, "video.listening") :
+  p.phase === "transcribing" ? (p.coveredSec ? (p.durationSec ? t(lang, "video.atOf", { at: mmss(p.coveredSec), total: mmss(p.durationSec) }) : t(lang, "video.at", { at: mmss(p.coveredSec) })) : t(lang, "video.first")) :
+  p.phase === "done" ? t(lang, "video.done") : "";
+const etaText = (etaAt: number, lang: Lang) => { const s = Math.max(0, Math.round((etaAt - Date.now()) / 1000)); return s ? t(lang, "video.eta", { s }) : t(lang, "video.finishing"); };
+const etaSpan = (lang: Lang, p?: VideoProgress) => (p && p.phase !== "unavailable" && p.phase !== "done" && p.etaAt ? `<span class="t" data-eta>${esc(etaText(p.etaAt, lang))}</span>` : "");
+const pendingText = (secs: number, lang: Lang) => (secs < 3 ? t(lang, "pending.analyzing") : secs < 12 ? t(lang, "pending.still", { s: secs }) : t(lang, "pending.slow", { s: secs }));
 const progClass = (state: OverlayState) => (state.status === "pending" ? "loading" : state.status === "error" ? "err" : state.result.partial ? "live" : "done");
 
 // ── AI slop cover ──────────────────────────────────────────────────────────────────────
@@ -651,7 +661,7 @@ export const isSlop = (r: AnalysisResult) => r.signals.some((s) => (SLOP_KEYS as
  * A slim hint ABOVE the post when it reads as mass-produced AI content. In the page flow (prepended to the post), so it
  * never covers a single pixel of the post: nothing is hidden, the reader decides. One click dismisses it.
  */
-function renderCover(e: Entry, state: OverlayState, enabled: boolean, theme: ThemeId, onDismiss: () => void) {
+function renderCover(e: Entry, state: OverlayState, enabled: boolean, theme: ThemeId, lang: Lang, onDismiss: () => void) {
   const show = enabled && !e.slopDismissed && state.status === "done" && !state.result.partial && isSlop(state.result);
   if (!show) { e.cover?.remove(); e.cover = undefined; return; }
   if (!e.cover || !e.cover.isConnected) {
@@ -668,9 +678,9 @@ function renderCover(e: Entry, state: OverlayState, enabled: boolean, theme: The
   const top = r.signals.filter((s) => (SLOP_KEYS as readonly string[]).includes(s.key)).sort((a, b) => b.score - a.score)[0]!;
   const box = e.cover.shadowRoot!.querySelector(".cover")!;
   box.innerHTML = `
-    <span class="tag">AI slop?</span>
-    <span class="why">${esc(SIGNALS[top.key].label)} <b>${pct(top.score)}</b></span>
-    <button class="x" aria-label="Dismiss hint">×</button>`;
+    <span class="tag">${esc(t(lang, "slop.tag"))}</span>
+    <span class="why">${esc(techniqueLabel(top.key, lang))} <b>${esc(pctL(top.score, lang))}</b></span>
+    <button class="x" aria-label="${esc(t(lang, "buddy.close"))}">×</button>`;
   box.querySelector("button")!.addEventListener("click", (ev) => { ev.stopPropagation(); onDismiss(); });
 }
 
@@ -700,7 +710,7 @@ function animateMeters(e: Entry) {
 // ── views ──────────────────────────────────────────────────────────────────────────────
 const visible = (r: AnalysisResult, min: number) => r.signals.filter((s) => s.score >= min && !isTopic(s.key)).sort((a, b) => b.score - a.score);
 const topics = (r: AnalysisResult, min: number) => r.signals.filter((s) => s.score >= min && isTopic(s.key));
-const topicTag = (r: AnalysisResult, min: number) => topics(r, min).map((s) => `<span class="topic">${esc(SIGNALS[s.key].label.replace(/ content$/i, ""))} topic</span>`).join("");
+const topicTag = (r: AnalysisResult, min: number, lang: Lang) => topics(r, min).map((s) => `<span class="topic">${esc(topicSignalTag(s.key, lang))}</span>`).join("");
 
 /** How many techniques the panel lists before "Show all". */
 const TOP_N = 5;
@@ -725,10 +735,10 @@ interface ViewCtx {
 }
 
 /** The quiet tags of a finished result: text only · topic · video countdown · "Dimmed · Show". */
-function tags(state: Extract<OverlayState, { status: "done" }>, minScore: number, dim: boolean): string {
-  const textOnly = state.result.coverage === "text_only" ? `<span class="topic" title="Images and video are not analyzed yet">text only</span>` : "";
-  const reveal = dim ? `<button data-reveal class="btn ghost small">Dimmed · Show</button>` : "";
-  return `${textOnly}${topicTag(state.result, minScore)}${etaSpan(state.progress)}${reveal}`;
+function tags(state: Extract<OverlayState, { status: "done" }>, minScore: number, dim: boolean, lang: Lang): string {
+  const textOnly = state.result.coverage === "text_only" ? `<span class="topic" title="${esc(t(lang, "tag.textOnlyTitle"))}">${esc(t(lang, "tag.textOnly"))}</span>` : "";
+  const reveal = dim ? `<button data-reveal class="btn ghost small">${esc(t(lang, "tag.dimmed"))}</button>` : "";
+  return `${textOnly}${topicTag(state.result, minScore, lang)}${etaSpan(lang, state.progress)}${reveal}`;
 }
 
 function renderView(e: Entry, state: OverlayState, c: ViewCtx): string {
@@ -736,33 +746,33 @@ function renderView(e: Entry, state: OverlayState, c: ViewCtx): string {
   if (state.status === "pending") {
     // an open card keeps its height while the AI works, so it doesn't jump on every scroll
     const skeleton = c.hud && c.open ? SKELETON : "";
-    if (vp && vp.phase !== "unavailable") return `<div class="strip pending"><span class="dot"></span><span class="muted">${phaseText(vp)}</span>${etaSpan(vp)}</div>${skeleton}`;
+    if (vp && vp.phase !== "unavailable") return `<div class="strip pending"><span class="dot"></span><span class="muted">${esc(phaseText(vp, c.lang))}</span>${etaSpan(c.lang, vp)}</div>${skeleton}`;
     const secs = e.pendingSince ? Math.floor((Date.now() - e.pendingSince) / 1000) : 0;
-    return `<div class="strip pending"><span class="dot"></span><span class="muted" data-elapsed>${pendingText(secs)}</span><span class="skel w1"></span><span class="skel w2"></span></div>${skeleton}`;
+    return `<div class="strip pending"><span class="dot"></span><span class="muted" data-elapsed>${esc(pendingText(secs, c.lang))}</span><span class="skel w1"></span><span class="skel w2"></span></div>${skeleton}`;
   }
-  if (state.status === "error") return `<div class="strip"><span class="muted">Analysis unavailable</span></div>`;
+  if (state.status === "error") return `<div class="strip"><span class="muted">${esc(t(c.lang, "strip.error"))}</span></div>`;
 
   const { result } = state;
   const shown = visible(result, c.minScore);
   // coverage: never a clean check when the analysis could not really see the item → no bars either, five 2% bars would read as "clean"
-  if (result.coverage === "insufficient" && !shown.length) return `<div class="strip muted">Not enough text to assess</div>`;
+  if (result.coverage === "insufficient" && !shown.length) return `<div class="strip muted">${esc(t(c.lang, "buddy.insufficient"))}</div>`;
   // the open card IS the panel: no summary line repeating its first row
   if (c.hud && c.open) return panel(e, result, shown, c);
 
   // The strip: LIVE · up to three labels with a category dot · +N · Details ›   (colour only on the dots)
   const clean = !shown.length && !result.partial;
   const live = result.partial ? `<span class="live"><i></i>LIVE</span>` : "";
-  const lvl = c.hud && result.overall && result.overall.level !== "none" ? `<span class="lvl">${result.overall.level}</span>` : "";
-  const labels = clean ? "No strong signals" : shown.slice(0, 3).map((s) => label(s, c.cb)).join(`<span class="sep">·</span>`);
+  const lvl = c.hud && result.overall && result.overall.level !== "none" ? `<span class="lvl">${esc(levelWord(result.overall.level, c.lang))}</span>` : "";
+  const labels = clean ? esc(t(c.lang, "focus.clean")) : shown.slice(0, 3).map((s) => label(s, c)).join(`<span class="sep">·</span>`);
   const more = shown.length > 3 ? `<span class="more">+${shown.length - 3}</span>` : "";
-  const toggle = c.hud ? "" : `<span class="details">${c.open ? "Hide" : "Details"} <span class="chev">${c.open ? "‹" : "›"}</span></span>`;
-  return `<div class="strip${clean ? " muted" : ""}" data-toggle role="button" tabindex="0" aria-expanded="${c.open}">${live}${clean ? CHECK : ""}${lvl}<span class="labs">${labels}${more}</span>${c.hud ? "" : tags(state, c.minScore, c.dim)}${toggle}</div>` + (c.open ? panel(e, result, shown, c) : "");
+  const toggle = c.hud ? "" : `<span class="details">${esc(t(c.lang, c.open ? "strip.hide" : "strip.details"))} <span class="chev">${c.open ? "‹" : "›"}</span></span>`;
+  return `<div class="strip${clean ? " muted" : ""}" data-toggle role="button" tabindex="0" aria-expanded="${c.open}">${live}${clean ? CHECK : ""}${lvl}<span class="labs">${labels}${more}</span>${c.hud ? "" : tags(state, c.minScore, c.dim, c.lang)}${toggle}</div>` + (c.open ? panel(e, result, shown, c) : "");
 }
 
-function label(s: Signal, cb: boolean): string {
+function label(s: Signal, c: { cb: boolean; lang: Lang }): string {
   const g = groupOf(s.key);
-  const mark = cb ? `<span class="glyph">${GLYPH[g]}</span>` : `<span class="k"></span>`;
-  return `<span class="lab" data-group="${g}">${mark}${esc(SIGNALS[s.key].label)} <b>${pct(s.score)}</b></span>`;
+  const mark = c.cb ? `<span class="glyph">${GLYPH[g]}</span>` : `<span class="k"></span>`;
+  return `<span class="lab" data-group="${g}">${mark}${esc(techniqueLabel(s.key, c.lang))} <b>${esc(pctL(s.score, c.lang))}</b></span>`;
 }
 
 /**
@@ -775,17 +785,17 @@ function panel(e: Entry, r: AnalysisResult, shown: Signal[], c: ViewCtx): string
   const tl = r.timeline ?? [];
   const all = rankSignals(r.signals);
   const rows = (e.showAll || c.focus ? all : all.slice(0, TOP_N)).map((s, i) => row(s, i + 1, c, e.why.has(s.key))).join("");
-  const allBtn = all.length > TOP_N && !c.focus ? `<button class="all" data-all aria-expanded="${e.showAll}">${e.showAll ? `Show top ${TOP_N}` : `Show all ${all.length}`} <span class="chev">${e.showAll ? "‹" : "›"}</span></button>` : "";
+  const allBtn = all.length > TOP_N && !c.focus ? `<button class="all" data-all aria-expanded="${e.showAll}">${esc(e.showAll ? t(c.lang, "panel.showTop", { n: TOP_N }) : t(c.lang, "panel.showAll", { n: all.length }))} <span class="chev">${e.showAll ? "‹" : "›"}</span></button>` : "";
   const ov = r.overall && r.overall.level !== "none" ? r.overall : undefined;
-  // focus is new in v0.3, so its headline follows the reader's language; hud / strip keep their English text
-  const L = (en: string, key: Parameters<typeof t>[1], vars?: Record<string, string | number>) => (c.focus ? esc(t(c.lang, key, vars)) : en);
-  const title = ov ? `<h3 class="level">${c.focus ? esc(levelWord(ov.level, c.lang)) : ov.level}</h3><span class="score">${c.focus ? esc(pctL(ov.score, c.lang)) : pct(ov.score)}</span>` : `<h3 class="level calm">${r.partial ? L("Listening", "focus.listening") : `${CHECK}${L("No strong signals", "focus.clean")}`}</h3>`;
+  const L = (key: Parameters<typeof t>[1], vars?: Record<string, string | number>) => esc(t(c.lang, key, vars));
+  const title = ov ? `<h3 class="level">${esc(levelWord(ov.level, c.lang))}</h3><span class="score">${esc(pctL(ov.score, c.lang))}</span>` : `<h3 class="level calm">${r.partial ? L("focus.listening") : `${CHECK}${L("focus.clean")}`}</h3>`;
+  const explain = explanationOf(r, c.lang);
   const status = isLive
-    ? `<div class="status">${r.partial ? `<span class="live"><i></i>LIVE</span>` : `<span class="t">DONE</span>`}<span class="t">${mmss(tl.length ? tl[tl.length - 1]!.t : (Date.now() - e.liveStart!) / 1000)}</span></div>`
+    ? `<div class="status">${r.partial ? `<span class="live"><i></i>LIVE</span>` : `<span class="t">${L("panel.done")}</span>`}<span class="t">${mmss(tl.length ? tl[tl.length - 1]!.t : (Date.now() - e.liveStart!) / 1000)}</span></div>`
     : "";
   // the AI's own timeline (t = seconds since video start) beats our derived log
   const events = tl.length ? tl : e.log;
-  const log = (isLive || (c.focus && tl.length)) && events.length ? `<div class="sec">${c.focus ? esc(t(c.lang, "focus.timeline")) : "Timeline"}</div><div class="log">${events.map((l) => logLine(l, c.cb)).join("")}</div>` : "";
+  const log = (isLive || (c.focus && tl.length)) && events.length ? `<div class="sec">${L("focus.timeline")}</div><div class="log">${events.map((l) => logLine(l, c)).join("")}</div>` : "";
   return `
     <div class="panel${isLive ? " tracker" : ""}">
       <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
@@ -793,14 +803,14 @@ function panel(e: Entry, r: AnalysisResult, shown: Signal[], c: ViewCtx): string
       <div class="sum">
         <div class="lv">${title}</div>
         <div class="meter ov"><span class="fill" data-key="overall" data-w="${ov ? Math.round(ov.score * 100) : 0}"></span></div>
-        <p class="cap">${L(`Persuasion techniques · ${shown.length} of ${all.length} above ${pct(c.minScore)}`, "focus.cap", { n: shown.length, all: all.length, pct: pctL(c.minScore, c.lang) })}</p>${topicTags(r, c)}
+        <p class="cap">${L("focus.cap", { n: shown.length, all: all.length, pct: pctL(c.minScore, c.lang) })}</p>${topicTags(r, c)}
       </div>
-      ${r.explanation ? `<p class="explain">${esc(r.explanation)}</p>` : ""}
-      <div class="sec">${c.focus ? esc(t(c.lang, "focus.techniques")) : "Top techniques"}</div>
-      <div class="rows" style="--th:${Math.round(c.minScore * 100)}%">${rows || `<p class="muted">${c.focus ? esc(t(c.lang, "focus.noTechniques")) : "No technique was measured."}</p>`}</div>
+      ${explain ? `<p class="explain">${esc(explain)}</p>` : ""}
+      <div class="sec">${L(c.focus ? "focus.techniques" : "panel.top")}</div>
+      <div class="rows" style="--th:${Math.round(c.minScore * 100)}%">${rows || `<p class="muted">${L("focus.noTechniques")}</p>`}</div>
       ${allBtn}
       ${log}${claimsSection(r, c)}${c.focus ? mediaSection(r, c) : ""}
-      <div class="foot">${r.explanation ? "" : `<span class="note">Techniques, not opinions</span>`}<span class="meta">${esc(r.source)} · ${r.latencyMs} ms</span></div>
+      <div class="foot">${explain ? "" : `<span class="note">${L("common.tagline")}</span>`}<span class="meta">${esc(r.source)} · ${r.latencyMs} ms</span></div>
     </div>`;
 }
 
@@ -811,13 +821,13 @@ function row(s: Signal, rank: number, c: ViewCtx, open: boolean): string {
   const mark = c.cb ? `<span class="glyph">${GLYPH[g]}</span>` : `<span class="sw"></span>`;
   const quote = s.evidence ? `<div class="ev"><q>${esc(s.evidence)}</q></div>` : "";
   const research = RESEARCH[s.key];
-  const why = open ? `<div class="whybox"><p>${esc(SIGNALS[s.key].description)}</p>${weak ? quote : ""}${research ? `<p class="src">${esc(research)}</p>` : ""}</div>` : "";
+  const why = open ? `<div class="whybox"><p>${esc(techniqueDescription(s.key, c.lang))}</p>${weak ? quote : ""}${research ? `<p class="src">${esc(research)}</p>` : ""}</div>` : "";
   // focus: the research line stays visible for every technique above the threshold (not only after a tap)
   const line = c.focus && !weak && !open && research ? `<p class="rline">${esc(research)}</p>` : "";
   return `
     <div class="row${weak ? " weak" : ""}" data-group="${g}">
       <button class="rbtn" data-why="${esc(s.key)}" aria-expanded="${open}">
-        <span class="rank">${rank}</span><span class="lbl">${mark}<span class="name">${esc(c.focus ? techniqueLabel(s.key, c.lang) : SIGNALS[s.key].label)}</span></span><span class="val">${pct(s.score)}</span>
+        <span class="rank">${rank}</span><span class="lbl">${mark}<span class="name">${esc(techniqueLabel(s.key, c.lang))}</span></span><span class="val">${esc(pctL(s.score, c.lang))}</span>
       </button>
       <div class="meter"><span class="fill" data-key="${esc(s.key)}" data-w="${Math.round(s.score * 100)}"></span></div>
       ${weak ? "" : quote}
@@ -825,10 +835,10 @@ function row(s: Signal, rank: number, c: ViewCtx, open: boolean): string {
     </div>`;
 }
 
-function logLine(l: { t: number; key: Signal["key"]; evidence?: string }, cb: boolean): string {
+function logLine(l: { t: number; key: Signal["key"]; evidence?: string }, c: { cb: boolean; lang: Lang }): string {
   const g = groupOf(l.key);
-  const mark = cb ? `<span class="glyph">${GLYPH[g]}</span> ` : `<span class="k"></span>`;
-  return `<div><span class="t">${mmss(l.t)}</span><span data-group="${g}">${mark}${esc(SIGNALS[l.key].label)}${l.evidence ? ` · <q>${esc(l.evidence)}</q>` : ""}</span></div>`;
+  const mark = c.cb ? `<span class="glyph">${GLYPH[g]}</span> ` : `<span class="k"></span>`;
+  return `<div><span class="t">${mmss(l.t)}</span><span data-group="${g}">${mark}${esc(techniqueLabel(l.key, c.lang))}${l.evidence ? ` · <q>${esc(l.evidence)}</q>` : ""}</span></div>`;
 }
 
 const CHECK = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>`;

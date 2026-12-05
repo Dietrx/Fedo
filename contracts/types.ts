@@ -179,8 +179,10 @@ export interface AnalysisResult {
   overall?: OverallIntensity;
   /** Only signals that were evaluated. UI decides what to show based on score. */
   signals: Signal[];
-  /** 1–2 neutral sentences for "Why am I seeing this?" */
+  /** 1–2 neutral sentences for "Why am I seeing this?" (English) */
   explanation?: string;
+  /** The same sentences per UI language ("en", "de", see contracts/locales.ts). Optional: older results only have `explanation`. */
+  explanations?: Partial<Record<string, string>>;
   /** Videos only: detected techniques in chronological order. Grows while the video plays. Optional → UI must handle `undefined`. */
   timeline?: TimelineEvent[];
   /** true while a video is still being analyzed live (more results will follow) */

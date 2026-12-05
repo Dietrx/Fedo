@@ -5,6 +5,7 @@
  */
 import type { AnyGroup } from "./theme";
 import type { ThemePref } from "./theme";
+import type { LangPref } from "@contracts";
 
 export type Layout = "hud" | "strip" | "buddy" | "focus";
 export interface UiPrefs {
@@ -14,10 +15,12 @@ export interface UiPrefs {
   slopCover: boolean;
   /** "hud": one fixed panel top-right that follows the post in view · "strip": a line under each post · "buddy": a quiet companion bottom-right · "focus": a full-height panel on the right */
   layout: Layout;
+  /** "auto" = the browser's language if Fedo speaks it (else English), or a fixed language from contracts/locales.ts */
+  lang: LangPref;
 }
 export interface Stats { analyzed: number; withSignals: number; byGroup: Record<AnyGroup, number> }
 
-export const DEFAULT_PREFS: UiPrefs = { theme: "system", colorBlind: false, slopCover: true, layout: "buddy" };
+export const DEFAULT_PREFS: UiPrefs = { theme: "system", colorBlind: false, slopCover: true, layout: "buddy", lang: "auto" };
 export const EMPTY_STATS: Stats = { analyzed: 0, withSignals: 0, byGroup: { political: 0, rhetoric: 0, credibility: 0, synthetic: 0, other: 0 } };
 
 const PREFS_KEY = "fedo.ui.prefs";

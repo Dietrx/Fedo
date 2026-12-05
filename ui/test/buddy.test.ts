@@ -133,7 +133,7 @@ test("i18n: German for de*, English otherwise; every key exists in both language
 });
 
 test("mission wording: no new text calls anything fake, a lie or a bot", () => {
-  const src = ["ui/i18n.ts", "ui/factcheck-card.ts", "ui/media-banner.ts", "ui/buddy-logic.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
+  const src = ["ui/i18n/en.ts", "ui/i18n/de.ts", "ui/i18n/index.ts", "contracts/locales.ts", "ai/explain.ts", "ui/factcheck-card.ts", "ui/media-banner.ts", "ui/buddy-logic.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
   const strings = [...src.matchAll(/"([^"\n]*)"/g)].map((m) => m[1]!).filter((s) => /[a-zäöü] [a-zäöü]/i.test(s));
   // letter-aware word boundaries: "ließ" must not match "lie"
   for (const s of strings) assert.ok(!/(?<!\p{L})(fake|lie|lies|liar|lügt|lüge|lügner|bot)(?!\p{L})/iu.test(s), s);

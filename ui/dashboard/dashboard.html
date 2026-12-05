@@ -108,7 +108,7 @@
       .post .labs { font: 500 12px/16px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .post .labs b { font: 600 11px/16px var(--font-mono); color: var(--ink-muted); }
       .post .sep { color: var(--hairline); margin: 0 6px; }
-      .lvl { font: 600 12px/16px var(--font-sans); text-transform: capitalize; color: var(--ink-muted); align-self: start; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+      .lvl { font: 600 12px/16px var(--font-sans); text-transform: capitalize; color: var(--ink-muted); align-self: start; white-space: nowrap; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
       .lvl.high { color: var(--ink); }
       .lvl.slop { color: var(--cat-synthetic-ink); background: var(--cat-synthetic-tint); }
       .det { grid-column: 2 / -1; display: none; padding: 8px 0 4px; }
@@ -186,23 +186,23 @@
   <body>
     <main>
       <div class="hd">
-        <div><div class="micro">Analysis dashboard <span id="sync" class="micro"></span></div><h1>Fedo Shield</h1></div>
+        <div><div class="micro"><span data-i18n="dash.title">Analysis dashboard</span> <span id="sync" class="micro"></span></div><h1>Fedo Shield</h1></div>
         <div class="tools">
-          <div class="seg" role="radiogroup" aria-label="Time window">
-            <label><input type="radio" name="win" value="today" />Today</label>
-            <label><input type="radio" name="win" value="7d" checked />7 days</label>
-            <label><input type="radio" name="win" value="all" />All</label>
+          <div class="seg" role="radiogroup" aria-label="Time window" data-i18n-aria="dash.window">
+            <label><input type="radio" name="win" value="today" /><span data-i18n="dash.win.today">Today</span></label>
+            <label><input type="radio" name="win" value="7d" checked /><span data-i18n="dash.win.7d">7 days</span></label>
+            <label><input type="radio" name="win" value="all" /><span data-i18n="dash.win.all">All</span></label>
           </div>
-          <button class="btn secondary" id="export">Export JSON</button>
-          <button class="btn ghost" id="reset">Reset</button>
+          <button class="btn secondary" id="export" data-i18n="dash.export">Export JSON</button>
+          <button class="btn ghost" id="reset" data-i18n="common.reset">Reset</button>
         </div>
       </div>
 
       <section class="grid4">
-        <div class="card"><h2 class="micro">Analyzed</h2><div class="readout" id="nAll">0</div><div class="sub" id="nAllSub">posts</div><div class="spark" id="spark" title="Analyzed per day, last 7 days"></div></div>
-        <div class="card"><h2 class="micro">With signals</h2><div class="readout" id="nSig">0</div><div class="sub" id="nSigSub">0% of feed</div></div>
-        <div class="card"><h2 class="micro"><span class="hint" title="Posts whose overall use of persuasion techniques the analyzer rates 'high'. Not a judgment of the opinion.">Heavy use</span></h2><div class="readout" id="nHigh">0</div><div class="sub">overall level high</div></div>
-        <div class="card"><h2 class="micro"><span class="hint" title="Posts that read as mass-produced AI content (possible_ai_slop or synthetic_media ≥ 85%). Fedo covered them in the feed.">AI slop</span></h2><div class="readout" id="nSlop">0</div><div class="sub">posts covered</div></div>
+        <div class="card"><h2 class="micro" data-i18n="dash.analyzed">Analyzed</h2><div class="readout" id="nAll">0</div><div class="sub" id="nAllSub">posts</div><div class="spark" id="spark" title="Analyzed per day, last 7 days" data-i18n-title="dash.spark"></div></div>
+        <div class="card"><h2 class="micro" data-i18n="dash.withSignals">With signals</h2><div class="readout" id="nSig">0</div><div class="sub" id="nSigSub">0% of feed</div></div>
+        <div class="card"><h2 class="micro"><span class="hint" data-i18n="dash.heavy" data-i18n-title="dash.heavyHint" title="Posts whose overall use of persuasion techniques the analyzer rates 'high'. Not a judgment of the opinion.">Heavy use</span></h2><div class="readout" id="nHigh">0</div><div class="sub" data-i18n="dash.heavySub">overall level high</div></div>
+        <div class="card"><h2 class="micro"><span class="hint" data-i18n="dash.slop" data-i18n-title="dash.slopHint" title="Posts that read as mass-produced AI content (possible_ai_slop or synthetic_media ≥ 85%). Fedo put a hint above them in the feed.">AI slop</span></h2><div class="readout" id="nSlop">0</div><div class="sub" data-i18n="dash.slopSub">posts flagged</div></div>
       </section>
 
 
@@ -242,32 +242,32 @@
 
       <section class="grid2">
         <div class="card">
-          <h2 class="micro">Techniques <span class="sub" style="text-transform:none;letter-spacing:0;font-family:var(--font-sans);font-weight:400">· click to filter posts</span></h2>
+          <h2 class="micro"><span data-i18n="dash.techniques">Techniques</span> <span data-i18n="dash.clickFilter" class="sub" style="text-transform:none;letter-spacing:0;font-family:var(--font-sans);font-weight:400">· click to filter posts</span></h2>
           <div class="dist" id="dist"></div><div class="leg" id="legend"></div>
           <div class="rank" id="rank"></div>
         </div>
         <div class="card">
-          <h2 class="micro">Sources with most signals</h2>
+          <h2 class="micro" data-i18n="dash.sources">Sources with most signals</h2>
           <div class="src" id="src"></div>
         </div>
       </section>
 
       <section class="card">
-        <h2 class="micro">Posts</h2>
+        <h2 class="micro" data-i18n="dash.postsTitle">Posts</h2>
         <div class="filters">
-          <div class="seg" role="radiogroup" aria-label="Platform">
-            <label><input type="radio" name="pf" value="all" checked />All</label>
+          <div class="seg" role="radiogroup" aria-label="Platform" data-i18n-aria="dash.platform">
+            <label><input type="radio" name="pf" value="all" checked /><span data-i18n="dash.pf.all">All</span></label>
             <label><input type="radio" name="pf" value="x" />X</label>
             <label><input type="radio" name="pf" value="tiktok" />TikTok</label>
           </div>
-          <div class="seg" role="radiogroup" aria-label="Level">
-            <label><input type="radio" name="lv" value="all" checked />Any level</label>
-            <label><input type="radio" name="lv" value="high" />High</label>
-            <label><input type="radio" name="lv" value="medium" />Medium</label>
-            <label><input type="radio" name="lv" value="low" />Low</label>
+          <div class="seg" role="radiogroup" aria-label="Level" data-i18n-aria="dash.level">
+            <label><input type="radio" name="lv" value="all" checked /><span data-i18n="dash.lv.all">Any level</span></label>
+            <label><input type="radio" name="lv" value="high" /><span data-i18n="dash.lv.high">High</span></label>
+            <label><input type="radio" name="lv" value="medium" /><span data-i18n="dash.lv.medium">Medium</span></label>
+            <label><input type="radio" name="lv" value="low" /><span data-i18n="dash.lv.low">Low</span></label>
           </div>
-          <label class="lbl2"><span class="sw"><input id="onlySlop" type="checkbox" /><span></span></span>Only AI slop</label>
-          <input class="search" id="q" type="search" placeholder="Search text or @handle" aria-label="Search" />
+          <label class="lbl2"><span class="sw"><input id="onlySlop" type="checkbox" /><span></span></span><span data-i18n="dash.onlySlop">Only AI slop</span></label>
+          <input class="search" id="q" type="search" placeholder="Search text or @handle" aria-label="Search" data-i18n-placeholder="dash.search" data-i18n-aria="dash.searchAria" />
           <span id="active"></span>
           <span class="micro" id="count" style="margin-left:auto"></span>
         </div>
@@ -275,7 +275,7 @@
         <div class="more" id="more"></div>
       </section>
 
-      <div class="foot micro">Techniques, not opinions</div>
+      <div class="foot micro" data-i18n="common.tagline">Techniques, not opinions</div>
     </main>
     <script src="dashboard.js"></script>
   </body>

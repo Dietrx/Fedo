@@ -1,33 +1,36 @@
-import { PLATFORM_LABELS, TOPICS, TOPIC_KEYS, type Platform, type TopicKey, type TopicMonth } from "@contracts";
+import { PLATFORM_LABELS, TOPIC_KEYS, type Lang, type Platform, type TopicKey, type TopicMonth } from "@contracts";
+import { browserLang, topicLabel } from "../i18n";
 import { send } from "@contracts/messages";
 
-const COPY = {
-  en: {
-    title: "Your topics",
-    window: "Time range",
-    months: "months",
-    demo: "Demo data",
-    loading: "Loading topic history…",
-    unavailable: "Topic history could not be loaded.",
-    noHistory: "Not enough data for this time range yet.",
-    noMonth: "No analyzed posts",
-    dismiss: "Dismiss summary",
-    platforms: "Platforms",
-    aiMedia: "Posts with signs of AI-generated media",
-    month: "Explore a month",
-    topic: "Topic",
-    posts: "Posts",
-    share: "Share of analyzed posts",
-    techniques: "Of which with strong techniques",
-    change: "Change vs. previous month",
-    noChange: "Not enough data to compare",
-    points: "pp",
-    chartNote: "The bars show topic counts. A post can count toward several topics. Other includes posts without a topic and topics beyond the six shown.",
-    tableNote: "Strong techniques include posts with a medium or high overall level. The change in share is measured in percentage points. Other counts posts without a topic.",
-    unnamed: (month: string) => `No specific topic was identified in the posts analyzed in ${month}.`,
-    awareness: (month: string, label: string, share: string, flagged: string) =>
-      `In ${month}, ${share} of analyzed posts were about “${label}”, and ${flagged} of those showed medium or high use of persuasion techniques.`,
-  },
+const COPY_EN = {
+  title: "Your topics",
+  window: "Time range",
+  months: "months",
+  demo: "Demo data",
+  loading: "Loading topic history…",
+  unavailable: "Topic history could not be loaded.",
+  noHistory: "Not enough data for this time range yet.",
+  noMonth: "No analyzed posts",
+  dismiss: "Dismiss summary",
+  platforms: "Platforms",
+  aiMedia: "Posts with signs of AI-generated media",
+  month: "Explore a month",
+  topic: "Topic",
+  posts: "Posts",
+  share: "Share of analyzed posts",
+  techniques: "Of which with strong techniques",
+  change: "Change vs. previous month",
+  noChange: "Not enough data to compare",
+  points: "pp",
+  chartNote: "The bars show topic counts. A post can count toward several topics. Other includes posts without a topic and topics beyond the six shown.",
+  tableNote: "Strong techniques include posts with a medium or high overall level. The change in share is measured in percentage points. Other counts posts without a topic.",
+  unnamed: (month: string) => `No specific topic was identified in the posts analyzed in ${month}.`,
+  awareness: (month: string, label: string, share: string, flagged: string) =>
+    `In ${month}, ${share} of analyzed posts were about “${label}”, and ${flagged} of those showed medium or high use of persuasion techniques.`,
+};
+
+const COPY: Record<Lang, typeof COPY_EN> = {
+  en: COPY_EN,
   de: {
     title: "Deine Themen",
     window: "Zeitraum",
@@ -84,16 +87,21 @@ function chartTopics(months: TopicMonth[]): TopicKey[] {
   return [...counts.filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([key]) => key), "other"];
 }
 
-export function initTopicHistory(hasChrome: boolean): void {
+export function initTopicHistory(hasChrome: boolean): { setLang(lang: Lang): void } {
   const section = document.querySelector<HTMLElement>("#topicHistory")!;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => section.querySelector<T>(`#${id}`)!;
-  const lang = navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
-  const copy = COPY[lang];
-  const label = (key: TopicKey) => lang === "de" ? TOPICS[key].labelDe : TOPICS[key].label;
-  const number = new Intl.NumberFormat(lang);
-  const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
-  const points = new Intl.NumberFormat(lang, { signDisplay: "exceptZero", maximumFractionDigits: 1 });
-  const monthFormat = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" });
+  // Follows the dashboard's language (popup choice); setLang() switches everything, including number and month formats.
+  let lang: Lang = browserLang();
+  let copy = COPY[lang];
+  const label = (key: TopicKey) => topicLabel(key, lang);
+  let number: Intl.NumberFormat, percent: Intl.NumberFormat, points: Intl.NumberFormat, monthFormat: Intl.DateTimeFormat;
+  const formats = () => {
+    number = new Intl.NumberFormat(lang);
+    percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
+    points = new Intl.NumberFormat(lang, { signDisplay: "exceptZero", maximumFractionDigits: 1 });
+    monthFormat = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" });
+  };
+  formats();
   const name = (key: string) => monthFormat.format(new Date(`${key}-01T00:00:00Z`));
   const stats = el("topicStats");
   const range = el<HTMLSelectElement>("topicRange");
@@ -106,19 +114,24 @@ export function initTopicHistory(hasChrome: boolean): void {
   let summaryDismissed = false;
   let request = 0;
   let history = new Map<string, TopicMonth>();
+  let shownKeys: string[] | undefined;
 
-  section.lang = lang;
-  el("topicHeading").textContent = copy.title;
-  el("topicRangeLabel").textContent = copy.window;
-  el("topicDemo").textContent = copy.demo;
-  el("topicDemo").hidden = hasChrome;
-  el("topicDetailLabel").textContent = copy.month;
-  el("topicDismiss").setAttribute("aria-label", copy.dismiss);
-  chartNote.textContent = copy.chartNote;
-  tableNote.textContent = copy.tableNote;
-  range.innerHTML = WINDOWS.map((n) => `<option value="${n}"${n === 6 ? " selected" : ""}>${n} ${copy.months}</option>`).join("");
-  el("topicHeaders").innerHTML = [copy.topic, copy.posts, copy.share, copy.techniques, copy.change]
-    .map((heading) => `<th scope="col">${heading}</th>`).join("");
+  function staticTexts() {
+    section.lang = lang;
+    el("topicHeading").textContent = copy.title;
+    el("topicRangeLabel").textContent = copy.window;
+    el("topicDemo").textContent = copy.demo;
+    el("topicDemo").hidden = hasChrome;
+    el("topicDetailLabel").textContent = copy.month;
+    el("topicDismiss").setAttribute("aria-label", copy.dismiss);
+    chartNote.textContent = copy.chartNote;
+    tableNote.textContent = copy.tableNote;
+    const selected = Number(range.value) || 6;
+    range.innerHTML = WINDOWS.map((n) => `<option value="${n}"${n === selected ? " selected" : ""}>${n} ${copy.months}</option>`).join("");
+    el("topicHeaders").innerHTML = [copy.topic, copy.posts, copy.share, copy.techniques, copy.change]
+      .map((heading) => `<th scope="col">${heading}</th>`).join("");
+  }
+  staticTexts();
 
   function renderDetails() {
     const month = history.get(detailMonth.value);
@@ -139,6 +152,7 @@ export function initTopicHistory(hasChrome: boolean): void {
   }
 
   function renderMonths(keys: string[]) {
+    shownKeys = keys;
     const months = keys.flatMap((key) => {
       const month = history.get(key);
       return month?.total ? [month] : [];
@@ -214,4 +228,15 @@ export function initTopicHistory(hasChrome: boolean): void {
   detailMonth.addEventListener("change", renderDetails);
   range.addEventListener("change", () => void load());
   void load();
+
+  return {
+    setLang(next: Lang) {
+      if (next === lang) return;
+      lang = next;
+      copy = COPY[lang];
+      formats();
+      staticTexts();
+      if (shownKeys) renderMonths(shownKeys);
+    },
+  };
 }

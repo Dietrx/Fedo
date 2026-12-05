@@ -21,6 +21,8 @@ export interface LogEntry {
   /** topics ≥ 0.5, then the ranked techniques: always the top five (however low, like the card shows them), then anything else ≥ 0.3. At most 6. */
   signals: { key: SignalKey; score: number; evidence?: string }[];
   explanation?: string;
+  /** the same explanation per UI language (newer entries only) */
+  explanations?: Partial<Record<string, string>>;
   slop: boolean;
 }
 
@@ -93,6 +95,7 @@ export function entryFrom(itemId: string, anchor: HTMLElement, r: AnalysisResult
     overall: r.overall,
     signals: [...r.signals.filter((s) => isTopic(s.key) && s.score >= 0.5), ...rankSignals(r.signals).filter((s, i) => i < 5 || s.score >= 0.3)].slice(0, 6).map(({ key, score, evidence }) => ({ key, score, evidence })),
     explanation: r.explanation,
+    explanations: r.explanations,
     slop,
   };
 }

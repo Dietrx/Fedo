@@ -99,7 +99,8 @@ async function run(ready: (controls: { selection(text: string): void; web(): boo
   // Text the user marked on the page + "Check with Fedo" in the context menu.
   const checkSelection = (text: string) => {
     const claim = text.trim().replace(/\s+/g, " ");
-    if (claim) ui().showFactCheck?.({ claim, url: location.href, lang: (document.documentElement.lang || navigator.language || "en").slice(0, 2) });
+    // no `lang`: the overlay fills in the reader's Fedo language, so the answer comes back in the language of the UI
+    if (claim) ui().showFactCheck?.({ claim, url: location.href });
   };
 
   function show(entry: Entry, state: OverlayState) {

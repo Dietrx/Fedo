@@ -19,7 +19,7 @@ import type { AnalysisInput, Analyzer, FeedItem, Signal, SignalKey, TimelineEven
 import { overall } from "./assess";
 import { MIN_WORDS, wordCount } from "./coverage";
 import { scoreSignals } from "./engine";
-import { buildExplanation } from "./explain";
+import { buildExplanation, buildExplanations } from "./explain";
 import { analyzeLocally, isPartial } from "./mock";
 import { JEV_KEYS, JEV_QUESTIONS, TONE_QUESTIONS, TOPIC_QUESTIONS, TOPIC_QUESTION_KEYS, type NoulQuestion, type ToneKey, type TopicQuestionKey } from "./questions";
 import { buildStateObject, type SeenItem } from "./state";
@@ -91,6 +91,7 @@ export function createJevAnalyzer(apiUrl: string, apiKey: string): Analyzer {
         timeline: memo ? spokenTimeline(spoken, memo) : undefined,
         overall: capForHumor(overall(signals), tone),
         explanation: buildExplanation(signals, input.kind === "transcript", toneNote(tone)),
+        explanations: buildExplanations(signals, input.kind === "transcript", toneNote(tone)),
         partial: isPartial(input),
         source: "jev",
         latencyMs: Date.now() - t0,

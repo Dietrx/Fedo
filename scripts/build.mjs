@@ -101,6 +101,8 @@ function prepare(target) {
   cpSync("ui/popup/popup.html", `${out}/popup.html`);
   cpSync("ui/dashboard/dashboard.html", `${out}/dashboard.html`);
   cpSync("extension/icons", `${out}/icons`, { recursive: true });
+  // store name + description per language (manifest "__MSG_…__", default_locale "en")
+  cpSync("extension/_locales", `${out}/_locales`, { recursive: true });
 }
 
 const on = (v) => (v ? "on" : "off");

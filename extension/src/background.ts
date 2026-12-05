@@ -5,6 +5,8 @@
  */
 import {
   DEFAULT_SETTINGS,
+  resolveLang,
+  type Lang,
   SIGNALS,
   featuresOf,
   type FactCheckRequest,
@@ -366,19 +368,34 @@ async function analyzeActiveTab(): Promise<{ injected: boolean; reason?: string 
 }
 
 const MENU_ID = "fedo-check-selection";
+const MENU_TITLE: Record<Lang, string> = { en: "Check with Fedo: “%s”", de: "Mit Fedo prüfen: „%s“" };
+/** The popup's Language choice (UI-owned key `fedo.ui.prefs`, read-only here), "auto" = the browser's language. */
+const PREFS_KEY = "fedo.ui.prefs";
+async function menuLang(): Promise<Lang> {
+  const got = await chrome.storage.local.get(PREFS_KEY).catch(() => ({} as Record<string, unknown>));
+  const pref = (got[PREFS_KEY] as { lang?: string } | undefined)?.lang;
+  return resolveLang(pref, chrome.i18n?.getUILanguage?.());
+}
 // Created on install AND on every browser start: Firefox (event page) does not keep menus across restarts.
 // Promise style (no callback): Firefox's promise-based `browser` namespace is used there (see scripts/build.mjs).
 const createMenu = () =>
   Promise.resolve(chrome.contextMenus.removeAll())
     .catch(() => {})
-    .then(() => {
-      const de = (chrome.i18n?.getUILanguage?.() ?? "en").startsWith("de");
-      chrome.contextMenus.create({ id: MENU_ID, title: de ? "Mit Fedo prüfen: „%s“" : "Check with Fedo: “%s”", contexts: ["selection"] });
+    .then(menuLang)
+    .then((lang) => {
+      chrome.contextMenus.create({ id: MENU_ID, title: MENU_TITLE[lang], contexts: ["selection"] });
     });
 // iOS Safari has no context menus: everything else (the message router below) must still register.
 if (chrome.contextMenus) {
   chrome.runtime.onInstalled.addListener(createMenu);
   chrome.runtime.onStartup.addListener(createMenu);
+  // a new Language choice in the popup renames the menu entry right away
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes[PREFS_KEY]) return;
+    const before = (changes[PREFS_KEY].oldValue as { lang?: string } | undefined)?.lang;
+    const after = (changes[PREFS_KEY].newValue as { lang?: string } | undefined)?.lang;
+    if (before !== after) void menuLang().then((lang) => chrome.contextMenus.update(MENU_ID, { title: MENU_TITLE[lang] })).catch(() => {});
+  });
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== MENU_ID || !tab?.id || !info.selectionText) return;
     injectInto(tab.id, { selection: info.selectionText.slice(0, 5000) /* the checker itself answers honestly when a selection is too long */, frameId: info.frameId }).catch((e) => console.warn("[fedo] selection check failed", e));

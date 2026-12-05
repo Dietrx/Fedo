@@ -15,7 +15,7 @@
 import { SIGNAL_KEYS, SIGNALS, type Analyzer, type Signal, type SignalKey } from "@contracts";
 import { overall } from "./assess";
 import { scoreSignals } from "./engine";
-import { buildExplanation } from "./explain";
+import { buildExplanation, buildExplanations } from "./explain";
 import { analyzeLocally, isPartial } from "./mock";
 import { allText, buildState } from "./state";
 
@@ -80,6 +80,8 @@ export function createLlmAnalyzer(apiUrl: string, apiKey: string): Analyzer {
         signals,
         overall: overall(signals),
         explanation: answer.explanation?.trim() || buildExplanation(signals, input.kind === "transcript"),
+        // The model's own sentence is English; the other languages get the deterministic one.
+        explanations: { ...buildExplanations(signals, input.kind === "transcript"), ...(answer.explanation?.trim() ? { en: answer.explanation.trim() } : {}) },
         partial: isPartial(input),
         source: "jev",
         latencyMs: Date.now() - t0,

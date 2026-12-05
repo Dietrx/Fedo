@@ -2,15 +2,19 @@
  * The analysis dashboard: an extension page (dashboard.html) where the reader sees everything Fedo analyzed.
  * Reads the UI-owned log (ui/log.ts). No chrome context (opened as a plain file/URL) → demo data, so the page can be designed and reviewed.
  */
-import { PLATFORM_LABELS, SIGNALS, SIGNAL_KEYS, type SignalKey } from "@contracts";
+import { PLATFORM_LABELS, SIGNAL_KEYS, type SignalKey } from "@contracts";
 import { clearLog, loadLog, onLogChange, safeHttpUrl, type LogEntry } from "../log";
 import { loadPrefs, onStorageChange, type UiPrefs } from "../prefs";
 import { GLYPH, GROUPS, groupOf, isTopic, resolveTheme, themeCss, type AnyGroup } from "../theme";
 import { initTopicHistory } from "./topic-history";
+import { applyI18n, browserLang, explanationOf, levelWord, pctL, resolveLang, t, techniqueDescription, techniqueLabel, topicSignalTag, type Lang, type StrKey } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: themeCss(":root") }));
-const LABEL: Record<AnyGroup, string> = { political: "Political", rhetoric: "Rhetoric", credibility: "Credibility", synthetic: "Synthetic", other: "Other" };
+let lang: Lang = browserLang();
+let i18nApplied = false;
+const LABEL = (g: AnyGroup) => t(lang, `group.${g}` as StrKey);
+const label = (k: SignalKey) => techniqueLabel(k, lang);
 const ALL_GROUPS: AnyGroup[] = [...GROUPS, "other"];
 const hasChrome = typeof chrome !== "undefined" && !!chrome.storage?.local;
 const PAGE = 50;
@@ -24,6 +28,14 @@ const active: { technique?: SignalKey; handle?: string } = {};
 
 function applyTheme(p: UiPrefs) {
   cb = p.colorBlind;
+  const next = resolveLang(p.lang, navigator.language);
+  // the static HTML is English: translate on the first call too, not only when the language changes
+  if (next !== lang || !i18nApplied) {
+    i18nApplied = true;
+    lang = next;
+    document.documentElement.lang = lang;
+    applyI18n(document, lang);
+  }
   document.documentElement.dataset.theme = resolveTheme(p.theme, p.colorBlind, matchMedia("(prefers-color-scheme: dark)").matches);
 }
 
@@ -47,16 +59,18 @@ function filtered(): LogEntry[] {
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────────────────
-const pct = (x: number) => `${Math.round(x * 100)}%`;
+const pct = (x: number) => pctL(x, lang);
+/** CSS width: always "78%" (no space), whatever the language */
+const width = (x: number) => `${Math.round(x * 100)}%`;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const mark = (g: AnyGroup) => (cb ? `<span class="k" style="background:none;width:auto;height:auto;color:var(--cat-${g}-ink);font-size:10px">${GLYPH[g]}</span>` : `<span class="k"></span>`);
 function ago(ts: number): string {
   const s = (Date.now() - ts) / 1000;
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)} min`;
-  if (s < 86400 && new Date(ts).toDateString() === new Date().toDateString()) return `${Math.floor(s / 3600)} h`;
+  if (s < 60) return t(lang, "dash.now");
+  if (s < 3600) return t(lang, "dash.min", { n: Math.floor(s / 60) });
+  if (s < 86400 && new Date(ts).toDateString() === new Date().toDateString()) return t(lang, "dash.hours", { n: Math.floor(s / 3600) });
   const d = new Date(ts);
-  return new Date(Date.now() - 864e5).toDateString() === d.toDateString() ? "yesterday" : `${d.getDate()}.${d.getMonth() + 1}.`;
+  return new Date(Date.now() - 864e5).toDateString() === d.toDateString() ? t(lang, "dash.yesterday") : `${d.getDate()}.${d.getMonth() + 1}.`;
 }
 const focusable = (el: HTMLElement, fn: () => void) => {
   el.tabIndex = 0; el.setAttribute("role", "button");
@@ -68,16 +82,16 @@ const focusable = (el: HTMLElement, fn: () => void) => {
 function renderReadouts(all: LogEntry[]) {
   const withSig = all.filter((e) => e.signals.some((s) => s.score >= 0.5 && !isTopic(s.key)));
   $("nAll").textContent = String(all.length);
-  $("nAllSub").textContent = all.length === 1 ? "post" : "posts";
+  $("nAllSub").textContent = t(lang, all.length === 1 ? "dash.post" : "dash.posts");
   $("nSig").textContent = String(withSig.length);
-  $("nSigSub").textContent = `${all.length ? Math.round((withSig.length / all.length) * 100) : 0}% of feed`;
+  $("nSigSub").textContent = t(lang, "dash.ofFeed", { pct: pct(all.length ? withSig.length / all.length : 0) });
   $("nHigh").textContent = String(all.filter((e) => e.overall?.level === "high").length);
   $("nSlop").textContent = String(all.filter((e) => e.slop).length);
   // sparkline: analyzed per day, last 7 days (always from the full log, independent of the window)
   const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i)); return d; });
   const counts = days.map((d, i) => log.filter((e) => e.ts >= d.getTime() && (i === 6 || e.ts < days[i + 1]!.getTime())).length);
   const max = Math.max(1, ...counts);
-  $("spark").innerHTML = counts.map((n, i) => `<i style="height:${Math.max(8, (n / max) * 100)}%" title="${days[i]!.toLocaleDateString(undefined, { weekday: "short" })}: ${n}"></i>`).join("");
+  $("spark").innerHTML = counts.map((n, i) => `<i style="height:${Math.max(8, (n / max) * 100)}%" title="${days[i]!.toLocaleDateString(lang, { weekday: "short" })}: ${n}"></i>`).join("");
 }
 
 function renderTechniques(all: LogEntry[]) {
@@ -85,13 +99,13 @@ function renderTechniques(all: LogEntry[]) {
   const byGroup = Object.fromEntries(ALL_GROUPS.map((g) => [g, 0])) as Record<AnyGroup, number>;
   for (const e of all) for (const s of e.signals) if (s.score >= 0.5 && !isTopic(s.key)) { count.set(s.key, (count.get(s.key) ?? 0) + 1); byGroup[groupOf(s.key)]++; }
   const total = ALL_GROUPS.reduce((n, g) => n + byGroup[g], 0);
-  $("dist").innerHTML = ALL_GROUPS.filter((g) => byGroup[g] > 0).map((g) => `<i data-group="${g}" style="width:${(byGroup[g] / total) * 100}%" title="${LABEL[g]} ${byGroup[g]}"></i>`).join("");
-  $("legend").innerHTML = ALL_GROUPS.filter((g) => g !== "other" || byGroup[g] > 0).map((g) => `<span data-group="${g}">${cb ? mark(g) : "<i></i>"}${LABEL[g]}${byGroup[g] ? ` · ${byGroup[g]}` : ""}</span>`).join("");
+  $("dist").innerHTML = ALL_GROUPS.filter((g) => byGroup[g] > 0).map((g) => `<i data-group="${g}" style="width:${(byGroup[g] / total) * 100}%" title="${LABEL(g)} ${byGroup[g]}"></i>`).join("");
+  $("legend").innerHTML = ALL_GROUPS.filter((g) => g !== "other" || byGroup[g] > 0).map((g) => `<span data-group="${g}">${cb ? mark(g) : "<i></i>"}${LABEL(g)}${byGroup[g] ? ` · ${byGroup[g]}` : ""}</span>`).join("");
   const top = SIGNAL_KEYS.map((k) => [k, count.get(k) ?? 0] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const max = top[0]?.[1] ?? 1;
   $("rank").innerHTML = top.length
-    ? top.map(([k, n]) => `<div class="row${active.technique === k ? " on" : ""}" data-key="${k}" data-group="${groupOf(k)}" title="${esc(SIGNALS[k].description)}"><span class="lbl">${mark(groupOf(k))}${esc(SIGNALS[k].label)}</span><span class="n">${n}</span><div class="meter"><span class="fill" style="width:${(n / max) * 100}%"></span></div></div>`).join("")
-    : `<div class="sub">No techniques above 50% in this window.</div>`;
+    ? top.map(([k, n]) => `<div class="row${active.technique === k ? " on" : ""}" data-key="${k}" data-group="${groupOf(k)}" title="${esc(techniqueDescription(k, lang))}"><span class="lbl">${mark(groupOf(k))}${esc(label(k))}</span><span class="n">${n}</span><div class="meter"><span class="fill" style="width:${(n / max) * 100}%"></span></div></div>`).join("")
+    : `<div class="sub">${esc(t(lang, "dash.noTechniques"))}</div>`;
   $("rank").querySelectorAll<HTMLElement>(".row").forEach((el) => focusable(el, () => { const k = el.dataset.key as SignalKey; active.technique = active.technique === k ? undefined : k; limit = PAGE; render(); }));
 }
 
@@ -107,26 +121,26 @@ function renderSources(all: LogEntry[]) {
   const top = [...by.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8);
   $("src").innerHTML = top.length
     ? top.map(([h, v]) => `<div class="row${active.handle === h ? " on" : ""}" data-handle="${esc(h)}"><span class="who">${esc(v.name ?? h)} <span>@${esc(h)} · ${esc(PLATFORM_LABELS[v.platform] ?? v.platform)}</span></span><span class="dots">${[...v.groups].map((g) => `<span data-group="${g}"><i></i></span>`).join("")}</span><span class="n">${v.n}</span></div>`).join("")
-    : `<div class="sub">No flagged sources yet.</div>`;
+    : `<div class="sub">${esc(t(lang, "dash.noSources"))}</div>`;
   $("src").querySelectorAll<HTMLElement>(".row").forEach((el) => focusable(el, () => { const h = el.dataset.handle!; active.handle = active.handle === h ? undefined : h; limit = PAGE; render(); }));
 }
 
 function renderActive() {
   const chips: string[] = [];
-  if (active.technique) chips.push(`<span class="chip" data-clear="technique">${esc(SIGNALS[active.technique].label)}<button aria-label="Remove filter">×</button></span>`);
-  if (active.handle) chips.push(`<span class="chip" data-clear="handle">@${esc(active.handle)}<button aria-label="Remove filter">×</button></span>`);
+  if (active.technique) chips.push(`<span class="chip" data-clear="technique">${esc(label(active.technique))}<button aria-label="${esc(t(lang, "common.removeFilter"))}">×</button></span>`);
+  if (active.handle) chips.push(`<span class="chip" data-clear="handle">@${esc(active.handle)}<button aria-label="${esc(t(lang, "common.removeFilter"))}">×</button></span>`);
   $("active").innerHTML = chips.join(" ");
   $("active").querySelectorAll<HTMLElement>(".chip").forEach((el) => el.querySelector("button")!.addEventListener("click", () => { delete active[el.dataset.clear as "technique" | "handle"]; limit = PAGE; render(); }));
 }
 
 function renderPosts(list: LogEntry[]) {
-  $("count").textContent = `${list.length} ${list.length === 1 ? "post" : "posts"}`;
+  $("count").textContent = t(lang, "dash.count", { n: list.length, posts: t(lang, list.length === 1 ? "dash.post" : "dash.posts") });
   $("more").innerHTML = "";
   if (!list.length) {
     const filtering = active.technique || active.handle || $<HTMLInputElement>("q").value || $<HTMLInputElement>("onlySlop").checked || radio("pf") !== "all" || radio("lv") !== "all";
     $("posts").innerHTML = filtering
-      ? `<div class="empty"><div>No posts match these filters.</div><button class="btn secondary" id="clearAll">Clear filters</button></div>`
-      : `<div class="empty"><div>Nothing here yet. Fedo logs every post it analyzes while you scroll.</div><button class="btn primary" id="goX">Open x.com</button></div>`;
+      ? `<div class="empty"><div>${esc(t(lang, "dash.noMatch"))}</div><button class="btn secondary" id="clearAll">${esc(t(lang, "dash.clearFilters"))}</button></div>`
+      : `<div class="empty"><div>${esc(t(lang, "dash.empty"))}</div><button class="btn primary" id="goX">${esc(t(lang, "dash.openX"))}</button></div>`;
     $("goX")?.addEventListener("click", () => (hasChrome ? chrome.tabs.create({ url: "https://x.com/home" }) : window.open("https://x.com/home")));
     $("clearAll")?.addEventListener("click", () => {
       delete active.technique; delete active.handle; $<HTMLInputElement>("q").value = ""; $<HTMLInputElement>("onlySlop").checked = false;
@@ -136,20 +150,20 @@ function renderPosts(list: LogEntry[]) {
   }
   $("posts").innerHTML = list.slice(0, limit).map((e) => {
     const shown = e.signals.filter((s) => s.score >= 0.5 && !isTopic(s.key));
-    const topic = e.signals.filter((s) => s.score >= 0.5 && isTopic(s.key)).map((s) => `<span class="topic">${esc(SIGNALS[s.key].label.replace(/ content$/i, ""))} topic</span>`).join("");
-    const labs = topic + shown.slice(0, 3).map((s) => `<span data-group="${groupOf(s.key)}">${mark(groupOf(s.key))}${esc(SIGNALS[s.key].label)} <b>${pct(s.score)}</b></span>`).join(`<span class="sep">·</span>`) + (shown.length > 3 ? `<b class="sep" style="color:var(--ink-muted)"> +${shown.length - 3}</b>` : "");
-    const lvl = e.slop ? `<span class="lvl slop">AI slop</span>` : e.overall && e.overall.level !== "none" ? `<span class="lvl ${e.overall.level}" title="Overall use of persuasion techniques: ${e.overall.level} · ${pct(e.overall.score)}">${e.overall.level}</span>` : `<span class="lvl">clean</span>`;
+    const topic = e.signals.filter((s) => s.score >= 0.5 && isTopic(s.key)).map((s) => `<span class="topic">${esc(topicSignalTag(s.key, lang))}</span>`).join("");
+    const labs = topic + shown.slice(0, 3).map((s) => `<span data-group="${groupOf(s.key)}">${mark(groupOf(s.key))}${esc(label(s.key))} <b>${pct(s.score)}</b></span>`).join(`<span class="sep">·</span>`) + (shown.length > 3 ? `<b class="sep" style="color:var(--ink-muted)"> +${shown.length - 3}</b>` : "");
+    const lvl = e.slop ? `<span class="lvl slop">${esc(t(lang, "dash.slop"))}</span>` : e.overall && e.overall.level !== "none" ? `<span class="lvl ${e.overall.level}" title="${esc(t(lang, "dash.overallTitle", { level: levelWord(e.overall.level, lang), pct: pct(e.overall.score) }))}">${esc(levelWord(e.overall.level, lang))}</span>` : `<span class="lvl">${esc(t(lang, "dash.clean"))}</span>`;
     // same ranking as the card: strongest first, below 50% shown quietly (the topic is a tag above, not a bar)
-    const rows = e.signals.filter((s) => !isTopic(s.key)).map((s, i) => `<div class="row${s.score < 0.5 ? " weak" : ""}" data-group="${groupOf(s.key)}"><span class="rank">${i + 1}</span><span class="lbl">${mark(groupOf(s.key))}${esc(SIGNALS[s.key].label)}</span><span class="n">${pct(s.score)}</span><div class="meter"><span class="fill" style="width:${pct(s.score)}"></span></div>${s.evidence ? `<div class="ev">“${esc(s.evidence)}”</div>` : ""}</div>`).join("");
+    const rows = e.signals.filter((s) => !isTopic(s.key)).map((s, i) => `<div class="row${s.score < 0.5 ? " weak" : ""}" data-group="${groupOf(s.key)}"><span class="rank">${i + 1}</span><span class="lbl">${mark(groupOf(s.key))}${esc(label(s.key))}</span><span class="n">${pct(s.score)}</span><div class="meter"><span class="fill" style="width:${width(s.score)}"></span></div>${s.evidence ? `<div class="ev"><q>${esc(s.evidence)}</q></div>` : ""}</div>`).join("");
     const url = safeHttpUrl(e.url);
     return `
       <article class="post${open.has(e.id) ? " open" : ""}" data-id="${esc(e.id)}" aria-expanded="${open.has(e.id)}">
         <div class="t">${esc(PLATFORM_LABELS[e.platform] ?? e.platform)}<b title="${new Date(e.ts).toLocaleString()}">${ago(e.ts)}</b></div>
         <div>
           <div class="who">${esc(e.displayName ?? e.handle)} <span>@${esc(e.handle)}</span></div>
-          <div class="ex">${esc(e.text) || "<i>no text</i>"}</div>
-          <div class="labs">${labs || `<span class="sub">No strong signals</span>`}</div>
-          <div class="det">${e.explanation ? `<p>${esc(e.explanation)}</p>` : ""}${rows}${url ? `<a class="open" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open post ↗</a>` : ""}</div>
+          <div class="ex">${esc(e.text) || `<i>${esc(t(lang, "dash.noText"))}</i>`}</div>
+          <div class="labs">${labs || `<span class="sub">${esc(t(lang, "dash.noSignals"))}</span>`}</div>
+          <div class="det">${explanationOf(e, lang) ? `<p>${esc(explanationOf(e, lang)!)}</p>` : ""}${rows}${url ? `<a class="open" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t(lang, "dash.openPost"))}</a>` : ""}</div>
         </div>
         ${lvl}
       </article>`;
@@ -161,7 +175,7 @@ function renderPosts(list: LogEntry[]) {
   }));
   $("posts").querySelectorAll("a").forEach((a) => a.addEventListener("click", (ev) => ev.stopPropagation()));
   if (list.length > limit) {
-    $("more").innerHTML = `<button class="btn secondary" id="loadMore">Show ${Math.min(PAGE, list.length - limit)} more</button>`;
+    $("more").innerHTML = `<button class="btn secondary" id="loadMore">${esc(t(lang, "dash.more", { n: Math.min(PAGE, list.length - limit) }))}</button>`;
     $("loadMore").addEventListener("click", () => { limit += PAGE; render(); });
   }
 }
@@ -197,6 +211,7 @@ function demo(): LogEntry[] {
 async function init() {
   document.body.classList.add("loading");
   applyTheme(await loadPrefs());
+  topics.setLang(lang);
   log = hasChrome ? await loadLog() : demo();
   render();
   document.body.classList.remove("loading");
@@ -208,11 +223,11 @@ $("export").addEventListener("click", () => {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `fedo-analyses-${new Date().toISOString().slice(0, 10)}.json` });
   a.click(); URL.revokeObjectURL(a.href);
 });
-$("reset").addEventListener("click", async () => { if (confirm("Delete all logged analyses?")) { await clearLog(); log = hasChrome ? [] : demo(); render(); } });
+$("reset").addEventListener("click", async () => { if (confirm(t(lang, "dash.confirmReset"))) { await clearLog(); log = hasChrome ? [] : demo(); render(); } });
 onLogChange((l) => { log = l; render(); flash(); });
 /** a short "Updated" pulse in the header when new analyses arrive while the page is open */
-function flash() { const el = $("sync"); el.textContent = "Updated"; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1500); }
-onStorageChange((c) => { if (c.prefs) { applyTheme(c.prefs); render(); } });
+function flash() { const el = $("sync"); el.textContent = t(lang, "dash.updated"); el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1500); }
+onStorageChange((c) => { if (c.prefs) { const before = lang; applyTheme(c.prefs); render(); if (lang !== before) topics.setLang(lang); } });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", async () => { applyTheme(await loadPrefs()); });
-initTopicHistory(hasChrome);
+const topics = initTopicHistory(hasChrome);
 init().catch((e) => console.error("[fedo:dashboard]", e));

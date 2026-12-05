@@ -11,6 +11,7 @@
  */
 import type { OverallIntensity, SignalKey } from "@contracts";
 import type { ToneKey } from "./questions";
+import type { ToneNote } from "./explain";
 
 export interface Tone {
   humor: number;
@@ -40,15 +41,11 @@ export function applyTone(key: SignalKey, score: number, tone?: Tone): number {
   return score * (1 - (1 - PLAYFUL_KEEP) * tone.humor);
 }
 
-/** One neutral sentence for the explanation, or undefined when the post reads as sincere. */
-export function toneNote(tone?: Tone): string | undefined {
+/** Which neutral tone sentence the explanation starts with (worded per language in explain.ts), or undefined when the post reads as sincere. */
+export function toneNote(tone?: Tone): ToneNote | undefined {
   if (!tone) return undefined;
-  if (tone.humor >= HUMOR_FROM) {
-    return tone.targetsGroup >= GROUP_FROM
-      ? "This reads as humor or satire aimed at a group of people; the techniques are described as worded."
-      : "This reads as humor or satire, so the wording is probably not meant literally.";
-  }
-  if (tone.sarcasm >= SARCASM_FROM) return "The author uses sarcasm, so quoted praise is meant as criticism.";
+  if (tone.humor >= HUMOR_FROM) return tone.targetsGroup >= GROUP_FROM ? "humorGroup" : "humor";
+  if (tone.sarcasm >= SARCASM_FROM) return "sarcasm";
   return undefined;
 }
 
