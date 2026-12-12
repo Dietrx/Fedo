@@ -21,6 +21,11 @@ interface Phrases {
   and: string;
   /** a technique name in the middle of a sentence */
   inline: (label: string) => string;
+  /**
+   * Contra round 2: the name of `possible_ai_slop` in this sentence. The contract's label still says "AI-generated text"
+   * (contracts are additions-only); the word "AI" may stand next to slop only with separate evidence, which this sentence does not have.
+   */
+  slopLabel: string;
   quote: (text: string) => string;
   image: (why: string) => string;
   disclaimerText: string;
@@ -36,8 +41,9 @@ const PHRASES: Record<Lang, Phrases> = {
     more: (n) => ` and ${n} more`,
     and: "and",
     inline: (label) => label.charAt(0).toLowerCase() + label.slice(1),
+    slopLabel: "mass-produced content",
     quote: (text) => `“${text}”`,
-    image: (why) => `The image shows visible signs of AI generation or editing${why}. This is an indication, not proof.`,
+    image: (why) => `An AI model sees possible signs of AI generation or editing in the image${why}. This is an estimate, not proof.`,
     disclaimerText: "This describes techniques in the text, not whether the message is true or what the author intends.",
     disclaimerOther: "This says nothing about whether the message is true or what the author intends.",
     tone: {
@@ -54,8 +60,9 @@ const PHRASES: Record<Lang, Phrases> = {
     and: "und",
     // German nouns keep their capital letter.
     inline: (label) => label,
+    slopLabel: "Massenware",
     quote: (text) => `„${text}“`,
-    image: (why) => `Das Bild zeigt sichtbare Spuren von KI-Erzeugung oder Bearbeitung${why}. Das ist ein Hinweis, kein Beweis.`,
+    image: (why) => `Ein KI-Modell sieht im Bild mögliche Anzeichen für KI-Erzeugung oder Bearbeitung${why}. Das ist eine Schätzung, kein Beweis.`,
     disclaimerText: "Das beschreibt Techniken im Text, nicht ob die Aussage stimmt oder was die Person damit will.",
     disclaimerOther: "Das sagt nichts darüber, ob die Aussage stimmt oder was die Person damit will.",
     tone: {
@@ -66,8 +73,19 @@ const PHRASES: Record<Lang, Phrases> = {
   },
 };
 
-/** The explanation in one language. `note` = what the tone check found (Jev only). */
-export function buildExplanationIn(lang: Lang, signals: Signal[], isVideo = false, note?: ToneNote): string | undefined {
+/**
+ * The explanation in one language. `note` = what the tone check found (Jev only).
+ * `reasonLang` = the language the picture model wrote its reason in (the evidence of `synthetic_media`). The reason is
+ * never translated, so it is quoted only in the explanation of that language. Default "en": what the model wrote before
+ * it was asked to answer in the reader's language.
+ */
+export function buildExplanationIn(
+  lang: Lang,
+  signals: Signal[],
+  isVideo = false,
+  note?: ToneNote,
+  reasonLang: string = "en",
+): string | undefined {
   const p = PHRASES[lang];
   const { drivers } = assess(signals);
   // `synthetic_media` is about the PICTURE, everything else about wording → two different sentences.
@@ -82,7 +100,7 @@ export function buildExplanationIn(lang: Lang, signals: Signal[], isVideo = fals
     // One sentence often carries several techniques → quote it once, not once per technique.
     const quoted = new Set<string>();
     const parts = top.map((s) => {
-      const label = p.inline(signalLabel(s.key, lang));
+      const label = s.key === "possible_ai_slop" ? p.slopLabel : p.inline(signalLabel(s.key, lang));
       if (!s.evidence || quoted.has(s.evidence)) return label;
       quoted.add(s.evidence);
       return `${label} (${p.quote(s.evidence)})`;
@@ -91,8 +109,8 @@ export function buildExplanationIn(lang: Lang, signals: Signal[], isVideo = fals
     sentences.push(p.patterns(isVideo ? p.subjectVideo : p.subjectPost, joinList(parts, p.and), more));
   }
   if (synthetic) {
-    // The evidence is the vision model's own (English) reason; it is only quoted in English.
-    const why = synthetic.evidence && lang === "en" ? `: ${synthetic.evidence.replace(/[.\s]+$/, "")}` : "";
+    // The evidence is the picture model's own reason, written in `reasonLang`; it is quoted only in that language.
+    const why = synthetic.evidence && lang === reasonLang ? `: ${synthetic.evidence.replace(/[.\s]+$/, "")}` : "";
     sentences.push(p.image(why));
   }
   sentences.push(top.length ? p.disclaimerText : p.disclaimerOther);
@@ -100,15 +118,20 @@ export function buildExplanationIn(lang: Lang, signals: Signal[], isVideo = fals
 }
 
 /** English explanation (the `explanation` field). */
-export function buildExplanation(signals: Signal[], isVideo = false, note?: ToneNote): string | undefined {
-  return buildExplanationIn("en", signals, isVideo, note);
+export function buildExplanation(signals: Signal[], isVideo = false, note?: ToneNote, reasonLang: string = "en"): string | undefined {
+  return buildExplanationIn("en", signals, isVideo, note, reasonLang);
 }
 
 /** The same explanation in every language Fedo speaks (the `explanations` field). */
-export function buildExplanations(signals: Signal[], isVideo = false, note?: ToneNote): Partial<Record<Lang, string>> | undefined {
+export function buildExplanations(
+  signals: Signal[],
+  isVideo = false,
+  note?: ToneNote,
+  reasonLang: string = "en",
+): Partial<Record<Lang, string>> | undefined {
   const out: Partial<Record<Lang, string>> = {};
   for (const lang of LANGS) {
-    const text = buildExplanationIn(lang, signals, isVideo, note);
+    const text = buildExplanationIn(lang, signals, isVideo, note, reasonLang);
     if (text) out[lang] = text;
   }
   return Object.keys(out).length ? out : undefined;

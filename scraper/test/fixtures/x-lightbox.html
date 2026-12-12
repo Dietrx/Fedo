@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Hand-written, NOT a capture, UNVERIFIED: X's photo viewer as general knowledge of X's markup describes it (nobody has
+     seen the logged-in viewer; no test id below is used by the code). The logged-in cell of x-cell.html (post 5001, photo
+     AAA name=small) with the viewer open over it: #layers > div[role=dialog][aria-modal=true] holding the close button
+     (top left) first, the fold button (top right), the large photo (AAA name=large) inside swipe-to-dismiss, the action
+     row, and a side column with the post's reply: an avatar (/profile_images/) and a reply photo (CCC name=small).
+     The inline styles give the dialog a fixed full-window box, the large picture 900 x 600 and the reply photo 300 x 200,
+     so a real browser lays it out; the tests stub the rectangles. The id attributes on the <img> elements and the side
+     column are handles for the tests, not X's markup. Invented accounts, ids and texts. -->
+<html lang="en"><body>
+  <main>
+    <div data-testid="cellInnerDiv">
+      <div>
+        <div>
+          <article id="cell-in" data-testid="tweet" role="article" tabindex="0">
+            <div>
+              <div>
+                <div data-testid="User-Name"><a href="/harbour_news" role="link"><span>Harbour News</span></a><a href="/harbour_news/status/5001" role="link"><time datetime="2026-12-01T09:00:00.000Z">Dec 1</time></a></div>
+                <div data-testid="tweetText" lang="en" dir="auto"><span>The ferry is back from Monday</span><img alt="" draggable="false" src="https://abs-0.twimg.com/emoji/v2/svg/26f4.svg"></div>
+                <a href="/harbour_news/status/5001/photo/1" role="link"><div data-testid="tweetPhoto"><img id="feed-photo" alt="The ferry at the pier" draggable="true" src="https://pbs.twimg.com/media/AAA?format=jpg&amp;name=small"></div></a>
+                <div role="link" tabindex="0">
+                  <div data-testid="User-Name"><span>Pier Office</span></div>
+                  <div data-testid="tweetText" lang="en" dir="auto"><span>Timetable changes on Monday.</span></div>
+                </div>
+                <div role="group" aria-label="3 replies, 12 likes"><button data-testid="reply"><span>3</span></button><button data-testid="like"><span>12</span></button></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="layers">
+    <div role="dialog" aria-modal="true" aria-labelledby="modal-header" style="position: fixed; inset: 0; display: flex; background: rgba(0, 0, 0, 0.9);">
+      <div style="position: relative; flex: 1; display: flex; align-items: center; justify-content: center;">
+        <button aria-label="Close" style="position: absolute; top: 12px; left: 12px;">×</button>
+        <button aria-label="Collapse" style="position: absolute; top: 12px; right: 12px;">»</button>
+        <div data-testid="swipe-to-dismiss">
+          <div aria-label="Image">
+            <img id="viewer-photo" alt="Image" draggable="true" src="https://pbs.twimg.com/media/AAA?format=jpg&amp;name=large" style="display: block; width: 900px; height: 600px;">
+          </div>
+        </div>
+        <div role="group" aria-label="3 replies, 12 likes" style="position: absolute; bottom: 12px; left: 0; right: 0;"><button data-testid="reply"><span>3</span></button><button data-testid="like"><span>12</span></button></div>
+      </div>
+      <div id="side-column" style="width: 350px; overflow-y: auto; background: #fff;">
+        <h2 id="modal-header">Post</h2>
+        <article id="reply" role="article" tabindex="0">
+          <a href="/pier_cafe"><img id="avatar" alt="" src="https://pbs.twimg.com/profile_images/91/cafe_normal.jpg" style="width: 40px; height: 40px;"></a>
+          <div data-testid="tweetText" lang="en" dir="auto"><span>We open early on Monday too.</span></div>
+          <a href="/pier_cafe/status/5003/photo/1" role="link"><img id="reply-photo" alt="Rolls on a tray" src="https://pbs.twimg.com/media/CCC?format=jpg&amp;name=small" style="display: block; width: 300px; height: 200px;"></a>
+        </article>
+      </div>
+    </div>
+  </div>
+</body></html>

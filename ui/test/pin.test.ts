@@ -11,7 +11,7 @@ import { groupOf, isTopic, rankSignals, resolveTheme, themeCss } from "../theme"
 import { isSlop } from "../index";
 import { entryFrom, safeHttpUrl } from "../log";
 import { OVERLAY_CSS } from "../styles";
-import { DEFAULT_PREFS } from "../prefs";
+import { DEFAULT_PREFS, ESTIMATE_BADGE_DEFAULT, slopModeOf } from "../prefs";
 
 const result = (id: string) => FIXTURE_RESULTS.find((r) => r.itemId === id)!;
 const anchor = (text: string) => ({ querySelector: () => null, innerText: text }) as unknown as HTMLElement;
@@ -32,15 +32,33 @@ test("theme: four themes, each with the category colours", () => {
   assert.ok(css.includes("--cat-rhetoric:") && css.includes("--ink-muted:"));
 });
 
-test("v0.3: the buddy is the default layout; the top-right card stays fixed top right when chosen", () => {
-  assert.equal(DEFAULT_PREFS.layout, "buddy");
+test("Contra: the line under each post is the default layout, scam-link posts collapse by default; the top-right card stays fixed top right when chosen", () => {
+  // changed on purpose (was "buddy"): "strip" is the only layout where every post shows that it was analysed. Saved prefs still win.
+  assert.equal(DEFAULT_PREFS.layout, "strip");
+  assert.equal(DEFAULT_PREFS.hideScam, true);
   assert.match(OVERLAY_CSS, /:host\(\.hud\)\s*\{[^}]*position:\s*fixed;[^}]*top:\s*12px;[^}]*right:\s*12px;/);
 });
 
-test("slop cover: only possible_ai_slop / synthetic_media at 85% or more", () => {
-  assert.equal(isSlop(result("x:1003")), true); // possible_ai_slop 0.89
-  assert.equal(isSlop(result("x:1001")), false);
-  assert.equal(isSlop({ ...result("x:1003"), signals: [{ key: "possible_ai_slop", score: 0.84 }] }), false);
+// changed on purpose in round 2 (was: "only possible_ai_slop / synthetic_media at 85% or more"): slop is what the analyzer's notice
+// says about the FORM of the post (`result.slop`), never a score line drawn by the ui, and never the picture estimate.
+test("slop: only a result with a slop notice; a score alone (also the picture estimate) is none", () => {
+  assert.equal(isSlop(result("x:1003")), false, "possible_ai_slop 0.89 without a notice");
+  assert.equal(isSlop({ ...result("x:1003"), signals: [{ key: "synthetic_media", score: 0.99 }] }), false);
+  assert.equal(isSlop({ ...result("x:1003"), slop: { level: "label", ai: false, reasons: ["stock_hook"], provider: "rules" } }), true);
+  assert.equal(isSlop({ ...result("x:1001"), slop: { level: "label", ai: false, reasons: [], provider: "rules" } }), false, "a notice without a reason says nothing");
+});
+
+test("round 2 defaults: marks always on, slop mode “collapse” (label + cover for link pushers), the AI? badge follows the contract's one default", () => {
+  assert.equal(DEFAULT_PREFS.marks, "always");
+  assert.equal("slopMode" in DEFAULT_PREFS, false, "no stored mode by default: slopModeOf decides");
+  assert.equal(slopModeOf(DEFAULT_PREFS), "collapse");
+  assert.equal(slopModeOf({ slopCover: true }), "collapse");
+  assert.equal(slopModeOf({ slopCover: false }), "off", "round 1's switch off stays off");
+  assert.equal(slopModeOf({ slopCover: false, slopMode: "label" }), "label", "a stored mode wins");
+  assert.equal(slopModeOf({ slopCover: true, slopMode: "off" }), "off");
+  assert.equal(DEFAULT_PREFS.aiEstimateBadge, ESTIMATE_BADGE_DEFAULT);
+  assert.equal(ESTIMATE_BADGE_DEFAULT, false, "off until the picture measurement is done");
+  assert.equal(DEFAULT_PREFS.fullLine, false, "a result rests as a small chip; the full line always is the reader's choice");
 });
 
 test("log entry: id, url, overall, text and strongest-first signals", () => {

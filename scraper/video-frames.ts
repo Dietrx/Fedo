@@ -1,4 +1,6 @@
 import type { VideoFrames } from "@contracts";
+import { debug } from "./observe";
+import { videoItemIdOf } from "./platforms/media";
 
 type Attachment = Pick<VideoFrames, "itemId" | "mediaIndex">;
 
@@ -86,6 +88,7 @@ export function createFrameSampler(
       // A tainted canvas cannot yield frames. Skip the entire set for this video without logging page content.
       sample.encoding = false;
       sample.done = true;
+      debug("FRAMES canvas tainted");
     };
     try {
       const canvas = document.createElement("canvas");
@@ -136,6 +139,7 @@ export function createFrameSampler(
     }
     // Give X/TikTok time to match a playing video to a post, then stop polling unrelated players.
     const nextWait = attachment ? 0 : waiting + 1;
+    if (nextWait >= ITEM_WAIT_TICKS) debug("FRAMES no media matched", videoItemIdOf(video) ?? "no post");
     if (sample?.done || (sample && sample.nextFrame >= FRAME_TIMES.length) || nextWait >= ITEM_WAIT_TICKS) timers.delete(video);
     else timers.set(video, setTimeout(() => tick(video, nextWait), TICK_MS));
   }

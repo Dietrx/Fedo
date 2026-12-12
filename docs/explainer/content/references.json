@@ -1,0 +1,557 @@
+{
+  "generated": "2026-12-10",
+  "note": "Every entry was opened and checked by a second agent; safe_sentence_* is the strongest wording the source supports. Second, independent spot check on 2026-12-10: confirmed at the source: the two European Commission preliminary findings (TikTok, 6 Feb 2026; Instagram and Facebook, 10 Jul 2026), the Digital News Report 2026, the Instagram prebunking field study (22 Jan 2026) and the FTC staff report (19 Sep 2024).",
+  "themes": [
+    {
+      "key": "emotion-spreads",
+      "ask": "Studies showing that moral-emotional, outraged or out-group-hostile language gets more engagement or spreads further on social media (for example work on moral contagion and on out-group animosity), and studies on how engagement-based ranking amplifies such content compared with what users say they want.",
+      "references": [
+        {
+          "title": "Emotion shapes the diffusion of moralized content in social networks",
+          "authors_or_outlet": "Brady, Wills, Jost, Tucker, Van Bavel; PNAS 114(28), 7313-7318",
+          "year": "2017",
+          "kind": "study",
+          "url": "https://doi.org/10.1073/pnas.1618923114",
+          "finding": "In about 563,000 social media messages on three polarizing issues, each extra moral-emotional word raised a message's spread by roughly 20 percent. The effect was stronger inside liberal or conservative networks than between them.",
+          "limits": "Three US issues, Twitter data. Correlational evidence on spread, not proof that a feed algorithm caused it. Does not address truth or falsehood or what users want. DOI redirects to the publisher page, which returned 403; I confirmed title, authors, journal, year and abstract through the Europe PMC record.",
+          "use_for": "Moral-emotional wording spreads further; backs the loaded-words and outrage signals.",
+          "checked": "DOI resolves to PNAS. The publisher page gave 403. The Europe PMC record gave title, authors, vol 114 issue 28 and the abstract, matching the candidate.",
+          "safe_sentence_de": "Eine PNAS-Studie von 2017 fand bei rund 563.000 Social-Media-Nachrichten zu drei umstrittenen Themen, dass jedes zusätzliche moralisch-emotionale Wort die Verbreitung einer Nachricht um etwa 20 Prozent erhöhte.",
+          "safe_sentence_en": "A 2017 PNAS study of about 563,000 social media messages on three polarizing issues found that each added moral-emotional word raised a message's spread by about 20 percent."
+        },
+        {
+          "title": "Out-group animosity drives engagement on social media",
+          "authors_or_outlet": "Rathje, Van Bavel, van der Linden; PNAS 118(26), e2024292118",
+          "year": "2021",
+          "kind": "study",
+          "url": "https://doi.org/10.1073/pnas.2024292118",
+          "finding": "In about 2.7 million Facebook and Twitter posts from news outlets and US Congress members, posts about the political out-group were shared roughly twice as often as in-group posts. Each out-group term raised the odds of a share by about 67 percent. Out-group language predicted engagement better than negative-affect or moral-emotional language and was tied to angry reactions.",
+          "limits": "Only US news accounts and members of Congress, not ordinary users. Measures engagement, not belief, harm or accuracy. Publisher page gave 403; abstract confirmed via the Europe PMC record.",
+          "use_for": "Us-versus-them posts earn more engagement; backs the us-vs-them signal.",
+          "checked": "DOI resolves to PNAS (403). Europe PMC record (PMC8256037) confirmed title, authors, journal, year and the numbers 2.7 million, twice as often, 67 percent.",
+          "safe_sentence_de": "Eine PNAS-Studie von 2021 mit rund 2,7 Millionen Beiträgen von Nachrichtenmedien und US-Abgeordneten fand, dass Beiträge über die politische Gegenseite etwa doppelt so oft geteilt wurden wie Beiträge über die eigene Seite.",
+          "safe_sentence_en": "A 2021 PNAS study of about 2.7 million posts from news outlets and US members of Congress found that posts about the political out-group were shared about twice as often as posts about the in-group."
+        },
+        {
+          "title": "Engagement, user satisfaction, and the amplification of divisive content on social media",
+          "authors_or_outlet": "Milli, Carroll, Wang, Pandey, Zhao, Dragan; PNAS Nexus 4(3), pgaf062",
+          "year": "2025",
+          "kind": "study",
+          "url": "https://academic.oup.com/pnasnexus/article/4/3/pgaf062/8071866",
+          "finding": "A preregistered audit of 806 US Twitter users compared the engagement-ranked feed with a reverse-chronological one. The ranked feed showed more anger (+0.47 SD) and more out-group animosity (+0.24 SD), and users rated the political tweets it picked 0.18 SD lower on whether they wanted to see them. Ranking by stated preferences reduced anger and out-group hostility but may reinforce views users already hold.",
+          "limits": "One platform (Twitter), February 2023, recruited US users, self-reported judgements, effect sizes in standard deviations. The abstract itself has no numbers; they come from the results section. Partisanship also rose by 0.24 SD. Not Instagram, TikTok or Facebook.",
+          "use_for": "Central source for the claim that engagement ranking pushes angry out-group content that users say they do not want.",
+          "checked": "Opened the OUP page directly. Title, six authors, PNAS Nexus vol 4 issue 3, March 2025, 806 users and the numbers 0.47, 0.24 and 0.18 SD all confirmed.",
+          "safe_sentence_de": "Eine Studie in PNAS Nexus von 2025 mit 806 US-Twitter-Nutzern fand, dass der nach Engagement sortierte Feed mehr Wut und mehr Feindseligkeit gegenüber der politischen Gegenseite zeigte als ein chronologischer Feed, und die Nutzer die ausgewählten politischen Tweets weniger mochten.",
+          "safe_sentence_en": "A 2025 PNAS Nexus study of 806 US Twitter users found that the engagement-ranked feed showed more anger and more hostility toward the political out-group than a chronological feed, and users liked the political tweets it picked less."
+        },
+        {
+          "title": "How social learning amplifies moral outrage expression in online social networks",
+          "authors_or_outlet": "Brady, McLoughlin, Doan, Crockett; Science Advances 7(33), eabe5641",
+          "year": "2021",
+          "kind": "study",
+          "url": "https://doi.org/10.1126/sciadv.abe5641",
+          "finding": "Two preregistered Twitter studies (7,331 users, 12.7 million tweets) and two behavioral experiments (N = 240) found that positive social feedback for outrage makes users more likely to express outrage later. Users also adapt to their network's norms. The authors conclude that platform design interacts with these learning processes.",
+          "limits": "Shows how feedback shapes what people post, not how far outrage spreads compared with other content. Twitter, and the experiments are small. Publisher page gave 403; abstract confirmed via the Europe PMC record.",
+          "use_for": "Why outrage gets produced: likes and shares reward it.",
+          "checked": "DOI resolves to Science (403). Europe PMC record (PMC8363141) confirmed title, authors, vol 7 issue 33, August 2021 and the sample numbers.",
+          "safe_sentence_de": "Eine Studie in Science Advances von 2021 mit 7.331 Twitter-Nutzern und 12,7 Millionen Tweets fand, dass Likes und Shares für Empörung dazu führen, dass Nutzer später mehr Empörung äußern.",
+          "safe_sentence_en": "A 2021 Science Advances study of 7,331 Twitter users and 12.7 million tweets found that positive feedback for outrage makes users more likely to express outrage later."
+        },
+        {
+          "title": "Algorithmic amplification of politics on Twitter",
+          "authors_or_outlet": "Huszar, Ktena, O'Brien, Belli, Schlaikjer, Hardt; PNAS 119(1), e2025334119",
+          "year": "2022",
+          "kind": "study",
+          "url": "https://doi.org/10.1073/pnas.2025334119",
+          "finding": "A large randomized experiment with a control group of nearly 2 million accounts on a reverse-chronological feed showed that Twitter's personalized timeline amplified mainstream right-of-center parties' legislators more than left-of-center ones in six of seven countries. It found no evidence that the algorithm amplifies far-left or far-right groups more than moderate ones.",
+          "limits": "About political groups, not outrage or hostility. Twitter only, older algorithm. It does NOT support saying algorithms favor extremes; use only as proof that ranking measurably changes what is shown, and as a guard against overclaiming.",
+          "use_for": "Guardrail: algorithms change exposure, but do not claim they favor extremes.",
+          "checked": "DOI resolves to PNAS (403). Europe PMC record confirmed title, authors, vol 119 issue 1, 2022 and the abstract points on nearly 2 million accounts, six of seven countries, no extremes finding.",
+          "safe_sentence_de": "Eine PNAS-Studie von 2022 zeigte in einem großen Zufallsexperiment, dass Twitters personalisierte Timeline politische Inhalte messbar unterschiedlich verstärkt, fand aber keine Belege dafür, dass extreme Gruppen stärker verstärkt werden als gemäßigte.",
+          "safe_sentence_en": "A 2022 PNAS study using a large randomized experiment showed that Twitter's personalized timeline measurably amplifies political content unevenly, but found no evidence that extreme groups are amplified more than moderate ones."
+        },
+        {
+          "title": "How do social media feed algorithms affect attitudes and behavior in an election campaign?",
+          "authors_or_outlet": "Guess et al. (29 authors, with Meta cooperation); Science 381(6656), 398-404",
+          "year": "2023",
+          "kind": "study",
+          "url": "https://doi.org/10.1126/science.abp9364",
+          "finding": "Consenting Facebook and Instagram users moved to a chronological feed during the 2020 US election spent much less time on the platforms. They saw more political and untrustworthy content on both platforms and less uncivil content and slurs on Facebook. Issue and affective polarization, political knowledge and other key attitudes did not change significantly over three months.",
+          "limits": "US 2020 election, consenting users, three months, done with Meta cooperation. Shows feed ordering changes exposure and time spent, not beliefs. Do not say a chronological feed is better; it raised untrustworthy content. Publisher page gave 403; findings confirmed through the Europe PMC record.",
+          "use_for": "Honest counterpoint: feeds shape what you see and how long you stay, but this study found no attitude change.",
+          "checked": "DOI resolves to Science (403). Europe PMC record confirmed title, author list, vol 381 issue 6656, July 2023 and the findings on time spent, content mix and unchanged attitudes.",
+          "safe_sentence_de": "Eine Science-Studie von 2023 zu Facebook und Instagram im US-Wahlkampf 2020 fand, dass ein chronologischer Feed die Nutzungszeit deutlich senkte und veränderte, welche Inhalte Menschen sahen, aber ihre politischen Einstellungen in drei Monaten nicht signifikant änderte.",
+          "safe_sentence_en": "A 2023 Science study of Facebook and Instagram during the 2020 US election found that a chronological feed cut time spent and changed what people saw, but did not significantly change their political attitudes over three months."
+        }
+      ],
+      "dropped": []
+    },
+    {
+      "key": "false-and-repeated",
+      "ask": "Studies on how false news spreads compared with true news on social media, and on the illusory truth effect (repetition makes a claim feel true, also when people know better), plus evidence on how many people share without reading or checking.",
+      "references": [
+        {
+          "title": "The spread of true and false news online",
+          "authors_or_outlet": "Soroush Vosoughi, Deb Roy, Sinan Aral; Science 359(6380), 1146-1151",
+          "year": "2018",
+          "kind": "study",
+          "url": "https://doi.org/10.1126/science.aap9559",
+          "finding": "Across verified true and false stories on Twitter from 2006 to 2017 (about 126,000 stories, roughly 3 million people, over 4.5 million tweets, classified by six fact-checking organisations that agreed 95-98% of the time), false news spread farther, faster, deeper and more broadly than true news, strongest for political news. False stories were more novel and drew fear, disgust and surprise; true ones drew anticipation, sadness, joy and trust. Bots spread true and false news at the same rate, so humans are mainly responsible for the faster spread.",
+          "limits": "Twitter only, stories judged by fact-checkers; shows spread, not belief or harm, and not that emotion causes the spread. Science page returned 403 to me; title, authors, year, volume, pages and abstract were checked on the Europe PMC record of the DOI.",
+          "checked": "doi.org redirected to science.org (403). Opened the Europe PMC record for DOI 10.1126/science.aap9559: title, authors, Science 2018, 359(6380), 1146-1151 and abstract with the numbers above match.",
+          "use_for": "Backs the line that false and emotional content travels further than true content on a social platform, and that people, not bots, drive the difference.",
+          "safe_sentence_de": "Eine Science-Studie von 2018 mit rund 126.000 Geschichten auf Twitter fand: Falschmeldungen verbreiteten sich weiter und schneller als wahre, und daran waren vor allem Menschen schuld, nicht Bots.",
+          "safe_sentence_en": "A 2018 Science study of about 126,000 stories on Twitter found that false news spread farther and faster than true news, and that people, not bots, were mainly responsible."
+        },
+        {
+          "title": "Knowledge does not protect against illusory truth",
+          "authors_or_outlet": "Lisa K. Fazio, Nadia M. Brashier, B. Keith Payne, Elizabeth J. Marsh; Journal of Experimental Psychology: General 144(5), 993-1002",
+          "year": "2015",
+          "kind": "study",
+          "url": "https://doi.org/10.1037/xge0000098",
+          "finding": "In two experiments, repeated statements were rated as more true than new ones even when participants' own knowledge showed them to be false. Modelling showed people sometimes relied on familiarity although they had relevant knowledge available; the authors call this knowledge neglect.",
+          "limits": "Lab experiments with general-knowledge statements, not social feeds; no claim about size of the effect in real scrolling. APA page redirected to a login-type page; abstract checked on Europe PMC.",
+          "checked": "Europe PMC record for DOI 10.1037/xge0000098: title, four authors, JEP: General 2015, 144(5), 993-1002 and abstract (illusory truth, knowledge neglect, two experiments) match.",
+          "use_for": "Backs: repetition can make a claim feel true even for people who know better.",
+          "safe_sentence_de": "Eine Studie von 2015 zeigte: Wiederholte Aussagen wirkten wahrer, selbst wenn die Leute es eigentlich besser wussten.",
+          "safe_sentence_en": "A 2015 study showed that repeated statements were rated as more true even when people actually knew better."
+        },
+        {
+          "title": "Prior exposure increases perceived accuracy of fake news",
+          "authors_or_outlet": "Gordon Pennycook, Tyrone D. Cannon, David G. Rand; Journal of Experimental Psychology: General 147(12), 1865-1880",
+          "year": "2018",
+          "kind": "study",
+          "url": "https://doi.org/10.1037/xge0000465",
+          "finding": "Fake-news headlines shown as on Facebook were rated as more accurate after a single earlier exposure, in the same session and after a week. The effect held for low-plausibility headlines, headlines labelled as disputed by fact-checkers and headlines at odds with the reader's politics, but not for wildly implausible claims. The authors conclude that disputed tags are not an effective fix.",
+          "limits": "Survey experiments with a fixed headline set, not real feeds; the abstract speaks of the 2016 US context. Does not say how many people are fooled outside the lab. Abstract checked on Europe PMC (APA page redirected).",
+          "checked": "Europe PMC record for DOI 10.1037/xge0000465: title, three authors, JEP: General 2018, 147(12), 1865-1880 and abstract match.",
+          "use_for": "Backs: seeing the same false headline again makes it feel more believable, and a warning label alone does not solve it.",
+          "safe_sentence_de": "Laut einer Studie von 2018 wirkten falsche Schlagzeilen glaubwürdiger, nachdem man sie schon einmal gesehen hatte, sogar eine Woche später und auch mit Faktencheck-Hinweis.",
+          "safe_sentence_en": "A 2018 study found that fake headlines were rated as more accurate after one earlier viewing, even a week later and even with a fact-checker warning tag."
+        },
+        {
+          "title": "Systematic review and meta-analysis of the evidence for an illusory truth effect and its determinants",
+          "authors_or_outlet": "Ye S, Attali D, Ghazi M, Cachia A, Cassotti M, Borst G; Nature Communications 17, article 3270",
+          "year": "2026",
+          "kind": "study",
+          "url": "https://doi.org/10.1038/s41467-026-70041-x",
+          "finding": "Meta-analysis of 182 studies (366 effect sizes, about 31,184 participants, published 1977-2025): repeated statements were rated more true, a small effect of g = 0.37 (95% CI 0.30-0.44) after correcting for small-study effects, with substantial variation. Item type, first-exposure instructions, veracity cues and first-exposure duration explained part of the variation.",
+          "limits": "Small average effect with large heterogeneity, so never say repetition always works. Nature page redirected to a login; abstract checked on Europe PMC. Mostly lab studies per the candidate note, which I could not confirm from the abstract. Note of 2026-12-10: checked once by the research pass; a second, independent check could not re-open the page (the site refused the request), so this entry is not used in the video.",
+          "checked": "Europe PMC record for DOI 10.1038/s41467-026-70041-x: authors, Nat Commun 2026, 17(1), article 3270, 182 studies, 366 effect sizes, 31,184 participants, g = 0.37 match.",
+          "use_for": "Current, honest anchor: repetition measurably raises perceived truth.",
+          "safe_sentence_de": "Eine Meta-Analyse in Nature Communications (2026) über 182 Studien fand: Wiederholung lässt Aussagen im Schnitt etwas wahrer erscheinen, der Effekt ist klein und schwankt stark.",
+          "safe_sentence_en": "A 2026 meta-analysis of 182 studies in Nature Communications found that repetition makes statements seem somewhat more true on average, a small effect that varies a lot."
+        },
+        {
+          "title": "Shifting attention to accuracy can reduce misinformation online",
+          "authors_or_outlet": "Gordon Pennycook, Ziv Epstein, Mohsen Mosleh, Antonio A. Arechar, Dean Eckles, David G. Rand; Nature 592, 590-595",
+          "year": "2021",
+          "kind": "study",
+          "url": "https://doi.org/10.1038/s41586-021-03344-2",
+          "finding": "Whether a headline was true strongly affected accuracy judgments but had little effect on willingness to share, so sharing does not necessarily reflect belief. Most participants said sharing only accurate news matters. Across four survey experiments and a Twitter field experiment, gently drawing attention to accuracy improved the quality of news people shared afterwards. The authors' analyses suggest people often share misinformation because their attention is on other things.",
+          "limits": "Survey and one Twitter field experiment, short nudge, modest effect; does not measure how many shares happen without reading. Nature page redirected to a login; abstract checked on Europe PMC.",
+          "checked": "Europe PMC record for DOI 10.1038/s41586-021-03344-2: six authors, Nature 2021, 592(7855), 590-595 and abstract match.",
+          "use_for": "Backs the take-the-power-back framing: people want accuracy, but attention is elsewhere, and a nudge to look at accuracy helps.",
+          "safe_sentence_de": "Eine Nature-Studie von 2021 fand: Ob eine Schlagzeile stimmt, beeinflusste kaum, ob Leute sie teilen wollten, aber ein Hinweis, auf Genauigkeit zu achten, verbesserte die Qualität des Geteilten.",
+          "safe_sentence_en": "A 2021 Nature study found that whether a headline was true barely changed people's willingness to share it, while a nudge to think about accuracy improved what they shared."
+        },
+        {
+          "title": "Emotion shapes the diffusion of moralized content in social networks",
+          "authors_or_outlet": "William J. Brady, Julian A. Wills, John T. Jost, Joshua A. Tucker, Jay J. Van Bavel; PNAS 114(28), 7313-7318",
+          "year": "2017",
+          "kind": "study",
+          "url": "https://doi.org/10.1073/pnas.1618923114",
+          "finding": "In 563,312 social media messages on three polarising moral and political issues, each additional moral-emotional word raised a message's diffusion by about 20%. The effect was stronger within liberal and within conservative networks than between them.",
+          "limits": "Correlational, three topics; says nothing on whether content is true. The abstract record I read says social media messages, so name no platform beyond that. PNAS page returned 403; abstract checked on Europe PMC.",
+          "checked": "Europe PMC record for DOI 10.1073/pnas.1618923114: five authors, PNAS 2017, 114(28), 7313-7318, 563,312 messages, about 20% per word match.",
+          "use_for": "Backs: emotionally loaded words and group-versus-group framing help a post spread, which Contra points out.",
+          "safe_sentence_de": "Eine PNAS-Studie von 2017 mit über 560.000 Social-Media-Nachrichten fand: Jedes zusätzliche moralisch-emotionale Wort ging mit rund 20 Prozent mehr Verbreitung einher.",
+          "safe_sentence_en": "A 2017 PNAS study of over 560,000 social media messages found that each extra moral-emotional word was linked to about 20 percent more spread."
+        },
+        {
+          "title": "Many Americans Believe Fake News Is Sowing Confusion",
+          "authors_or_outlet": "Pew Research Center (journalism team)",
+          "year": "2016",
+          "kind": "report",
+          "url": "https://www.pewresearch.org/journalism/2016/12/15/many-americans-believe-fake-news-is-sowing-confusion/",
+          "finding": "In a survey of 1,002 US adults on Dec 1-4, 2016, 23% said they had ever shared made-up political news online: 14% knowingly, 16% only realising later it was fake (7% both, 9% only unknowingly, 7% only knowingly).",
+          "limits": "US adults, self-reported, 2016. The Pew page says made-up POLITICAL news, narrower than the candidate's wording. Measures sharing of fake stories, not sharing without reading. Fetch returned a summary, so the numbers should be glanced at once on the page before going on screen.",
+          "checked": "Opened the Pew page: title, date 15 Dec 2016, n=1,002, field dates 1-4 Dec 2016, 23/14/16 and the 7/9/7 split all match.",
+          "use_for": "A cautious survey number that people share false stories, often unknowingly; not a claim about sharing without reading.",
+          "safe_sentence_de": "In einer Pew-Umfrage von 2016 unter 1.002 US-Erwachsenen sagten 23 Prozent, sie hätten schon einmal erfundene politische Nachrichten geteilt, 16 Prozent davon erst später gemerkt, dass sie falsch waren.",
+          "safe_sentence_en": "In a 2016 Pew survey of 1,002 US adults, 23 percent said they had shared made-up political news, and 16 percent said they only found out later that it was fake."
+        }
+      ],
+      "dropped": []
+    },
+    {
+      "key": "ai-media-trust",
+      "ask": "Recent evidence (2023 to 2026) on AI-generated images and video in social feeds: how well people can tell AI-made from real media, how detection tools perform in the wild, documented cases reported by established outlets, and survey data on trust in what people see online (for example the Reuters Institute Digital News Report).",
+      "references": [
+        {
+          "title": "Digital News Report 2026 (Overview and key findings)",
+          "authors_or_outlet": "Reuters Institute for the Study of Journalism, University of Oxford",
+          "year": "2026",
+          "kind": "report",
+          "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2026/dnr-executive-summary",
+          "finding": "Published 16 June 2026. 48 markets, 97,520 respondents in total (about 2,000 per market). Trust in news fell to 37%, the lowest the report has recorded since 2015. 62% of respondents globally are concerned about fake news online (up 4 points). Trust in answers from AI chatbots is 20% globally. The text says worries about deepfakes and AI slop rose across Western Europe.",
+          "limits": "Main fieldwork dates are not given on the page (only supplementary US polls in March 2026 and a crisis during fieldwork before Davos at the end of January). Self-reported attitudes, not a test of detection skill, and not specific to images or video. No global deepfake figure on the page. I read the first 100,000 of about 105,000 characters.",
+          "use_for": "Current survey backing for 'trust is low and worry about what is real is high' and low trust in AI chatbot answers.",
+          "checked": "Opened the page. Confirmed date 16 June 2026, 48 markets, 97,520 sample, 37% trust, 62% concern (up 4pp), 20% trust in chatbot answers, and the deepfake/AI slop sentence for Western Europe. Fieldwork dates not on page.",
+          "safe_sentence_de": "Laut Digital News Report 2026 des Reuters Institute sind im Schnitt der untersuchten Märkte 62 Prozent besorgt über „Fake News“ im Netz, und 37 Prozent vertrauen Nachrichten im Allgemeinen, der niedrigste Wert seit Beginn der Messung 2015.",
+          "safe_sentence_en": "According to the Reuters Institute Digital News Report 2026, on average across the markets surveyed 62 percent are concerned about “fake news” online, and 37 percent trust news in general, the lowest level since the report began measuring trust in 2015."
+        },
+        {
+          "title": "Digital News Report 2025 (Executive summary)",
+          "authors_or_outlet": "Reuters Institute for the Study of Journalism, University of Oxford",
+          "year": "2025",
+          "kind": "report",
+          "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2025/dnr-executive-summary",
+          "finding": "Published 17 June 2025, 48 markets. 58% globally say they are worried about telling what is real from fake online (73% in the US). Online influencers and national politicians are each named the biggest threat for false information (47% globally). Facebook and TikTok are seen as the biggest platform threats.",
+          "limits": "Sample size and fieldwork dates are not on the summary page. Worry is self-reported and says nothing about actual ability or about AI-made media specifically. Use only the 58% global and 73% US figures.",
+          "use_for": "The 'most people worry they cannot tell real from fake' line and the point that people see influencers and platforms as sources of false information.",
+          "checked": "Opened the page. Confirmed 17 June 2025, 48 markets, 58% global and 73% US worry, 47% each for influencers and politicians, Facebook and TikTok as top platform threats.",
+          "safe_sentence_de": "Dem Digital News Report 2025 zufolge sorgen sich 58 Prozent der Menschen weltweit, online Echtes von Falschem kaum unterscheiden zu können, in den USA sind es 73 Prozent.",
+          "safe_sentence_en": "According to the Reuters Institute's Digital News Report 2025, 58 percent of people worldwide are worried about telling what is real from fake online, and 73 percent in the US."
+        },
+        {
+          "title": "Generative AI and News Report 2025: How people think about AI's role in journalism and society",
+          "authors_or_outlet": "Felix Simon, Rasmus Kleis Nielsen, Richard Fletcher; Reuters Institute, University of Oxford",
+          "year": "2025",
+          "kind": "report",
+          "url": "https://reutersinstitute.politics.ox.ac.uk/generative-ai-and-news-report-2025-how-people-think-about-ais-role-journalism-and-society",
+          "finding": "Published 7 October 2025. YouGov online survey, about 2,000 people in each of six countries (Argentina, Denmark, France, Japan, UK, US), fielded 5 June to 15 July 2025. Ever-use of generative AI rose from 40% (2024) to 61% (2025). Only 12% are comfortable with news made entirely by AI versus 62% for entirely human-made news. 19% see AI labels on news daily and 28% weekly.",
+          "limits": "Six countries only. Non-probability quota sample, so no conventional margin of error. About news and AI use, not about spotting AI images or video in feeds. I read only the first 100,000 characters of a very long page.",
+          "use_for": "Low comfort with fully AI-made news and the fact that many people rarely see AI labels. Not for any detection-ability claim.",
+          "checked": "Opened the page. Confirmed authors, date 7 October 2025, method, countries, fieldwork dates, 40% to 61%, 12% vs 62%, 19% daily and 28% weekly AI labels.",
+          "safe_sentence_de": "Laut einer Befragung des Reuters Institute in sechs Ländern von 2025 sind nur 12 Prozent mit komplett KI-erzeugten Nachrichten einverstanden, bei komplett menschlich gemachten sind es 62 Prozent.",
+          "safe_sentence_en": "A 2025 Reuters Institute survey in six countries found that only 12 percent are comfortable with news made entirely by AI, versus 62 percent for news made entirely by humans."
+        },
+        {
+          "title": "A Representative Study on Human Detection of Artificially Generated Media Across Countries",
+          "authors_or_outlet": "Joel Frank, Franziska Herbert, Jonas Ricker, Lea Schönherr, Thorsten Eisenhofer, Asja Fischer, Markus Dürmuth, Thorsten Holz (IEEE Symposium on Security and Privacy 2024; arXiv 2312.05976)",
+          "year": "2023",
+          "kind": "study",
+          "url": "https://arxiv.org/abs/2312.05976",
+          "finding": "Survey of 3,002 people in the USA, Germany and China on AI-made audio, images and text. The authors conclude that state-of-the-art forgeries are almost indistinguishable from real media, that most participants were essentially guessing, and that AI-made media was rated as more human-like across all media types and countries.",
+          "limits": "The abstract gives NO accuracy percentages (do not quote any). Posted to arXiv 10 December 2023, so it tests 2023-era generators, not today's image or video models. No video. Online survey, not a feed setting. I did not open the proceedings page, only the arXiv abstract (venue is from the arXiv comment).",
+          "use_for": "Peer-reviewed evidence that people were weak at telling synthetic from real media; present as 'earlier generation tools'.",
+          "checked": "Opened the arXiv abstract page. Confirmed title, all eight authors, 3,002 participants, three countries, date, the 'almost indistinguishable' conclusion, guessing, and AI-made rated more human-like. Confirmed no percentage in the abstract.",
+          "safe_sentence_de": "Eine Studie von 2023 mit 3.002 Menschen in den USA, Deutschland und China kam zu dem Schluss, dass damalige KI-Fälschungen kaum von echten Medien zu unterscheiden waren und die meisten Teilnehmenden im Grunde rieten.",
+          "safe_sentence_en": "A 2023 study of 3,002 people in the US, Germany and China concluded that the AI forgeries of that time were almost indistinguishable from real media and that most participants were essentially guessing."
+        },
+        {
+          "title": "Characterizing Photorealism and Artifacts in Diffusion Model-Generated Images",
+          "authors_or_outlet": "Negar Kamali, Karyn Nakamura, Aakriti Kumar, Angelos Chatzimparmpas, Jessica Hullman, Matthew Groh (ACM CHI 2025; arXiv 2502.11989)",
+          "year": "2025",
+          "kind": "study",
+          "url": "https://arxiv.org/abs/2502.11989",
+          "finding": "Online experiment with 450 diffusion-generated images and 149 real photographs, 749,828 judgments from 50,444 participants (plus 34,675 comments). Scene complexity, types of artifacts, display time and whether the AI images were human-curated all significantly affect how accurately people tell real from AI images. The authors also propose a taxonomy of common artifacts.",
+          "limits": "Abstract gives no overall accuracy figure. Still images only, controlled task, no feed context, no video. Page states acceptance to CHI 2025; I did not open the ACM page.",
+          "use_for": "Support for 'whether people spot an AI image depends on the image, viewing time and curation', so hunting for visual flaws alone is not reliable.",
+          "checked": "Opened the arXiv abstract page. Confirmed authors, submission 17 Feb 2025, CHI 2025 acceptance, all counts and the four factors.",
+          "safe_sentence_de": "Eine CHI-Studie von 2025 mit über 50.000 Teilnehmenden zeigt, dass es von Bildkomplexität, Artefakten, Anzeigedauer und Auswahl abhängt, wie gut Menschen KI-Bilder erkennen.",
+          "safe_sentence_en": "A 2025 CHI study with more than 50,000 participants found that how well people spot AI images depends on scene complexity, artifacts, viewing time and whether the images were human-curated."
+        },
+        {
+          "title": "Deepfake-Eval-2024: A Multi-Modal In-the-Wild Benchmark of Deepfakes Circulated in 2024",
+          "authors_or_outlet": "Nuria Alina Chandra, Hannah Lee, Ryan Murtfeldt, Lin Qiu, Arnab Karmakar, Emmanuel Tanumihardja, Kevin Farhat, Ben Caffee, Changyeon Lee, Jongwook Choi, Sejin Paik, Aerin Kim, Oren Etzioni (arXiv 2503.02857)",
+          "year": "2025",
+          "kind": "study",
+          "url": "https://arxiv.org/abs/2503.02857",
+          "finding": "Benchmark of deepfakes that circulated in 2024: 45 hours of video, 56.5 hours of audio, 1,975 images from 88 websites in 52 languages. Compared with earlier benchmarks, off-the-shelf open-source detectors lost about 50% AUC on video, 48% on audio and 45% on images. Commercial models and models fine-tuned on the benchmark did better but do not yet reach the accuracy of deepfake forensic analysts.",
+          "limits": "arXiv preprint; I could not confirm peer review. First submitted 4 March 2025, latest revision dated 27 May 2026, so numbers may differ in other versions. The drop is AUC relative to older benchmarks, for open-source detectors only. It says nothing about any specific tool such as Contra.",
+          "use_for": "Backing for the honest stance that detectors degrade on real-world content, so Contra reports evidence rather than a verdict.",
+          "checked": "Opened the arXiv abstract page. Confirmed authors, dataset sizes, 50/48/45% AUC drops and the forensic analyst statement.",
+          "safe_sentence_de": "Ein Forschungsbericht von 2025 fand, dass Open-Source-Erkennungsprogramme bei Deepfakes, die 2024 in sozialen Medien kursierten, im Vergleich zu älteren Testdaten bei Video etwa 50 Prozent AUC verloren.",
+          "safe_sentence_en": "A 2025 research preprint found that open-source detectors lost about 50 percent AUC on video when tested on deepfakes that circulated in 2024, compared with older benchmarks."
+        },
+        {
+          "title": "AI-generated videos are fueling falsehoods about Iran-Israel conflict, researchers say",
+          "authors_or_outlet": "Erielle Delzer, CBS News Confirmed (CBS News)",
+          "year": "2025",
+          "kind": "news",
+          "url": "https://www.cbsnews.com/news/ai-generated-videos-falsehoods-iran-israel-conflict",
+          "finding": "Published 27 June 2025. Describes AI-generated clips on X and TikTok: a fake reporter at a burning Tehran prison, fake destroyed Tel Aviv high-rises, a fake downed Israeli aircraft. Some clips gathered millions of views. Clemson Media Forensics Hub researchers said a network of accounts promoting Iranian opposition messaging amplified some content and the account behind the prison video looked inauthentic. TikTok said it removed some videos; X pointed to Community Notes.",
+          "limits": "No exact view counts. Who made the videos is unclear. Farid's view that the prison clip came from an image-to-video tool is his judgement as quoted. One conflict, two platforms, one outlet; pair with a second established outlet before using in the video.",
+          "use_for": "A dated, documented case of AI video spreading in a crisis, with platform responses. Use as one example, not as a rate.",
+          "checked": "Opened the article. Confirmed headline, author, date 27 June 2025, platforms, the three clips, millions of views, Linvill and Farid statements, Clemson researchers on amplification, TikTok and X responses.",
+          "safe_sentence_de": "Laut CBS News von Juni 2025 verbreiteten sich KI-erzeugte Videos zum Iran-Israel-Konflikt auf X und TikTok, einige erreichten Millionen Aufrufe.",
+          "safe_sentence_en": "CBS News reported in June 2025 that AI-generated videos about the Iran-Israel conflict spread on X and TikTok, with some clips reaching millions of views."
+        }
+      ],
+      "dropped": []
+    },
+    {
+      "key": "platform-incentives",
+      "ask": "Documented facts about platform incentives and design: internal research made public through reporting or hearings, regulator actions and findings (for example proceedings under the EU Digital Services Act, national regulators, court filings), and official advisories on social media and attention or mental health. Only what the documents or regulators actually state.",
+      "references": [
+        {
+          "title": "Commission preliminarily finds TikTok's addictive design in breach of the Digital Services Act",
+          "authors_or_outlet": "European Commission (press release)",
+          "year": "2026",
+          "kind": "regulator",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-preliminarily-finds-tiktoks-addictive-design-breach-digital-services-act",
+          "finding": "Published 6 Feb 2026. The Commission preliminarily finds TikTok did not adequately assess how infinite scroll, autoplay, push notifications and a highly personalised recommender could harm users' physical and mental wellbeing, including minors and vulnerable adults. It says TikTok overlooked signs of compulsive use (e.g. night-time use by minors, how often the app is opened) and that screen-time tools are easy to dismiss and parental controls may be ineffective. It states the service needs to change its basic design.",
+          "limits": "Preliminary; the page says the findings do not prejudge the outcome. No fine mentioned. The page contains no TikTok response, so do not write that TikTok disputes it. It is the Commission's view, not proof of harm to any individual. Nothing on misinformation or AI media.",
+          "checked": "Opened the Commission page; confirmed title, date 6 Feb 2026 (updated 9 Feb), named features, risk-assessment and mitigation wording, and the explicit 'preliminary' status.",
+          "safe_sentence_de": "Die EU-Kommission hat 2026 vorläufig festgestellt, dass TikTok die Risiken von Funktionen wie endlosem Scrollen, Autoplay und personalisierten Empfehlungen für das Wohlbefinden der Nutzer nicht ausreichend geprüft hat.",
+          "safe_sentence_en": "In 2026 the European Commission preliminarily found that TikTok did not adequately assess the wellbeing risks of features such as infinite scroll, autoplay and a highly personalised recommender.",
+          "use_for": "Regulator view that feed design (infinite scroll, autoplay, personalised recommendation) is under scrutiny for compulsive use; always say 'preliminarily'."
+        },
+        {
+          "title": "Commission preliminarily finds the addictive design of Instagram and Facebook in breach of the Digital Services Act",
+          "authors_or_outlet": "European Commission (press release)",
+          "year": "2026",
+          "kind": "regulator",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-preliminarily-finds-addictive-design-instagram-and-facebook-breach-digital-services-act",
+          "finding": "Dated 10 July 2026. The Commission preliminarily finds Meta did not adequately assess how the addictive design of Instagram and Facebook (infinite scroll, autoplay, push notifications, personalised recommender systems) affects users' physical and mental wellbeing, including minors and vulnerable adults, and that Meta's current mitigation measures did not effectively address those risks.",
+          "limits": "Preliminary, not a final decision. The page names no fine and contains no Meta response, so do not claim Meta disagrees or any fine amount. No misinformation or AI-media content.",
+          "checked": "Opened the Commission page; confirmed title, 10 July 2026 date, features, risk-assessment and mitigation findings and the preliminary status.",
+          "safe_sentence_de": "Die EU-Kommission hat im Juli 2026 vorläufig festgestellt, dass Meta die Risiken des süchtig machenden Designs von Instagram und Facebook nicht ausreichend bewertet und nicht wirksam eingedämmt hat.",
+          "safe_sentence_en": "In July 2026 the European Commission preliminarily found that Meta did not adequately assess or effectively mitigate the risks of the addictive design of Instagram and Facebook.",
+          "use_for": "Second regulator source so the point is not about one app; same design pattern under EU scrutiny at several large platforms."
+        },
+        {
+          "title": "Commission fines X EUR 120 million under the Digital Services Act",
+          "authors_or_outlet": "European Commission (press release)",
+          "year": "2025",
+          "kind": "regulator",
+          "url": "https://digital-strategy.ec.europa.eu/en/news/commission-fines-x-eu120-million-under-digital-services-act",
+          "finding": "Dated 5 Dec 2025. The Commission fined X EUR 120 million in what it calls the first non-compliance decision under the DSA, for three breaches: a deceptive 'blue checkmark' design (verified status can be bought without meaningful verification), an ad repository that lacks required transparency and details, and terms that bar eligible researchers from independent access to public data.",
+          "limits": "About interface deception, ad transparency and researcher access, not about disinformation or specific posts; the page does not use the word disinformation. Do not say the fine was for false content. Decision can presumably be contested; the page opened does not cover that. Note of 2026-12-10: checked once by the research pass; a second, independent check could not re-open the page (the site refused the request), so this entry is not used in the video.",
+          "checked": "Opened the Commission page; confirmed title, date, EUR 120 million, the three breaches and the 'first non-compliance decision' statement.",
+          "safe_sentence_de": "Die EU-Kommission hat im Dezember 2025 X mit 120 Millionen Euro bestraft, unter anderem wegen eines irreführenden Verifizierungshakens und weil X Forschenden den unabhängigen Zugang zu öffentlichen Daten verwehrt.",
+          "safe_sentence_en": "In December 2025 the European Commission fined X EUR 120 million under the Digital Services Act, including for a deceptive blue checkmark and for blocking eligible researchers from public data.",
+          "use_for": "Completed regulator action on a demo platform; supports the point that outsiders cannot easily check what platforms show people, and that badge design can mislead."
+        },
+        {
+          "title": "FTC Staff Report Finds Large Social Media and Video Streaming Companies Have Engaged in Vast Surveillance of Users (report: A Look Behind the Screens)",
+          "authors_or_outlet": "U.S. Federal Trade Commission (press release)",
+          "year": "2024",
+          "kind": "regulator",
+          "url": "https://ftc.gov/news-events/news/press-releases/2024/09/ftc-staff-report-finds-large-social-media-video-streaming-companies-have-engaged-vast-surveillance",
+          "finding": "Dated 19 Sept 2024. FTC staff, based on orders sent in Dec 2020 to nine companies (incl. Meta, YouTube, X, Snap, TikTok parent ByteDance, Reddit), found that targeted-advertising business models encouraged mass data collection, that collection and retention practices were 'woefully inadequate', that personal data was fed into algorithms and AI with inconsistent testing, and that users had little or no way to opt out of that use.",
+          "limits": "Only the press release was opened, not the full report. Staff report, not an enforcement action. About data practices and ads; not about addictiveness, misinformation or AI-made images. Do not attribute the findings to individual companies.",
+          "checked": "Opened the FTC press release; confirmed title, date 19 Sept 2024, the nine companies, and the findings on data collection, ads, algorithms/AI and opt-out; vote 5-0.",
+          "safe_sentence_de": "Ein FTC-Bericht von 2024 kam zu dem Schluss, dass die Geschäftsmodelle großer Plattformen auf gezielter Werbung beruhen und zur massenhaften Datensammlung anregen, ohne dass Nutzer der Verwendung ihrer Daten in Algorithmen wirksam widersprechen können.",
+          "safe_sentence_en": "A 2024 FTC staff report found that large platforms' ad-driven business models encouraged mass data collection, with users having little or no way to opt out of that data feeding algorithms.",
+          "use_for": "Backs the 'your data fuels what the feed shows you' line; keep to data collection and algorithm inputs."
+        },
+        {
+          "title": "The biggest findings from uncensored TikTok lawsuit documents",
+          "authors_or_outlet": "Dara Kerr (NPR) and Sylvia Goodman (Kentucky Public Radio), carried by New Hampshire Public Radio",
+          "year": "2024",
+          "kind": "news",
+          "url": "https://www.nhpr.org/2024-10-11/the-biggest-findings-from-uncensored-tiktok-lawsuit-documents",
+          "finding": "Dated 11 Oct 2024. The report says the state attorneys' complaint quotes an internal TikTok study finding that addiction can take hold after only 260 videos, which the reporters note can be watched in under an hour. It also says the complaint alleges TikTok's time-limit tools are largely ineffective, quoting an executive calling them 'a good talking point'. TikTok says the quotes are cherry-picked, misleading and outdated or out of context.",
+          "limits": "These are allegations in a lawsuit complaint, reported second-hand; the study is not named and the case was unresolved. Opened the NHPR copy of NPR's report. Do not state the 260-video figure as established fact.",
+          "checked": "Opened the NHPR page; confirmed title, authors, date, the 260-video and time-limit passages with their attribution to the complaint, and TikTok's rebuttal.",
+          "safe_sentence_de": "Laut einer Klageschrift von US-Bundesstaaten aus dem Jahr 2024 zitiert diese eine interne TikTok-Studie, nach der schon etwa 260 Videos genügen können, damit eine Sucht einsetzt; TikTok bestreitet die Darstellung.",
+          "safe_sentence_en": "According to a 2024 lawsuit by US state attorneys general, an internal TikTok study found addiction can take hold after about 260 videos; TikTok says the quotes are cherry-picked and out of context.",
+          "use_for": "Court-filing-based, press-reported claim of internal knowledge about habit formation; attribute strictly to the lawsuit and always add TikTok's response."
+        },
+        {
+          "title": "Here are 4 key points from the Facebook whistleblower's testimony on Capitol Hill",
+          "authors_or_outlet": "Bobby Allyn (NPR), carried by New Hampshire Public Radio",
+          "year": "2021",
+          "kind": "news",
+          "url": "https://www.nhpr.org/2021-10-05/here-are-4-key-points-from-the-facebook-whistleblowers-testimony-on-capitol-hill",
+          "finding": "Dated 5 Oct 2021. Former Facebook data scientist Frances Haugen told a Senate subcommittee that the company chose growth over safeguards. The article cites a leaked Facebook study in which 13.5% of UK teen girls in one survey said suicidal thoughts became more frequent after starting Instagram, and another leaked study in which 17% of teen girls said eating disorders got worse. Facebook said its research was misrepresented and that other research found young Instagram users feel more connected to peers.",
+          "limits": "Facebook/Instagram only. Figures are self-reports in internal surveys, not proof of cause. The 17% is given for teen girls without a UK qualifier in the article. The article reports that lawmakers discussed examining algorithms; it does not say Haugen herself urged this. Facebook calls the documents stolen and the framing wrong.",
+          "checked": "Opened the NHPR page; confirmed byline, date, Haugen's growth-over-safeguards testimony, the 13.5% and 17% figures with their attribution to leaked studies, and Facebook's responses.",
+          "safe_sentence_de": "Die Whistleblowerin Frances Haugen sagte 2021 vor dem US-Senat, Facebook habe Wachstum über Schutzmaßnahmen gestellt; Facebook erklärte, seine Forschung sei aus dem Zusammenhang gerissen worden.",
+          "safe_sentence_en": "In 2021 whistleblower Frances Haugen told the US Senate that Facebook chose growth over safeguards; Facebook said its internal research was misrepresented.",
+          "use_for": "Historic public-record anchor that platforms' own research became public through a hearing; use the growth-over-safeguards sentence, and the survey figures only with full attribution."
+        }
+      ],
+      "dropped": []
+    },
+    {
+      "key": "what-helps",
+      "ask": "Evidence on what helps users: psychological inoculation and prebunking that teach manipulation techniques (for example technique-based inoculation videos tested at scale), accuracy prompts, labels and friction, and media-literacy interventions; include studies that found limits or small effects, and any evidence on showing people the persuasion technique at the moment of reading.",
+      "references": [
+        {
+          "title": "Psychological inoculation improves resilience against misinformation on social media",
+          "authors_or_outlet": "Roozenbeek, van der Linden, Goldberg, Rathje, Lewandowsky; Science Advances 8(34)",
+          "year": "2022",
+          "kind": "study",
+          "url": "https://doi.org/10.1126/sciadv.abo6254",
+          "finding": "Five short videos explaining manipulation techniques (emotional language, incoherence, false dichotomies, scapegoating, ad hominem) improved recognition of those techniques and confidence in spotting them in six randomized experiments (n = 6,464) plus a YouTube field study (n = 22,632). The abstract also reports better trustworthy/untrustworthy discrimination and better sharing decisions, across the political spectrum.",
+          "limits": "Science page returned 403; I checked bibliographic record and abstract via Europe PMC. Short-term, mostly survey-style measures of recognition and intended sharing, not long-term real-world behaviour. The field study used a short recognition question. Does not test a label shown while reading a post.",
+          "checked": "Europe PMC record matches title, authors, journal, year, six experiments n=6,464 and YouTube n=22,632. Publisher page blocked.",
+          "safe_sentence_de": "2022 zeigte eine Studie in Science Advances, dass kurze Videos, die Manipulationstechniken wie emotionale Sprache oder Sündenbock-Darstellung erklären, Menschen helfen, diese Techniken zu erkennen.",
+          "safe_sentence_en": "A 2022 study in Science Advances found that short videos explaining manipulation techniques such as emotional language or scapegoating helped people recognise those techniques.",
+          "use_for": "Core claim that seeing named techniques helps people recognise them."
+        },
+        {
+          "title": "Prebunking misinformation techniques in social media feeds: Results from an Instagram field study",
+          "authors_or_outlet": "van der Linden, Louison-Lavoy, Blazer, Noble, Roozenbeek; HKS Misinformation Review",
+          "year": "2026",
+          "kind": "study",
+          "url": "https://misinforeview.hks.harvard.edu/article/prebunking-misinformation-techniques-in-social-media-feeds-results-from-an-instagram-field-study/",
+          "finding": "A 19-second video on emotional manipulation ran as an Instagram ad to 375,597 UK users aged 18-34. In a later poll (806 responses), 59.55% of treated vs 38.21% of control users identified the manipulation in a headline, a lift of about 21 points. At a five-month follow-up it was 66.39% vs 43.98% (about 22 points; treatment n=244, control n=432, repeated cross-sections).",
+          "limits": "Quasi-experimental (assignment by self-declared birth month), poll response rate about 1%, self-selection, ad-algorithm bias, differential attrition, single yes/no item, one technique only. Measures recognition, not belief or sharing. Authors disclose Google Jigsaw funding.",
+          "checked": "Opened the journal article page; title, authors, 2026 publication, all numbers and limitations confirmed. The DOI redirects there.",
+          "safe_sentence_de": "In einer Feldstudie auf Instagram von 2026 erkannten Nutzer nach einem 19-Sekunden-Video über emotionale Manipulation diese Technik deutlich häufiger als die Kontrollgruppe, auch fünf Monate später.",
+          "safe_sentence_en": "In a 2026 Instagram field study, users who saw a 19-second video on emotional manipulation were more likely than a comparison group to identify that technique, still about five months later.",
+          "use_for": "Recent in-feed evidence that technique prebunking can work and may last, worded with its limits (recognition only, not strict randomization)."
+        },
+        {
+          "title": "Accuracy prompts are a replicable and generalizable approach for reducing the spread of misinformation",
+          "authors_or_outlet": "Pennycook and Rand; Nature Communications 13, 2333",
+          "year": "2022",
+          "kind": "study",
+          "url": "https://doi.org/10.1038/s41467-022-30073-5",
+          "finding": "Internal meta-analysis of 20 experiments (N = 26,863) run 2017-2020: accuracy prompts reduced intended sharing of false headlines by about 10% relative to control. The effect did not significantly decay across trials and was larger for older, more reflective and more attentive participants.",
+          "limits": "Nature page redirects to a login handshake; I read the record and abstract via Europe PMC. Studies pooled by the same research group, mostly survey experiments on sharing intentions, not actual sharing. Modest effect.",
+          "checked": "Europe PMC record confirms title, authors, journal, 2022, 20 experiments, N=26,863, about 10% reduction, no significant decay.",
+          "safe_sentence_de": "Eine Auswertung von 20 Experimenten aus dem Jahr 2022 fand, dass ein kurzer Genauigkeits-Hinweis die Absicht, falsche Schlagzeilen zu teilen, um etwa 10 Prozent senkte.",
+          "safe_sentence_en": "A 2022 analysis of 20 experiments found that a short accuracy prompt reduced people's intention to share false headlines by about 10 percent.",
+          "use_for": "A small prompt at the moment of decision helps, modestly; supports a quiet design."
+        },
+        {
+          "title": "A digital media literacy intervention increases discernment between mainstream and false news in the United States and India",
+          "authors_or_outlet": "Guess, Lerner, Lyons, Montgomery, Nyhan, Reifler, Sircar; PNAS 117(27)",
+          "year": "2020",
+          "kind": "study",
+          "url": "https://doi.org/10.1073/pnas.1920498117",
+          "finding": "Tips for spotting false news lowered perceived accuracy of false headlines more than mainstream ones, raising discernment by about 26.5% (US national sample) and 17.5% (highly educated online Indian sample). The US effect was still measurable weeks later, the Indian one was not, and there was no effect in a largely rural Indian sample.",
+          "limits": "PNAS page returned 403; abstract checked via Europe PMC. Survey experiments with headlines, not real feeds. Effects differ by country and sample, absent where social media use is low.",
+          "checked": "Europe PMC record confirms title, authors, PNAS 117(27), 2020, and the 26.5%, 17.5% and no-effect findings.",
+          "safe_sentence_de": "Eine PNAS-Studie von 2020 fand, dass Tipps zum Erkennen falscher Nachrichten die Unterscheidung zwischen seriösen und falschen Schlagzeilen verbesserten, mit Unterschieden je nach Land und Gruppe.",
+          "safe_sentence_en": "A 2020 PNAS study found that tips for spotting false news improved people's ability to tell mainstream from false headlines, with effects that differed by country and group.",
+          "use_for": "Media-literacy evidence with an honest limit."
+        },
+        {
+          "title": "Gamified inoculation interventions do not improve discrimination between true and fake news: Reanalyzing existing research with receiver operating characteristic analysis",
+          "authors_or_outlet": "Modirrousta-Galian and Higham; Journal of Experimental Psychology: General 152(9)",
+          "year": "2023",
+          "kind": "study",
+          "url": "https://doi.org/10.1037/xge0001395",
+          "finding": "Reanalysing five earlier studies of the games Bad News and Go Viral! with signal-detection (ROC) analysis, the authors found no improvement in telling true from fake news; players instead labelled more items as fake. They conclude the games may be less effective than thought, possibly counterproductive.",
+          "limits": "Covers two games and reanalysed data, not short technique videos or feed tools. Does not show all inoculation fails. Abstract checked via Europe PMC.",
+          "checked": "Europe PMC record confirms title, authors, journal, 2023 and the reanalysis of five studies.",
+          "safe_sentence_de": "Eine Neuanalyse von 2023 fand, dass zwei bekannte Inokulations-Spiele die Fähigkeit, Wahres von Falschem zu unterscheiden, nicht verbesserten, sondern Spieler nur skeptischer machten.",
+          "safe_sentence_en": "A 2023 reanalysis found that two well-known inoculation games did not improve people's ability to tell true from fake news but made them more inclined to call items fake.",
+          "use_for": "Counter-evidence: do not claim inoculation makes people better at spotting truth in general."
+        },
+        {
+          "title": "Long-term effectiveness of inoculation against misinformation: Three longitudinal experiments",
+          "authors_or_outlet": "Maertens, Roozenbeek, Basol, van der Linden; Journal of Experimental Psychology: Applied 27(1)",
+          "year": "2021",
+          "kind": "study",
+          "url": "https://doi.org/10.1037/xap0000315",
+          "finding": "After playing Bad News (vs Tetris), participants rated manipulative fake headlines as less reliable. With regular testing the effect lasted at least 3 months; without it, it decayed over 2 months and was no longer significant. Experiment 3 replicated the effect.",
+          "limits": "Small samples (151, 194, 170), a game rather than a feed tool, headline ratings in experiments. The abstract itself does not conclude that repeated exposure is the cause; that is an inference.",
+          "checked": "Europe PMC record confirms title, authors, journal, 2021, three experiments and the 3-month and 2-month results.",
+          "safe_sentence_de": "Laut einer Studie von 2021 hielt der Effekt eines Inokulations-Spiels mit regelmäßigen Tests mindestens drei Monate an, ohne solche Tests ließ er nach.",
+          "safe_sentence_en": "According to a 2021 study, the effect of an inoculation game lasted at least three months with regular testing and faded without it.",
+          "use_for": "Honest durability limit; effects can fade."
+        },
+        {
+          "title": "Prominent misinformation interventions reduce misperceptions but increase scepticism",
+          "authors_or_outlet": "Hoes, Aitken, Zhang, Gackowski, Wojcieszak; Nature Human Behaviour 8(8)",
+          "year": "2024",
+          "kind": "study",
+          "url": "https://doi.org/10.1038/s41562-024-01884-x",
+          "finding": "In three online survey experiments (US, Poland, Hong Kong; 6,127 participants), fact-checks, media-literacy tips and news about misinformation reduced belief in false information but also lowered the perceived credibility of factual information.",
+          "limits": "Survey experiments, three countries; does not test a technique-labelling tool or long-term effects. Abstract checked via Europe PMC.",
+          "checked": "Europe PMC record confirms title, authors, NHB 2024, n=6,127 and the finding.",
+          "safe_sentence_de": "Eine Studie in Nature Human Behaviour von 2024 zeigte, dass gängige Maßnahmen gegen Falschinformation den Glauben an Falsches senkten, aber auch das Vertrauen in korrekte Informationen.",
+          "safe_sentence_en": "A 2024 Nature Human Behaviour study found that common anti-misinformation measures reduced belief in false information but also lowered the perceived credibility of accurate information.",
+          "use_for": "Limit to state openly: show techniques, do not tell people what to believe."
+        },
+        {
+          "title": "Misinformation warning labels are widely effective: A review of warning effects and their moderating features",
+          "authors_or_outlet": "Martel and Rand; Current Opinion in Psychology 54",
+          "year": "2023",
+          "kind": "review",
+          "url": "https://doi.org/10.1016/j.copsyc.2023.101710",
+          "finding": "Review of research on warning labels on posts flagged by fact-checkers: labels can reduce both belief in and sharing of misinformation; effect size depends on label implementation and content; they appear to work across parties and most demographic groups.",
+          "limits": "Review, not a new experiment. Labels reviewed rest on fact-checker verdicts, not persuasion-technique labels. Abstract checked via Europe PMC.",
+          "checked": "Europe PMC record confirms title, authors, journal, 2023 and the conclusions.",
+          "safe_sentence_de": "Ein Überblicksartikel von 2023 kommt zu dem Schluss, dass Warnhinweise an Beiträgen den Glauben an Falschinformation und deren Weitergabe verringern können, je nach Gestaltung unterschiedlich stark.",
+          "safe_sentence_en": "A 2023 review concludes that warning labels on posts can reduce belief in and sharing of misinformation, with the size of the effect depending on how they are designed.",
+          "use_for": "Context that labels at the moment of exposure can work; not evidence for technique labels specifically."
+        }
+      ],
+      "dropped": []
+    }
+  ],
+  "top_for_video": [
+    {
+      "theme": "emotion-spreads",
+      "title": "Out-group animosity drives engagement on social media",
+      "year": "2021",
+      "url": "https://doi.org/10.1073/pnas.2024292118",
+      "safe_sentence_de": "Eine PNAS-Studie von 2021 mit rund 2,7 Millionen Beiträgen von Nachrichtenmedien und US-Abgeordneten fand, dass Beiträge über die politische Gegenseite etwa doppelt so oft geteilt wurden wie Beiträge über die eigene Seite.",
+      "safe_sentence_en": "A 2021 PNAS study of about 2.7 million posts from news outlets and US members of Congress found that posts about the political out-group were shared about twice as often as posts about the in-group.",
+      "why_this_one": "Very large sample, top journal, one clear number (twice as often) that maps directly to Contra's us-vs-them signal."
+    },
+    {
+      "theme": "emotion-spreads",
+      "title": "Engagement, user satisfaction, and the amplification of divisive content on social media",
+      "year": "2025",
+      "url": "https://academic.oup.com/pnasnexus/article/4/3/pgaf062/8071866",
+      "safe_sentence_de": "Eine Studie in PNAS Nexus von 2025 mit 806 US-Twitter-Nutzern fand, dass der nach Engagement sortierte Feed mehr Wut und mehr Feindseligkeit gegenüber der politischen Gegenseite zeigte als ein chronologischer Feed, und die Nutzer die ausgewählten politischen Tweets weniger mochten.",
+      "safe_sentence_en": "A 2025 PNAS Nexus study of 806 US Twitter users found that the engagement-ranked feed showed more anger and more hostility toward the political out-group than a chronological feed, and users liked the political tweets it picked less.",
+      "why_this_one": "Recent, preregistered, and directly shows the gap between what engagement ranking shows and what users say they want, which is the core of the take-back-your-data message."
+    },
+    {
+      "theme": "false-and-repeated",
+      "title": "The spread of true and false news online",
+      "year": "2018",
+      "url": "https://doi.org/10.1126/science.aap9559",
+      "safe_sentence_de": "Eine Science-Studie von 2018 mit rund 126.000 Geschichten auf Twitter fand: Falschmeldungen verbreiteten sich weiter und schneller als wahre, und daran waren vor allem Menschen schuld, nicht Bots.",
+      "safe_sentence_en": "A 2018 Science study of about 126,000 stories on Twitter found that false news spread farther and faster than true news, and that people, not bots, were mainly responsible.",
+      "why_this_one": "Landmark Science paper with a large sample that most viewers will recognise; simple, visual claim."
+    },
+    {
+      "theme": "false-and-repeated",
+      "title": "Shifting attention to accuracy can reduce misinformation online",
+      "year": "2021",
+      "url": "https://doi.org/10.1038/s41586-021-03344-2",
+      "safe_sentence_de": "Eine Nature-Studie von 2021 fand: Ob eine Schlagzeile stimmt, beeinflusste kaum, ob Leute sie teilen wollten, aber ein Hinweis, auf Genauigkeit zu achten, verbesserte die Qualität des Geteilten.",
+      "safe_sentence_en": "A 2021 Nature study found that whether a headline was true barely changed people's willingness to share it, while a nudge to think about accuracy improved what they shared.",
+      "why_this_one": "Nature paper with survey experiments plus a Twitter field experiment; carries the hopeful take-the-power-back message that a small nudge helps."
+    },
+    {
+      "theme": "ai-media-trust",
+      "title": "Digital News Report 2026 (Overview and key findings)",
+      "year": "2026",
+      "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2026/dnr-executive-summary",
+      "safe_sentence_de": "Laut Digital News Report 2026 des Reuters Institute sind im Schnitt der untersuchten Märkte 62 Prozent besorgt über „Fake News“ im Netz, und 37 Prozent vertrauen Nachrichten im Allgemeinen.",
+      "safe_sentence_en": "According to the Reuters Institute Digital News Report 2026, on average across the markets surveyed 62 percent are concerned about “fake news” online, and 37 percent trust news in general.",
+      "why_this_one": "Most recent, very large sample (97,520 respondents in 48 markets) from a well-known institute; easy opener for the trust problem."
+    },
+    {
+      "theme": "platform-incentives",
+      "title": "Commission preliminarily finds TikTok's addictive design in breach of the Digital Services Act",
+      "year": "2026",
+      "url": "https://digital-strategy.ec.europa.eu/en/news/commission-preliminarily-finds-tiktoks-addictive-design-breach-digital-services-act",
+      "safe_sentence_de": "Die EU-Kommission hat 2026 vorläufig festgestellt, dass TikTok die Risiken von Funktionen wie endlosem Scrollen, Autoplay und personalisierten Empfehlungen für das Wohlbefinden der Nutzer nicht ausreichend geprüft hat.",
+      "safe_sentence_en": "In 2026 the European Commission preliminarily found that TikTok did not adequately assess the wellbeing risks of features such as infinite scroll, autoplay and a highly personalised recommender.",
+      "why_this_one": "A regulator's own words on feed design, easy to verify on the primary page; always say preliminarily."
+    },
+    {
+      "theme": "what-helps",
+      "title": "Psychological inoculation improves resilience against misinformation on social media",
+      "year": "2022",
+      "url": "https://doi.org/10.1126/sciadv.abo6254",
+      "safe_sentence_de": "2022 zeigte eine Studie in Science Advances, dass kurze Videos, die Manipulationstechniken wie emotionale Sprache oder Sündenbock-Darstellung erklären, Menschen helfen, diese Techniken zu erkennen.",
+      "safe_sentence_en": "A 2022 study in Science Advances found that short videos explaining manipulation techniques such as emotional language or scapegoating helped people recognise those techniques.",
+      "why_this_one": "Large combined sample (six experiments plus a YouTube field study) in a respected journal; it is the closest evidence that naming a technique helps, which is what Contra does."
+    },
+    {
+      "theme": "what-helps",
+      "title": "Prebunking misinformation techniques in social media feeds: Results from an Instagram field study",
+      "year": "2026",
+      "url": "https://misinforeview.hks.harvard.edu/article/prebunking-misinformation-techniques-in-social-media-feeds-results-from-an-instagram-field-study/",
+      "safe_sentence_de": "In einer Feldstudie auf Instagram von 2026 erkannten Nutzer nach einem 19-Sekunden-Video über emotionale Manipulation diese Technik deutlich häufiger als die Kontrollgruppe, auch fünf Monate später.",
+      "safe_sentence_en": "In a 2026 Instagram field study, users who saw a 19-second video on emotional manipulation were more likely than a comparison group to identify that technique, still about five months later.",
+      "why_this_one": "Real feed setting with 375,597 users reached and a short video format that matches the clip length; use it only with its limits (recognition only, quasi-experimental)."
+    }
+  ]
+}

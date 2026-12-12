@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Fedo Shield — Dashboard</title>
+    <title>Contra — Dashboard</title>
     <style>
       /* Theme variables are injected by dashboard.js (ui/theme.ts); this file only uses tokens. */
       * { box-sizing: border-box; }
@@ -30,7 +30,8 @@
       .btn.ghost { background: transparent; color: var(--ink-muted); }
       .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-      .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+      /* six tiles since Contra (scam links, hidden advertising): three per row */
+      .grid4 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
       .grid2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
       @media (max-width: 820px) { .grid4 { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } }
       .card { position: relative; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 16px 20px; }
@@ -42,6 +43,8 @@
       .spark i[title] { cursor: default; }
       .hint { cursor: help; border-bottom: 1px dotted var(--ink-muted); }
       .topic { margin-right: 6px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink-muted); font: 500 11px/16px var(--font-sans); }
+      /* quiet tags in a log row: how the post is written, and advertising */
+      .tag { margin-right: 6px; padding: 1px 8px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); color: var(--ink-muted); font: 500 11px/16px var(--font-sans); }
       /* loading skeletons until the log is read */
       body.loading .readout, body.loading #rank, body.loading #src, body.loading #posts { color: transparent; position: relative; min-height: 24px; }
       body.loading .readout::after, body.loading #rank::after, body.loading #src::after, body.loading #posts::after { content: ""; position: absolute; inset: 4px 0; border-radius: var(--radius-sm);
@@ -131,6 +134,30 @@
       .det .open { margin-top: 10px; display: inline-block; font: 600 12px/16px var(--font-sans); color: var(--ink-muted); text-decoration: none; }
       .det .open:hover { color: var(--ink); }
       .empty { padding: 40px 0; text-align: center; color: var(--ink-muted); display: grid; gap: 12px; justify-items: center; }
+
+      /* advertising you were shown: small counts, then one row per account or site that opens to its posts.
+         The names start with "shown", not "ad": an ad blocker hides those when the page is opened as a plain file. */
+      #shown .shown-note { margin: -6px 0 12px; max-width: 640px; }
+      #shown [hidden] { display: none; }
+      .shown-counts { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 16px; }
+      .shown-counts b { display: block; font: 700 20px/24px var(--font-display); font-variant-numeric: tabular-nums; }
+      .shown-counts span { display: block; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+      .shown-counts span:first-of-type { color: var(--ink); }
+      #shownBy { margin-bottom: 4px; }
+      .shown-group { border-top: 1px solid var(--hairline); }
+      .shown-group .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 6px; margin: 0 -6px; border-radius: var(--radius-sm); cursor: pointer; }
+      .shown-group .row:hover { background: var(--surface-sunken); }
+      .shown-group .row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .shown-group .who { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .shown-group .who span { color: var(--ink-muted); font-weight: 400; }
+      .shown-group .seen { font: 500 12px/16px var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
+      .shown-group .kinds { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 0; }
+      .shown-posts { display: none; padding: 4px 0 12px; gap: 10px; }
+      .shown-group.open .shown-posts { display: grid; }
+      .shown-post { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 14px; font-size: 13px; }
+      .shown-post .t { font: 500 12px/20px var(--font-sans); color: var(--ink-muted); }
+      .shown-post .why { color: var(--ink-muted); margin-top: 2px; }
+      .shown-post a { display: inline-block; margin-top: 4px; font: 600 12px/16px var(--font-sans); color: var(--ink-muted); text-decoration: none; }
+      .shown-post a:hover { color: var(--ink); }
       .foot { text-align: center; margin-top: 8px; }
 
       #topicHistory { --topic-blue: #287db4; --topic-rose: #bc6298; min-width: 0; }
@@ -181,12 +208,21 @@
         .topic-month { grid-template-columns: minmax(0, 1fr); gap: 4px; }
         .topic-meta { grid-column: 1; }
       }
+      /* the Panda-Buddy card (ui/dashboard/panda-card.ts): one slim row; its picture is the panda's head as it peeks over the Contra card */
+      .panda-row { display: flex; align-items: center; gap: 16px; }
+      .panda-art { flex: none; width: 68px; height: 42px; overflow: hidden; border-bottom: 2px solid var(--hairline); }
+      .panda-art svg { display: block; width: 68px; height: 62px; }
+      .panda-text { flex: 1; min-width: 0; }
+      .panda-text h2 { margin: 0 0 2px; }
+      .panda-text p { margin: 0; }
+      .panda-text .panda-needs { margin-top: 4px; }
+      .panda-row .sw input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
     </style>
   </head>
   <body>
     <main>
       <div class="hd">
-        <div><div class="micro"><span data-i18n="dash.title">Analysis dashboard</span> <span id="sync" class="micro"></span></div><h1>Fedo Shield</h1></div>
+        <div><div class="micro"><span data-i18n="dash.title">Analysis dashboard</span> <span id="sync" class="micro"></span></div><h1>Contra</h1></div>
         <div class="tools">
           <div class="seg" role="radiogroup" aria-label="Time window" data-i18n-aria="dash.window">
             <label><input type="radio" name="win" value="today" /><span data-i18n="dash.win.today">Today</span></label>
@@ -198,13 +234,32 @@
         </div>
       </div>
 
+      <section class="card" id="pandaCard" aria-labelledby="pandaTitle">
+        <div class="panda-row">
+          <span class="panda-art" id="pandaArt" aria-hidden="true"></span>
+          <div class="panda-text"><h2 class="micro" id="pandaTitle" data-i18n="panda.title">Panda-Buddy</h2><p class="sub" id="pandaNote" data-i18n="panda.note">A little panda peeks over the Contra card at the top right and reacts to the post in view. Press Contra at the top right to open the card. It never takes a click.</p><div role="status"><p class="sub panda-needs" id="pandaNeeds" data-i18n="panda.needs" hidden>It shows only with “Under each post” and “Contra at the top right” switched on (popup, Settings).</p></div></div>
+          <label class="sw"><input id="pandaBuddy" type="checkbox" aria-labelledby="pandaTitle" aria-describedby="pandaNote" /><span></span></label>
+        </div>
+      </section>
+
       <section class="grid4">
         <div class="card"><h2 class="micro" data-i18n="dash.analyzed">Analyzed</h2><div class="readout" id="nAll">0</div><div class="sub" id="nAllSub">posts</div><div class="spark" id="spark" title="Analyzed per day, last 7 days" data-i18n-title="dash.spark"></div></div>
         <div class="card"><h2 class="micro" data-i18n="dash.withSignals">With signals</h2><div class="readout" id="nSig">0</div><div class="sub" id="nSigSub">0% of feed</div></div>
         <div class="card"><h2 class="micro"><span class="hint" data-i18n="dash.heavy" data-i18n-title="dash.heavyHint" title="Posts whose overall use of persuasion techniques the analyzer rates 'high'. Not a judgment of the opinion.">Heavy use</span></h2><div class="readout" id="nHigh">0</div><div class="sub" data-i18n="dash.heavySub">overall level high</div></div>
-        <div class="card"><h2 class="micro"><span class="hint" data-i18n="dash.slop" data-i18n-title="dash.slopHint" title="Posts that read as mass-produced AI content (possible_ai_slop or synthetic_media ≥ 85%). Fedo put a hint above them in the feed.">AI slop</span></h2><div class="readout" id="nSlop">0</div><div class="sub" data-i18n="dash.slopSub">posts flagged</div></div>
+        <div class="card"><h2 class="micro"><span class="hint" data-i18n="dash.slop" data-i18n-title="dash.slopHint" title="Posts that follow a pattern of mass-produced content (stock openers, list scaffolds, repeated text). A match on form, it can be wrong.">Mass-produced posts</span></h2><div class="readout" id="nSlop">0</div><div class="sub" data-i18n="dash.slopSub">posts flagged</div></div>
+        <div class="card"><h2 class="micro"><span class="hint" data-i18n="dash.scam" data-i18n-title="dash.scamHint" title="Posts with a possible scam link. Covered in the feed while the switch is on. A pattern match, it can be wrong.">Possible scam links</span></h2><div class="readout" id="nScam">0</div><div class="sub" data-i18n="dash.slopSub">posts flagged</div></div>
+        <div class="card"><h2 class="micro"><span class="hint" id="hiddenAdsTitle" data-i18n-title="dash.hiddenAdsHint" title="Posts that promote something with a personal code or paid links, where no advertising label was found.">Hidden advertising</span></h2><div class="readout" id="nHiddenAds">0</div><div class="sub" data-i18n="dash.slopSub">posts flagged</div></div>
       </section>
 
+      <section class="card" id="filterCard" aria-labelledby="filterHeading" hidden></section>
+      <section class="card" id="shown" aria-labelledby="shownHeading">
+        <h2 class="micro"><span id="shownHeading" data-i18n="dash.ads.title">Advertising you were shown</span> <span class="sub" id="shownCount"></span></h2>
+        <p class="sub shown-note" data-i18n="dash.ads.note">Contra records what was shown to you, not why you were chosen. Banner ads on news pages are not recorded, only posts and articles.</p>
+        <ul class="shown-counts" id="shownCounts"></ul>
+        <div class="micro" id="shownBy" data-i18n="dash.ads.by">By account or site, most frequent first</div>
+        <div class="shown-list" id="shownList"></div>
+        <div class="more" id="shownMore"></div>
+      </section>
 
       <section class="card" id="topicHistory" aria-labelledby="topicHeading">
         <div class="topic-heading">
@@ -259,6 +314,7 @@
             <label><input type="radio" name="pf" value="all" checked /><span data-i18n="dash.pf.all">All</span></label>
             <label><input type="radio" name="pf" value="x" />X</label>
             <label><input type="radio" name="pf" value="tiktok" />TikTok</label>
+            <label><input type="radio" name="pf" value="web" /><span data-i18n="dash.pf.web" data-pf="web">News sites</span></label>
           </div>
           <div class="seg" role="radiogroup" aria-label="Level" data-i18n-aria="dash.level">
             <label><input type="radio" name="lv" value="all" checked /><span data-i18n="dash.lv.all">Any level</span></label>
@@ -266,7 +322,7 @@
             <label><input type="radio" name="lv" value="medium" /><span data-i18n="dash.lv.medium">Medium</span></label>
             <label><input type="radio" name="lv" value="low" /><span data-i18n="dash.lv.low">Low</span></label>
           </div>
-          <label class="lbl2"><span class="sw"><input id="onlySlop" type="checkbox" /><span></span></span><span data-i18n="dash.onlySlop">Only AI slop</span></label>
+          <label class="lbl2"><span class="sw"><input id="onlySlop" type="checkbox" /><span></span></span><span data-i18n="dash.onlySlop">Only mass-produced posts</span></label>
           <input class="search" id="q" type="search" placeholder="Search text or @handle" aria-label="Search" data-i18n-placeholder="dash.search" data-i18n-aria="dash.searchAria" />
           <span id="active"></span>
           <span class="micro" id="count" style="margin-left:auto"></span>

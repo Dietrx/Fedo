@@ -2,7 +2,8 @@
  * Turns an AnalysisInput into the compact textual state that Jev (or any LLM) gets to see.
  * Video: spoken text + captions + post metadata. Vision output can be added here later.
  */
-import type { AnalysisInput, FeedItem } from "@contracts";
+import type { AnalysisInput, FeedItem, SpanField } from "@contracts";
+import { shownText, spokenText } from "./transcript";
 
 /**
  * ai-internal: a FeedItem after vision.ts looked at its pictures. Not part of the contract:
@@ -24,11 +25,25 @@ export function captionsOf(input: AnalysisInput): string | undefined {
   return input.item.captions;
 }
 
+/**
+ * The headline (`item.title`: an article's headline, a Reddit post title), when `text` does not already hold it.
+ * The web scraper puts the headline at the start of an article's text, Reddit does not; on a tabloid the headline is
+ * where the technique is. Compared lower-cased with single spaces, so it is never scored twice.
+ */
+export function headlineOf(item: FeedItem): string | undefined {
+  const title = item.title?.trim();
+  if (!title) return undefined;
+  const flat = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  return flat(item.text).includes(flat(title)) ? undefined : title;
+}
+
 export function buildState(input: AnalysisInput): string {
   const { item } = input;
+  const headline = headlineOf(item);
   const lines = [
     `platform: ${item.platform}`,
     `author: @${item.author.handle}${item.author.verified ? " (verified)" : ""}`,
+    ...(headline ? [`title: ${headline}`] : []),
     `text: ${item.text}`,
   ];
   if (item.quotedText) lines.push(`quoted_text: ${item.quotedText}`);
@@ -40,7 +55,10 @@ export function buildState(input: AnalysisInput): string {
   if (seen.imageText) lines.push(`text_in_image: ${seen.imageText}`);
   if (seen.imageDescription) lines.push(`image_shows: ${seen.imageDescription}`);
   if (input.kind === "transcript") {
-    lines.push(`spoken_text: ${input.transcript.map((c) => c.text).join(" ")}`);
+    const spoken = spokenText(input.transcript);
+    const shown = shownText(input.transcript);
+    if (spoken || !shown) lines.push(`spoken_text: ${spoken}`);
+    if (shown) lines.push(`text_shown_in_the_video: ${shown}`);
   }
   return lines.join("\n");
 }
@@ -48,7 +66,7 @@ export function buildState(input: AnalysisInput): string {
 export function allText(input: AnalysisInput): string {
   const { item } = input;
   const spoken = input.kind === "transcript" ? input.transcript.map((c) => c.text).join(" ") : "";
-  return [item.text, (item as SeenItem).imageText, item.quotedText, captionsOf(input), spoken].filter(Boolean).join(" ");
+  return [headlineOf(item), item.text, (item as SeenItem).imageText, item.quotedText, captionsOf(input), spoken].filter(Boolean).join(" ");
 }
 
 /**
@@ -60,18 +78,30 @@ export interface Segment {
   source: "text" | "image" | "captions" | "spoken" | "hashtags" | "quoted" | "alt";
   text: string;
   weight: number;
+  /**
+   * Contra round 2: which field of the item this text is, for `Signal.spans` (the headline is "title", although it is
+   * scored like the text). Missing = words the reader does not see anywhere (the synthetic hashtag segment): never a span.
+   */
+  field?: SpanField;
 }
 
 export function buildSegments(input: AnalysisInput): Segment[] {
   const { item } = input;
-  const segments: Segment[] = [{ source: "text", text: item.text, weight: 1 }];
+  const headline = headlineOf(item);
+  // The headline is the author's own wording → scored like the text, and first, so its quote wins a tie.
+  const segments: Segment[] = [
+    ...(headline ? [{ source: "text" as const, text: headline, weight: 1, field: "title" as const }] : []),
+    { source: "text", text: item.text, weight: 1, field: "text" },
+  ];
   // Text inside the picture is what the author chose to show → almost full weight (OCR can misread a word).
   const imageText = (item as SeenItem).imageText;
-  if (imageText) segments.push({ source: "image", text: imageText, weight: 0.9 });
+  if (imageText) segments.push({ source: "image", text: imageText, weight: 0.9, field: "image" });
   const captions = captionsOf(input);
-  if (captions) segments.push({ source: "captions", text: captions, weight: 1 });
+  if (captions) segments.push({ source: "captions", text: captions, weight: 1, field: "captions" });
   if (input.kind === "transcript") {
-    segments.push({ source: "spoken", text: input.transcript.map((c) => c.text).join(" "), weight: 1 });
+    segments.push({ source: "spoken", text: spokenText(input.transcript), weight: 1, field: "spoken" });
+    // Text the video shows is what its maker chose to put there → like text in a picture (a frame can be misread).
+    segments.push({ source: "image", text: shownText(input.transcript), weight: 0.9, field: "image" });
   }
   if (item.hashtags.length) {
     // The scraper usually leaves hashtags inside `text` too → only add the ones that are not there already.
@@ -79,9 +109,9 @@ export function buildSegments(input: AnalysisInput): Segment[] {
     const extra = item.hashtags.filter((h) => !lower.includes("#" + h.toLowerCase()));
     if (extra.length) segments.push({ source: "hashtags", text: extra.map((h) => "#" + h).join(" "), weight: 0.8 });
   }
-  if (item.quotedText) segments.push({ source: "quoted", text: item.quotedText, weight: 0.6 });
+  if (item.quotedText) segments.push({ source: "quoted", text: item.quotedText, weight: 0.6, field: "quoted" });
   const alt = item.media.map((m) => m.altText).filter(Boolean).join(". ");
-  if (alt) segments.push({ source: "alt", text: alt, weight: 0.5 });
+  if (alt) segments.push({ source: "alt", text: alt, weight: 0.5, field: "alt" });
   return segments.filter((s) => s.text.trim());
 }
 
@@ -92,9 +122,11 @@ export function buildSegments(input: AnalysisInput): Segment[] {
  */
 export function buildStateObject(input: AnalysisInput): Record<string, unknown> {
   const { item } = input;
+  const headline = headlineOf(item);
   const state: Record<string, unknown> = {
     platform: item.platform,
     author: `@${item.author.handle}${item.author.verified ? " (verified)" : ""}`,
+    ...(headline ? { headline } : {}),
     post_text: item.text,
   };
   if (item.hashtags.length) state.hashtags = item.hashtags.map((h) => "#" + h);
@@ -103,7 +135,12 @@ export function buildStateObject(input: AnalysisInput): Record<string, unknown> 
   if (seen.imageDescription) state.image_shows = seen.imageDescription;
   const captions = captionsOf(input);
   if (captions) state.video_captions = captions;
-  if (input.kind === "transcript") state.spoken_text = input.transcript.map((c) => c.text).join(" ");
+  if (input.kind === "transcript") {
+    const spoken = spokenText(input.transcript);
+    const shown = shownText(input.transcript);
+    if (spoken || !shown) state.spoken_text = spoken;
+    if (shown) state.text_shown_in_the_video = shown;
+  }
   const alt = item.media.map((m) => m.altText).filter(Boolean);
   if (alt.length) state.image_descriptions = alt;
   return state;

@@ -13,6 +13,8 @@ const { values } = parseArgs({ options: {
   concurrency: { type: "string", default: "4" }, out: { type: "string" },
   // dev = odd ids (may be looked at while tuning), holdout = even ids (only for measuring), all = both
   split: { type: "string", default: "all" },
+  // openrouter (Jev and friends, default) or openai (its Decisions API with --analyzer=jev, a chat model with --analyzer=llm)
+  provider: { type: "string", default: "openrouter" },
 } });
 function positiveInt(value: string) {
   const n = Number(value);
@@ -25,14 +27,14 @@ const inSplit = (id: string) => values.split === "all" || (values.split === "dev
 const all = readRows(values.dataset, isPost).filter(r => inSplit(r.id));
 const rows = values.limit ? all.slice(0, positiveInt(values.limit)) : all;
 if (!rows.length) throw new Error("No labelled posts in dataset");
-const { mode, model, endpoint, config } = analyzerConfig(values.analyzer, values.model, values.analyzer === "local" ? {} : readEnv());
+const { mode, model, endpoint, config } = analyzerConfig(values.analyzer, values.model, values.analyzer === "local" ? {} : readEnv(), values.provider);
 const analyzer = createAnalyzer(config), engineHash = engineFingerprint();
 const namespace = JSON.stringify([1, mode, model, endpoint, engineHash]);
 const predictions = await concurrentMap(rows, concurrency, r => predict(r, analyzer, mode, namespace, "eval/.cache"));
 const summary = summarize(predictions, mode, model);
 const report = { version: 1, createdAt: new Date().toISOString(), dataset: values.dataset, datasetHash: hash(JSON.stringify(rows)),
   analyzer: mode, model, engineHash, concurrency, summary, predictions };
-const filename = `${mode}-${report.createdAt.replace(/:/g, "-")}.json`;
+const filename = `${mode}${values.provider === "openai" && mode !== "local" ? "-openai" : ""}-${report.createdAt.replace(/:/g, "-")}.json`;
 const target = values.out ?? "eval/reports/";
 const isDirectory = target.endsWith("/") || statSync(target, { throwIfNoEntry: false })?.isDirectory();
 const out = isDirectory ? join(target, filename) : target;

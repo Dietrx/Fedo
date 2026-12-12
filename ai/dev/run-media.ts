@@ -2,7 +2,11 @@
  * "Signs of AI generation" for pictures or video frames, end to end:
  *   npx tsx ai/dev/run-media.ts <image-url|file> [more…]            pictures of one post → checkItem
  *   npx tsx ai/dev/run-media.ts --frames <frame.jpg> [≤ 3 more]     frames of one video  → checkFrames
+ *   npx tsx ai/dev/run-media.ts --picture <file> [--local]          ONE picture     → checkPicture
+ *       what the file says about its origin (read locally from the original bytes) + the model's estimate.
+ *       --local = Local mode: origin only, NO request (free; the way to try the origin reader on a real file)
  *   add --ai-label to simulate the platform's own "AI-generated" label (no network then)
+ *   add --lang=de for the model-written reasons in German (default en)
  *
  * Uses the network and costs money when keys are in .env: VISION_* (or STT_* chat endpoint, or OPENROUTER_API_KEY)
  * for the vision model, SIGHTENGINE_API_USER/SECRET for the detector. OPENROUTER_API_KEY is read from the .env FILE
@@ -25,10 +29,12 @@ const env = (name: string) => file[name] || (name === "OPENROUTER_API_KEY" && pr
 
 const args = process.argv.slice(2);
 const asFrames = args.includes("--frames");
+const asPicture = args.includes("--picture");
+const lang = args.find((a) => a.startsWith("--lang="))?.slice(7) || "en";
 const aiLabel = args.includes("--ai-label");
 const sources = args.filter((a) => !a.startsWith("--"));
 if (!sources.length) {
-  console.error("usage: npx tsx ai/dev/run-media.ts [--frames] [--ai-label] <image-url|file> [more…]");
+  console.error("usage: npx tsx ai/dev/run-media.ts [--frames | --picture [--local]] [--ai-label] [--lang=de] <image-url|file> [more…]");
   process.exit(1);
 }
 
@@ -50,10 +56,17 @@ const checker = createMediaChecker(config);
 console.log(`vision: ${config.visionApiUrl || config.sttApiUrl ? "on" : "off"} · detector: ${config.detectorApiUser ? "on" : "off"}`);
 
 const t0 = Date.now();
-if (asFrames) {
+if (asPicture) {
+  // The extension sends a reduced copy as `preview`; this harness sends the file itself (or its https address).
+  const src = sources[0]!;
+  const remote = /^https?:/.test(src);
+  const check = await checker.checkPicture!({ preview: toUrl(src), original: remote ? undefined : readFileSync(src).toString("base64"), lang }, { model: !args.includes("--local") });
+  console.log(`${Date.now() - t0} ms`);
+  console.log(JSON.stringify(check, null, 2));
+} else if (asFrames) {
   const frames = sources.slice(0, 4).map((s) => (/^https?:/.test(s) ? s : toUrl(s)));
   const item: FeedItem = { id: "tiktok:media-test", platform: "tiktok", author: { handle: "test" }, text: "", hashtags: [], media: [{ type: "video", url: "blob:test" }], scrapedAt: 0, labels: aiLabel ? { aiGenerated: true } : undefined };
-  const v = await checker.checkFrames({ itemId: item.id, mediaIndex: 0, frames, t: frames.map((_, i) => i) }, item);
+  const v = await checker.checkFrames({ itemId: item.id, mediaIndex: 0, frames, t: frames.map((_, i) => i) }, item, lang);
   console.log(`${Date.now() - t0} ms`, v);
 } else {
   const item: FeedItem = { id: "x:media-test", platform: "x", author: { handle: "test" }, text: "", hashtags: [], media: sources.map((s) => ({ type: "image" as const, url: toUrl(s) })), scrapedAt: 0, labels: aiLabel ? { aiGenerated: true } : undefined };

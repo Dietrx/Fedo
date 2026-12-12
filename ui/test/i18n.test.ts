@@ -62,23 +62,24 @@ test("overlay in German: hud, strip and the open panel carry no English UI text"
     overlay.render(r.itemId, anchor, { status: "done", result: r });
     if (layout === "hud") html.push(shadowHtml(document.querySelector("fedo-hud")!));
     else {
-      const host = anchor.querySelector("fedo-overlay")!;
+      // Contra round 2: the per-post line is a box in the page layer, never a child of the post
+      const host = document.querySelector("fedo-layer fedo-overlay")!;
       html.push(shadowHtml(host));
       host.shadowRoot!.querySelector<HTMLElement>("[data-toggle]")?.dispatchEvent(new (globalThis as unknown as { window: { Event: typeof Event } }).window.Event("click"));
-      html.push(shadowHtml(anchor.querySelector("fedo-overlay")!));
+      html.push(shadowHtml(document.querySelector("fedo-layer fedo-overlay")!));
     }
     overlay.render("x:err", anchor, { status: "error", message: "x" });
-    html.push(layout === "hud" ? shadowHtml(document.querySelector("fedo-hud")!) : shadowHtml(anchor.querySelectorAll("fedo-overlay")[1]!));
+    html.push(layout === "hud" ? shadowHtml(document.querySelector("fedo-hud")!) : shadowHtml(document.querySelectorAll("fedo-layer fedo-overlay")[1]!));
     overlay.clear();
   }
   const text = html.join("\n");
-  for (const de of ["Stärkste Techniken", "Angst-Framing", "Überzeugungstechniken", "Die Wortwahl dieses Posts", "Analyse nicht verfügbar", "hoch"]) assert.ok(text.includes(de), de);
-  for (const en of ["Top techniques", "Fear framing", "Persuasion techniques", "The wording of this post", "Analysis unavailable", "Details ›", "Techniques, not opinions"]) assert.ok(!text.includes(en), en);
+  for (const de of ["Stärkste Techniken", "Angst-Framing", "Druck in der Wortwahl", "Die Wortwahl dieses Posts", "Analyse nicht verfügbar", "hoch"]) assert.ok(text.includes(de), de);
+  for (const en of ["Top techniques", "Fear framing", "Persuasion in the wording", "The wording of this post", "Analysis unavailable", "Details ›", "Techniques, not opinions"]) assert.ok(!text.includes(en), en);
   assert.ok(text.includes("98 %"), "German percent spacing");
 });
 
-test("static pages: every data-i18n key in popup and dashboard exists", () => {
-  for (const f of ["ui/popup/popup.html", "ui/dashboard/dashboard.html"]) {
+test("static pages: every data-i18n key in popup, dashboard and the tools page exists", () => {
+  for (const f of ["ui/popup/popup.html", "ui/dashboard/dashboard.html", "ui/tools/tools.html"]) {
     const keys = [...readFileSync(f, "utf8").matchAll(/data-i18n(?:-aria|-title|-placeholder)?="([^"]+)"/g)].map((m) => m[1]!);
     assert.ok(keys.length > 10, f);
     for (const k of keys) assert.ok(k in DICTS.en, `${f}: ${k}`);
@@ -125,5 +126,95 @@ test("saved Deutsch + English browser: the first marked text waits for the langu
     o.clear();
   } finally {
     g.chrome = before;
+  }
+});
+
+// ── review fixes 2026-12-09: wording that broke an honesty rule or read wrong ────────────────────────
+test("scam wording: always “possible”, and the switch covers (it never says “hide” as a flat promise about “scam links”)", () => {
+  for (const lang of LANGS) {
+    const d = DICTS[lang] as Record<string, string>;
+    assert.match(d["popup.hideScam"]!, /possible|möglich/i, lang);
+    assert.doesNotMatch(d["popup.hideScam"]!, /\bHide\b|ausblenden/i, lang);
+    assert.match(d["block.scam.title"]!, /covered|abgedeckt/, `${lang}: the post is covered, not hidden`);
+    for (const [k, v] of Object.entries(d)) {
+      if (!/scam/i.test(k) && !/scam|betrug/i.test(v)) continue;
+      assert.match(v, /possible|möglich/i, `${lang}: ${k} names a scam without “possible”`);
+    }
+  }
+  // the popup's static fallback text says the same as the dictionary
+  const popup = readFileSync("ui/popup/popup.html", "utf8");
+  for (const k of ["popup.hideScam", "popup.cloudHint"] as const) assert.ok(popup.includes(`data-i18n="${k}">${DICTS.en[k]}<`), `popup.html fallback of ${k}`);
+});
+
+test("advertising wording: a model's label is an estimate in both languages; the German limit note is about Contra, not about the post", () => {
+  assert.match(DICTS.en["ad.labelled.model"], /^An AI model's estimate: /);
+  assert.match(DICTS.de["ad.labelled.model"], /^Schätzung eines KI-Modells: /);
+  assert.equal(DICTS.de["ad.hidden.limit"], "Gelesen wurde nur der Text. Einen Hinweis im Bild oder Video kann Contra übersehen haben.");
+  assert.doesNotMatch(DICTS.de["ad.hidden.limit"], /kann fehlen/);
+});
+
+test("“not marked” line of an old-style quote states no cause the ui does not know; the pattern's value word never doubles its name", async () => {
+  const { signalValue, techniqueLabel, techniqueSentence } = await import("../i18n");
+  for (const lang of LANGS) {
+    assert.doesNotMatch(DICTS[lang]["panel.notInText"], /video|picture|Video|Bild/i, lang);
+    const shown = `${techniqueLabel("possible_ai_slop", lang)} ${signalValue("possible_ai_slop", 0.9, lang)}`;
+    assert.doesNotMatch(shown, /pattern pattern|Muster Muster/, shown);
+    assert.doesNotMatch(techniqueSentence("possible_ai_slop", 0.9, lang), /pattern · pattern|Muster · Muster/);
+    assert.doesNotMatch(shown, /\d\s?%/);
+  }
+  // the causes that ARE known keep their own sentences
+  assert.match(DICTS.en["panel.spoken"], /video/);
+  assert.match(DICTS.en["panel.inPicture"], /picture/);
+});
+
+test("German wording: a visible generator mark is a “Wasserzeichen” (not a brand), “Post” (not “Beitrag”), no internal product name, idiomatic sentences", () => {
+  const de = DICTS.de as Record<string, string>;
+  for (const k of ["badge.said.mark", "media.said.mark", "media.said.markNote", "media.by.mark"]) assert.doesNotMatch(de[k]!, /\bMarke(n)?\b|Bildmarke/, k);
+  for (const k of ["badge.said", "media.said.author", "media.said.label", "media.by.author", "media.by.label", "media.fact.post"]) assert.doesNotMatch(de[k]!, /Beitrag/, k);
+  for (const lang of LANGS) for (const [k, v] of Object.entries(DICTS[lang])) assert.doesNotMatch(v, /\bJev\b/, `${lang}: ${k}`);
+  for (const [k, v] of Object.entries(de)) {
+    assert.doesNotMatch(v, /in der Zeit\./, k);
+    assert.doesNotMatch(v, /gesperrten Zeichen/, k);
+    assert.doesNotMatch(v, /^Die Medien /, k);
+    assert.doesNotMatch(v, /Contra-Reiter/, k);
+    assert.doesNotMatch(v, /konnte es an diesem Bild/, k);
+  }
+  assert.doesNotMatch(DICTS.en["mark.claim.how"], /Contra tab/);
+});
+
+// ── visible and live, 2026-12-09: the popup's "How to use Contra", the "Contra at the top right" switch, the renamed strip layout ──
+test("how-to texts: both languages, popup fallbacks are the English text", () => {
+  const popup = readFileSync("ui/popup/popup.html", "utf8");
+  for (const k of ["popup.how.title", "popup.how.scroll", "popup.how.top", "popup.how.point", "popup.topPill", "popup.layout.strip"] as const) {
+    assert.ok(popup.includes(`data-i18n="${k}">${DICTS.en[k]}<`), `popup.html fallback of ${k}`);
+    assert.notEqual(DICTS.de[k], DICTS.en[k], `${k} is translated`);
+  }
+  assert.equal(DICTS.en["popup.layout.strip"], "Under each post");
+  assert.equal(DICTS.de["popup.layout.strip"], "Unter jedem Post");
+  // the keyboard chord is named the same way in the pill's tooltip and in the popup, in the reader's language
+  for (const k of ["top.pill.title", "popup.how.top"] as const) {
+    assert.ok(DICTS.en[k].includes("Alt+Shift+C"), `en: ${k}`);
+    assert.ok(DICTS.de[k].includes("Alt+Umschalt+C"), `de: ${k}`);
+    assert.ok(!DICTS.de[k].includes("Shift"), `de: ${k} says Umschalt`);
+  }
+  // the right-click line quotes the context menu and the popup button word for word (extension/src/background.ts MENU_TITLE: "Check with Contra: “%s”")
+  assert.ok(DICTS.en["popup.how.point"].includes(`“Check with Contra”`) && DICTS.en["popup.how.point"].includes(`“${DICTS.en["popup.checkPage"]}”`));
+  assert.ok(DICTS.de["popup.how.point"].includes("„Mit Contra prüfen“") && DICTS.de["popup.how.point"].includes(`„${DICTS.de["popup.checkPage"]}“`));
+  // what a text does, never a verdict; German says "Post", never "Beitrag"; the old product name never comes back
+  for (const lang of LANGS) {
+    for (const k of ["popup.how.title", "popup.how.scroll", "popup.how.top", "popup.how.point", "popup.topPill", "popup.run.where.top"] as const) {
+      const s = DICTS[lang][k];
+      assert.doesNotMatch(s, /\bfake\b|\breal\b|\becht|lügt|liar|manipul|propaganda|\blies?\b|Beitrag|Fedo/i, `${lang}: ${k}`);
+    }
+  }
+});
+
+test("the pill's texts say what Contra measures (the post in view), never what the reader is doing", () => {
+  // Contra only knows which post is most in view; whether the reader reads it (or a reply, or a side column) is not known
+  for (const k of ["top.pill.title", "top.tip", "popup.how.top"] as const) {
+    assert.ok(DICTS.en[k].includes("the post in view"), `en: ${k}`);
+    assert.ok(DICTS.de[k].includes("der gerade zu sehen ist"), `de: ${k}`);
+    assert.doesNotMatch(DICTS.en[k], /\breading\b|\bread\b|you are|you're/i, `en: ${k}`);
+    assert.doesNotMatch(DICTS.de[k], /\bliest\b|\blesen\b|\bgelesen\b/i, `de: ${k}`);
   }
 });

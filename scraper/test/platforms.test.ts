@@ -8,6 +8,10 @@ import { setTestGlobals } from "./test-globals";
 
 function collect(t: TestContext, platform: Platform, html: string, url: string) {
   const { document, MutationObserver } = parseHTML(html);
+  // The scrapers work against time budgets (8 ms per scan, then "the rest in the next frame", which Node does not have).
+  // On a busy machine a budget ran out mid-scan and the result changed. The clock stands still here: these tests are
+  // about what is read from the page, not about how long it may take.
+  t.mock.method(performance, "now", () => 0);
   setTestGlobals(t, { document, location: new URL(url), MutationObserver });
   const items: { item: FeedItem; anchor: HTMLElement }[] = [];
   const stop = createScraper(platform).start({ onItem: (item, anchor) => items.push({ item, anchor }) });
@@ -103,7 +107,7 @@ test("Web emits one canonical article with a lead, paragraph text and at most fo
   assert.equal(items.length, 1);
   const { item, anchor } = items[0]!;
   assert.equal(anchor, document.querySelector("article"));
-  assert.equal(item.id, "web:10p2po0");
+  assert.equal(item.id, "web:a10p2po0"); // round 2: "a" for an article or page, "c" for a teaser card
   assert.equal(item.kind, "article");
   assert.equal(item.url, "https://example.org/news/repair");
   assert.equal(item.title, "Library opens a repair space");
@@ -125,6 +129,7 @@ test("Web caps long text and uses the densest block and body anchor on a page wi
   assert.equal(items.length, 1);
   const { item, anchor } = items[0]!;
   assert.equal(anchor, document.body);
+  assert.match(item.id, /^web:a[0-9a-z]+$/);
   assert.equal(item.title, "A community workshop");
   assert.equal(item.outlet, "example.org");
   assert.equal(item.url, "https://example.org/workshop");
@@ -157,4 +162,32 @@ test("Reddit observes a placeholder becoming a post and removes its detached ove
   await Promise.resolve();
   for (const callback of callbacks.splice(0)) callback(0);
   assert.deepEqual(removed, ["reddit:t3_seed"]);
+});
+
+test("Instagram reads a paid-partnership badge that names the partner as a label, without the label words", (t) => {
+  const html = `<!doctype html><html><body><main><article>
+    <header><a href="/example_runner/">example_runner</a><span>Paid partnership with Acme</span></header>
+    <a href="/p/Deal_1/"><time datetime="2026-04-04">4 April</time></a>
+    <h1>New shoes for the spring run.</h1>
+    <img src="/shoes.jpg" alt="Running shoes">
+  </article></main></body></html>`;
+  const { items, stop } = collect(t, "instagram", html, "https://www.instagram.com/");
+  stop();
+  assert.equal(items.length, 1);
+  assert.equal(items[0]!.item.text, "New shoes for the spring run.");
+  assert.deepEqual(items[0]!.item.labels, { sponsored: true });
+});
+
+test("Facebook does not read the word promoted inside a sentence as a label", (t) => {
+  const html = `<!doctype html><html><body><div role="feed"><div role="article">
+    <h3><a href="/example.club">Example Club</a></h3>
+    <a href="/example.club/posts/777"><time>Today</time></a>
+    <span>Example Club promoted two members to the first team</span>
+    <div data-ad-preview="message">The club promoted two new trainers this week.</div>
+  </div></div></body></html>`;
+  const { items, stop } = collect(t, "facebook", html, "https://www.facebook.com/");
+  stop();
+  assert.equal(items.length, 1);
+  assert.equal(items[0]!.item.text, "The club promoted two new trainers this week.");
+  assert.equal(items[0]!.item.labels, undefined);
 });

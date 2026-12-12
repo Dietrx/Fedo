@@ -10,6 +10,29 @@
 
 ---
 
+## 2026-12-09 · Glue + UI (popup) + contracts (additive) · "Check this page" is a run with a 15 s deadline, a countdown and a result
+
+**What changed:**
+- **"Check this page"** used to answer "Contra is reading this page." and never end; on a feed (X) the click changed nothing. Now the click
+  is a run: the posts / cards on screen and up to one screen below (the page's own post or article first, 12 at most) are analysed at
+  once, also those still waiting for the reader in Cloud mode (seen gate skipped for exactly these). The popup shows a countdown to a
+  hard 15 s deadline with progress ("11 s left · 3 of 8 checked"), then a small result: the main post / article first (level, top
+  techniques, checkable claims without starting a fact-check), "Checked now: n · with signals: m", the three most frequent techniques,
+  what is not finished / not checked, a video still being listened to, and where the details are. Early end as soon as every post is
+  final; never extended, never retried. Nothing new on the page itself.
+- **contracts/types.ts** (additive): optional `PageStatus.check?: PageCheck`, new interfaces `PageCheck`, `PageCheckSummary`. No new message.
+- **extension/src/page-check.ts** (new, pure, tested): the set, the deadline (`PAGE_CHECK_DEADLINE_MS`), the summary, the page a run belongs
+  to (`pageKeyOf`: a run on X post A is not shown on post B; a click on B replaces it; a query that picks the post, as on Facebook's
+  `/permalink.php?story_fbid=…`, is part of the page, tracking parameters are not). content.ts: `start(entry, force)`, a few thin calls.
+- **ui/popup**: new `#checkCount` line (aria-live off: the seconds are never announced) above `#checkMsg`; words in `ui/popup/check-view.ts`;
+  20 new keys `popup.run.*` in en.ts and de.ts. The run lives in the page: closing and reopening the popup shows the same countdown / result.
+- "Fact-check a link" on the tools page sends the same `fedo/webPage`, so it also begins a run in the new tab (at most 12 posts once).
+
+**What do I need to do now?** Nothing. Reload open tabs after installing the build (an old content script never reports a run; the popup
+then still says "Contra is reading this page.").
+
+---
+
 ## 2026-12-04 · `feat/buddy-factcheck-platforms` · All paths · v0.3: buddy UI, fact-checks, AI-media banner, Reddit/FB/IG/web, topics dashboard, eval system, every browser
 
 **What changed** (built by five agent teams: Claude + Codex gpt-6.2-astra / gpt-6.2-sol, every diff cross-reviewed by the other model family; plan in `docs/plan/AGENT_PLAN.md`):
@@ -383,7 +406,8 @@ The cover is on by default (popup → "Cover AI slop posts").
 
 **Good to know:** Verified in Chromium: an 11-s speech recording in a `<video>` yields two WAV pieces
 (0.0–7.9 s and 7.9–11.4 s, 16 kHz mono, −15.6 dB, `ended` correct). Without `STT_API_URL` nothing new happens —
-videos are then scored only via text/caption as before. Muted players deliver no audio in Chrome
+videos are then scored only via text/caption as before. A muted player is not listened to: the scraper
+sends no piece, no live frame and no whole session while the player is muted or at volume 0
 → the bar says so honestly instead of showing "clean".
 
 ---

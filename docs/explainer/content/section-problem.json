@@ -1,0 +1,335 @@
+{
+  "key": "problem",
+  "de": {
+    "title": "Was Contra ist und welches Problem es angeht",
+    "hero_line": "Sie analysieren dich. Jetzt analysierst du deinen Feed.",
+    "hero_sub": "Plattformen werten aus, was dich hält. Contra zeigt dir beim Scrollen, mit welchen Techniken ein Post arbeitet und an welchen Wörtern man es sieht. Contra ist eine Erweiterung für deinen Browser am Computer. Sie markiert Überzeugungstechniken in Posts auf X und auf der Nachrichtenseite The Sun; jede andere Seite prüfst du mit einem Klick. Sie prüft einzelne Behauptungen gegen Quellen aus dem Netz, sucht auf Wunsch nach Belegen für KI in Bildern und zählt mit, was sie in deinem Feed gefunden hat. Der Leitsatz steht auch im Produkt: „Techniken, keine Meinungen“.",
+    "problem": [
+      "Wenn du durch einen personalisierten Feed scrollst, entscheidest du in Sekunden, was deine Aufmerksamkeit verdient, was glaubwürdig wirkt und was du teilst. Zum Nachdenken bleibt dabei kaum Zeit.",
+      "Eine Behauptung wirkt plausibel, weil sie dir immer wieder begegnet. Ein Video wirkt echt, weil es so persönlich aussieht. Eine Schlagzeile holt sich deinen Klick mit Angst, Zeitdruck oder Empörung, bevor du überhaupt nachdenkst.",
+      "Zwei Situationen zeigen, wie das im Alltag aussieht. Jemand teilt ein Video im Familienchat und kann später nicht mehr herausfinden, woher es eigentlich stammt. Eine Studentin merkt, dass in persönlich wirkenden Videos von Influencern Szenen stecken, die eine KI gemacht hat. Seitdem traut sie dem, was sie dort sieht, nicht mehr.",
+      "Beide stehen vor derselben Frage: Wie merke ich beim Scrollen, wie ein Post meine Wahrnehmung lenkt?"
+    ],
+    "facts": [
+      {
+        "sentence": "Ein FTC-Bericht von 2024 kam zu dem Schluss, dass die Geschäftsmodelle großer Plattformen auf gezielter Werbung beruhen und zur massenhaften Datensammlung anregen, ohne dass Nutzer der Verwendung ihrer Daten in Algorithmen wirksam widersprechen können.",
+        "source_title": "FTC Staff Report Finds Large Social Media and Video Streaming Companies Have Engaged in Vast Surveillance of Users (report: A Look Behind the Screens)",
+        "year": "2024",
+        "url": "https://ftc.gov/news-events/news/press-releases/2024/09/ftc-staff-report-finds-large-social-media-video-streaming-companies-have-engaged-vast-surveillance"
+      },
+      {
+        "sentence": "Die EU-Kommission hat 2026 vorläufig festgestellt, dass TikTok die Risiken von Funktionen wie endlosem Scrollen, Autoplay und personalisierten Empfehlungen für das Wohlbefinden der Nutzer nicht ausreichend geprüft hat.",
+        "source_title": "Commission preliminarily finds TikTok's addictive design in breach of the Digital Services Act",
+        "year": "2026",
+        "url": "https://digital-strategy.ec.europa.eu/en/news/commission-preliminarily-finds-tiktoks-addictive-design-breach-digital-services-act"
+      },
+      {
+        "sentence": "Eine Studie in PNAS Nexus von 2025 mit 806 US-Twitter-Nutzern fand, dass der nach Engagement sortierte Feed mehr Wut und mehr Feindseligkeit gegenüber der politischen Gegenseite zeigte als ein chronologischer Feed, und die Nutzer die ausgewählten politischen Tweets weniger mochten.",
+        "source_title": "Engagement, user satisfaction, and the amplification of divisive content on social media",
+        "year": "2025",
+        "url": "https://academic.oup.com/pnasnexus/article/4/3/pgaf062/8071866"
+      },
+      {
+        "sentence": "Laut einer Studie von 2018 wirkten falsche Schlagzeilen glaubwürdiger, nachdem man sie schon einmal gesehen hatte, sogar eine Woche später und auch mit Faktencheck-Hinweis.",
+        "source_title": "Prior exposure increases perceived accuracy of fake news",
+        "year": "2018",
+        "url": "https://doi.org/10.1037/xge0000465"
+      },
+      {
+        "sentence": "Dem Digital News Report 2025 zufolge sorgen sich 58 Prozent der Menschen weltweit, online Echtes von Falschem kaum unterscheiden zu können, in den USA sind es 73 Prozent.",
+        "source_title": "Digital News Report 2025 (Executive summary)",
+        "year": "2025",
+        "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2025/dnr-executive-summary"
+      },
+      {
+        "sentence": "Eine Studie von 2023 mit 3.002 Menschen in den USA, Deutschland und China kam zu dem Schluss, dass damalige KI-Fälschungen kaum von echten Medien zu unterscheiden waren und die meisten Teilnehmenden im Grunde rieten.",
+        "source_title": "A Representative Study on Human Detection of Artificially Generated Media Across Countries",
+        "year": "2023",
+        "url": "https://arxiv.org/abs/2312.05976"
+      },
+      {
+        "sentence": "2022 zeigte eine Studie in Science Advances, dass kurze Videos, die Manipulationstechniken wie emotionale Sprache oder Sündenbock-Darstellung erklären, Menschen helfen, diese Techniken zu erkennen.",
+        "source_title": "Psychological inoculation improves resilience against misinformation on social media",
+        "year": "2022",
+        "url": "https://doi.org/10.1126/sciadv.abo6254"
+      },
+      {
+        "sentence": "Eine Studie in Nature Human Behaviour von 2024 zeigte, dass gängige Maßnahmen gegen Falschinformation den Glauben an Falsches senkten, aber auch das Vertrauen in korrekte Informationen.",
+        "source_title": "Prominent misinformation interventions reduce misperceptions but increase scepticism",
+        "year": "2024",
+        "url": "https://doi.org/10.1038/s41562-024-01884-x"
+      }
+    ],
+    "what_contra_does": [
+      {
+        "title": "Live-Analyse beim Scrollen",
+        "text": "Unter jedem analysierten Post steht ein kleiner Chip: ein farbiger Punkt, der Name der stärksten Überzeugungstechnik, die Contra gefunden hat, und „+3“, wenn es noch drei weitere gibt, zum Beispiel „● Sündenbock +3“. Bei nur einer Technik steht nur ihr Name. Die Wörter, auf die es ankommt, werden im Text markiert. So siehst du ohne Klick, dass ein Post mit einer Technik arbeitet, mit welcher und mit welchen Wörtern. Ruhige Posts bekommen einen grauen Punkt ohne Namen. Oben rechts zeigt die Pille „Contra“ für den Post, der gerade zu sehen ist, einen Punkt und die Zahl der Techniken. Contra verschiebt dabei keinen Post und löscht nichts. Im Standardmodus „Lokal“ arbeitet Contra mit Wortlisten direkt in deinem Browser. Im Modus „Cloud“ beantwortet ein KI-Modell etwa 15 Ja/Nein-Fragen zum Post in einer einzigen Anfrage, eine pro Technik.",
+        "image": "marks.png"
+      },
+      {
+        "title": "Faktencheck",
+        "text": "Bei einer Behauptung, die sich prüfen lässt, startest du mit einem Klick eine Suche im Netz. Nach höchstens 15 Sekunden steht da ein Urteil („Von Quellen gestützt“, „Von Quellen nicht gestützt“, „Umstritten“ oder „Nicht prüfbar“), ein kurzer Grund und bis zu drei Quellen, oder ein Hinweis, dass keine Antwort rechtzeitig kam. Die Links kommen aus der Websuche, nicht aus dem Text der KI. Aus einem ganzen Post oder Artikel sucht Contra bis zu drei prüfbare Behauptungen heraus, konkrete Sätze zuerst, und du prüfst jede einzeln. Aufrufe wie „Wacht auf!“ und vage Vorwürfe ohne Zahl oder Datum bietet Contra nicht zum Prüfen an, auch nicht mit einem Namen. Einen Satz auf irgendeiner Webseite prüfst du per Rechtsklick. Der Faktencheck braucht den Modus „Cloud“.",
+        "image": "fact-check.png"
+      },
+      {
+        "title": "Kontext zum Post",
+        "text": "Geht es in einem Post erkennbar um eine Wahl oder Volksabstimmung, einen Spendenaufruf, einen Aufruf zu Petition, Protest oder Boykott oder um ein Gerichtsverfahren oder Ermittlungen, steht in den Details eine leise Zeile „Kontext“. Sie ist die Schätzung eines KI-Modells und nennt nie eine Seite oder eine Absicht. Außerdem erklärt Contra zu jeder gefundenen Technik unter „Was das mit dir macht“, wie sie wirken kann. Die Kontext-Zeile braucht den Modus „Cloud“. Sie ist gebaut, aber noch nicht im Browser geprüft.",
+        "image": "details.png"
+      },
+      {
+        "title": "Transparenz: Analyse und Dashboard",
+        "text": "In den Details siehst du, worauf sich ein Ergebnis stützt: die Stufe, einen Prozentwert pro Technik und die Wörter aus dem Post. Die Prozentwerte sind Einschätzungen. Die Techniken sind nach vier Gruppen eingefärbt (Politik, Rhetorik, Glaubwürdigkeit, Synthetisch), damit du sie auf einen Blick auseinanderhältst. Das Dashboard zählt, was Contra in deinem Browser analysiert hat: wie viele Posts, welcher Anteil mit Signalen, welche Techniken und welche Themen. Ein Klick auf eine Technik zeigt nur noch diese Posts. Die Zahlen bleiben in deinem Browser. Im Popup steht dazu: „Zählt nur, bewertet nie deinen Feed.“",
+        "image": "popup-settings.png"
+      },
+      {
+        "title": "Bildprüfung „Prüfe KI“",
+        "text": "Auf einem geöffneten Bild drückst du „Prüfe KI“. Contra sammelt, was der Post selbst über das Bild sagt, etwa ein Label der Plattform oder einen Community-Hinweis. Dann sieht sich ein KI-Modell eine verkleinerte Kopie zweimal gleichzeitig an. Nach höchstens 10 Sekunden kommt eine von drei Antworten: „Ja: KI-erzeugt“ nur mit Beleg, „Wahrscheinlich KI“ oder „Am Aussehen nicht zu erkennen“. Kommt keine Antwort, steht da, warum. „Echt“ sagt Contra nie. Der Blick des Modells braucht den Modus „Cloud“.",
+        "image": "picture-check.jpg"
+      }
+    ],
+    "pipeline": [
+      {
+        "label": "Post erscheint",
+        "text": "Contra findet einen Post auf X oder auf The Sun und liest seinen Text."
+      },
+      {
+        "label": "Kurz warten",
+        "text": "Im Modus „Lokal“ geht es sofort los; im Modus „Cloud“ erst, wenn der Post 350 Millisekunden nah am Bildschirm bleibt, damit Posts, an denen du vorbeiwischst, nichts kosten."
+      },
+      {
+        "label": "Fragen stellen",
+        "text": "Lokal suchen Wortlisten im Browser nach Mustern; in der Cloud beantwortet ein KI-Modell etwa 15 Ja/Nein-Fragen in einer Anfrage, jede mit einer Wahrscheinlichkeit."
+      },
+      {
+        "label": "Zusammenrechnen",
+        "text": "Contra fasst die Werte zu einer Stufe zusammen (niedrig, mittel oder hoch); kommt die Cloud nicht binnen 3 Sekunden zurück, gilt das Ergebnis der Wortlisten."
+      },
+      {
+        "label": "Anzeigen",
+        "text": "Markierte Wörter im Post und darunter ein Chip mit Punkt und dem Namen der stärksten Technik erscheinen in einer eigenen, unsichtbaren Ebene über der Seite, ohne den Post zu verschieben."
+      },
+      {
+        "label": "Auf Wunsch mehr",
+        "text": "Details, Faktencheck und Bildprüfung starten erst mit deinem Klick."
+      }
+    ],
+    "problem_to_feature": [
+      {
+        "problem": "Eine Schlagzeile zieht dich mit Angst, Zeitdruck oder Empörung, bevor du nachdenkst.",
+        "feature": "Live-Analyse: markierte Wörter im Post, darunter der Name der stärksten Technik, etwa „● Sündenbock +3“"
+      },
+      {
+        "problem": "Ein Post macht dich wütend oder ängstlich, und du merkst erst hinterher, warum.",
+        "feature": "Details mit den Techniken, den Wörtern aus dem Post und „Was das mit dir macht“"
+      },
+      {
+        "problem": "Eine Behauptung wirkt glaubwürdig, weil sie dir oft begegnet.",
+        "feature": "Faktencheck: Was sagen Quellen aus dem Netz zu genau diesem Satz?"
+      },
+      {
+        "problem": "Du siehst einem Post nicht sofort an, ob es um eine Wahl, einen Spendenaufruf oder ein Gerichtsverfahren geht.",
+        "feature": "Kontext-Zeile in den Details"
+      },
+      {
+        "problem": "Du willst wissen, ob ein Bild als KI-erzeugt gekennzeichnet oder angegeben ist.",
+        "feature": "„Prüfe KI“: sagt Ja nur mit Beleg und nie „echt“. Videos prüft diese Funktion nicht."
+      },
+      {
+        "problem": "Du weißt nicht, was dir dein Feed jeden Tag zeigt.",
+        "feature": "Dashboard: zählt Posts, Signale, Techniken und Themen"
+      },
+      {
+        "problem": "Du willst nicht, dass alles, was du liest, irgendwohin geht.",
+        "feature": "Modus „Lokal“ (Standard): Die Analyse bleibt in deinem Browser."
+      }
+    ],
+    "fit_test": {
+      "intro": "Ob Contra jemandem hilft, zeigt sich am besten an einer echten Person und einem echten Post. Die erste Frage stellst du vorher, die zweite, nachdem die Person den Hinweis von Contra gesehen hat.",
+      "questions": [
+        "Erzähl mir vom letzten Post, bei dem du im Nachhinein gemerkt hast, dass er dich in eine bestimmte Richtung gelenkt hat. Was hast du damals gemacht? Wie oft passiert dir so etwas?",
+        "Was fällt dir jetzt auf? Würdest du mit dem Beitrag anders umgehen?"
+      ],
+      "how": [
+        "Zeig der Person einen echten Post und lass sie ihn zuerst selbst beurteilen, ohne Contra: Was fällt ihr auf, was würde sie damit tun?",
+        "Zeig ihr dann den Hinweis von Contra zu demselben Post mit den markierten Wörtern und stell die zweite Frage.",
+        "Lass sie danach eine Weile mit Contra durch ihren eigenen Feed scrollen, ohne etwas zu erklären.",
+        "Achte darauf, ob sie Contra danach von sich aus wieder benutzt. Ein „klingt interessant“ zählt nicht."
+      ]
+    },
+    "honest_limits": [
+      "Contra beschreibt die Wortwahl eines Posts. Es sagt nicht, ob der Post stimmt, und nicht, was die Person damit will. Die Prozentwerte sind Einschätzungen, die danebenliegen können.",
+      "Standard ist „Lokal“: Dann arbeitet Contra nur mit Wortlisten auf Englisch und Deutsch, versteht keinen Ton und keine Ironie, und Faktencheck, Bildprüfung und Kontext gehen nicht. Mit „Cloud“ geht, was Contra prüft, an einen KI-Dienst: der Text des Posts, auf X auch die Web-Adressen von bis zu zwei Bildern, bei laufenden Videos auf X und den anderen Feeds Ton und Standbilder, beim Faktencheck die Behauptung mit etwas Text drumherum und die Seitenadresse ohne den Teil nach „?“ oder „#“, und bei „Prüfe KI“ das Bild. Von Nachrichtenseiten geht nur Text, auch bei Videos. Wie genau die aktuellen Fragen an das Modell treffen, ist noch nicht neu gemessen.",
+      "Der Faktencheck sagt, was die gefundenen Quellen sagen, nicht was wahr ist. Im Test mit 48 Behauptungen kam jede Antwort aus der Websuche und jedes Urteil wie erwartet, im Schnitt nach 3,8 Sekunden. Das waren aber saubere Sätze wie aus dem Lehrbuch. Bei echten Posts dürfte es schlechter laufen, gemessen ist das noch nicht.",
+      "Die Bildprüfung erkennt die meisten KI-Bilder am Aussehen nicht: Von 50 KI-Bildern bekamen 42 „Am Aussehen nicht zu erkennen“. Von 50 echten Fotos wurde keins als KI eingestuft, von 20 ungewöhnlichen echten Fotos eins. Das ist eine kleine Auswahl von Wikimedia Commons, nicht aus einem Feed. Die Bildprüfung gilt nur für Bilder, nicht für Videos.",
+      "Der Assistent des Entwicklers hat Contra in einem echten Chromium auf gespeicherten Testseiten geprüft. Einen eingeloggten echten X-Feed hat er nicht getestet, das kann nur der Besitzer.",
+      "Contra läuft im Browser am Computer. Es ist für X und www.thesun.co.uk gebaut und wurde nur auf gespeicherten Testseiten geprüft, nicht in einem echten, eingeloggten Feed. Was es auf anderen Seiten zeigt, ist hier nicht bewertet.",
+      "Für die Live-Analyse in der Cloud gibt es noch keine gemessene Zeit pro Post. Fest steht nur die Grenze: Nach 3 Sekunden antworten die Wortlisten."
+    ]
+  },
+  "en": {
+    "title": "What Contra is and which problem it tackles",
+    "hero_line": "They analyse you. Now you analyse your feed.",
+    "hero_sub": "Platforms measure what holds you. Contra shows you, while you scroll, which techniques a post uses and which words show it. Contra is an extension for your desktop browser. It marks persuasion techniques in posts on X and on the news site The Sun; you check any other page with one click. It checks single claims against sources from the web, looks for evidence of AI in pictures when you ask, and keeps count of what it found in your feed. Its motto is also in the product: “Techniques, not opinions”.",
+    "problem": [
+      "When you scroll a personalised feed, you decide within seconds what deserves your attention, what seems credible and what you share. There is little time to think.",
+      "A claim feels plausible because you keep seeing it. A video feels authentic because it looks so personal. A headline gets your click through fear, urgency or outrage before you have even thought about it.",
+      "Two situations show what this looks like in everyday life. Someone shares a video in the family chat and later cannot find out where it actually came from. A student notices that personal-looking influencer videos contain scenes made by AI. Since then she no longer trusts what she sees there.",
+      "Both face the same question: How do I notice, while scrolling, how a post is steering my perception?"
+    ],
+    "facts": [
+      {
+        "sentence": "A 2024 FTC staff report found that large platforms' ad-driven business models encouraged mass data collection, with users having little or no way to opt out of that data feeding algorithms.",
+        "source_title": "FTC Staff Report Finds Large Social Media and Video Streaming Companies Have Engaged in Vast Surveillance of Users (report: A Look Behind the Screens)",
+        "year": "2024",
+        "url": "https://ftc.gov/news-events/news/press-releases/2024/09/ftc-staff-report-finds-large-social-media-video-streaming-companies-have-engaged-vast-surveillance"
+      },
+      {
+        "sentence": "In 2026 the European Commission preliminarily found that TikTok did not adequately assess the wellbeing risks of features such as infinite scroll, autoplay and a highly personalised recommender.",
+        "source_title": "Commission preliminarily finds TikTok's addictive design in breach of the Digital Services Act",
+        "year": "2026",
+        "url": "https://digital-strategy.ec.europa.eu/en/news/commission-preliminarily-finds-tiktoks-addictive-design-breach-digital-services-act"
+      },
+      {
+        "sentence": "A 2025 PNAS Nexus study of 806 US Twitter users found that the engagement-ranked feed showed more anger and more hostility toward the political out-group than a chronological feed, and users liked the political tweets it picked less.",
+        "source_title": "Engagement, user satisfaction, and the amplification of divisive content on social media",
+        "year": "2025",
+        "url": "https://academic.oup.com/pnasnexus/article/4/3/pgaf062/8071866"
+      },
+      {
+        "sentence": "A 2018 study found that fake headlines were rated as more accurate after one earlier viewing, even a week later and even with a fact-checker warning tag.",
+        "source_title": "Prior exposure increases perceived accuracy of fake news",
+        "year": "2018",
+        "url": "https://doi.org/10.1037/xge0000465"
+      },
+      {
+        "sentence": "According to the Reuters Institute's Digital News Report 2025, 58 percent of people worldwide are worried about telling what is real from fake online, and 73 percent in the US.",
+        "source_title": "Digital News Report 2025 (Executive summary)",
+        "year": "2025",
+        "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2025/dnr-executive-summary"
+      },
+      {
+        "sentence": "A 2023 study of 3,002 people in the US, Germany and China concluded that the AI forgeries of that time were almost indistinguishable from real media and that most participants were essentially guessing.",
+        "source_title": "A Representative Study on Human Detection of Artificially Generated Media Across Countries",
+        "year": "2023",
+        "url": "https://arxiv.org/abs/2312.05976"
+      },
+      {
+        "sentence": "A 2022 study in Science Advances found that short videos explaining manipulation techniques such as emotional language or scapegoating helped people recognise those techniques.",
+        "source_title": "Psychological inoculation improves resilience against misinformation on social media",
+        "year": "2022",
+        "url": "https://doi.org/10.1126/sciadv.abo6254"
+      },
+      {
+        "sentence": "A 2024 Nature Human Behaviour study found that common anti-misinformation measures reduced belief in false information but also lowered the perceived credibility of accurate information.",
+        "source_title": "Prominent misinformation interventions reduce misperceptions but increase scepticism",
+        "year": "2024",
+        "url": "https://doi.org/10.1038/s41562-024-01884-x"
+      }
+    ],
+    "what_contra_does": [
+      {
+        "title": "Live analysis while scrolling",
+        "text": "Under every analysed post sits a small chip: a coloured dot, the name of the strongest persuasion technique Contra found, and “+3” when there are three more, for example “● Scapegoating +3”. With only one technique you see its name alone. The words that matter are marked in the text. So without a click you see that a post uses a technique, which one and which words. Calm posts get a grey dot with no name. At the top right, the pill “Contra” shows a dot and the number of techniques for the post in view. Contra moves no post and deletes nothing. In the default “Local” mode, Contra works with word lists right in your browser. In “Cloud” mode, an AI model answers about 15 yes/no questions about the post in one single request, one per technique.",
+        "image": "marks.png"
+      },
+      {
+        "title": "Fact check",
+        "text": "For a claim that can be checked, one click starts a web search. Within 15 seconds at most you see a verdict (“Supported by sources”, “Not supported by sources”, “Disputed” or “Not checkable”), a short reason and up to three sources, or a note that no answer came in time. The links come from the web search, not from the AI's own text. From a whole post or article, Contra picks up to three checkable claims, concrete sentences first, and you check each one on its own. Appeals like “WAKE UP!” and vague accusations with no number or date are not offered for checking, not even with a name. You can check a sentence on any web page with a right-click. The fact check needs “Cloud” mode.",
+        "image": "fact-check.png"
+      },
+      {
+        "title": "Context for posts",
+        "text": "If a post is clearly about an election or referendum, a fundraising appeal, a call for a petition, protest or boycott, or a court case or investigation, the Details show a quiet context line. It is an AI model's estimate and never names a side or an intent. For every technique found, Contra also explains under “What it does to you” how it can work. The context line needs “Cloud” mode. It is built but not yet checked in a browser.",
+        "image": "details.png"
+      },
+      {
+        "title": "Transparency: analysis and dashboard",
+        "text": "The Details show what a result is based on: the level, a percentage for each technique and the words from the post. The percentages are estimates. Techniques are coloured by four groups (politics, rhetoric, credibility, synthetic) so you can tell them apart at a glance. The dashboard counts what Contra analysed in your browser: how many posts, what share had signals, which techniques and which topics. A click on a technique shows only those posts. The numbers stay in your browser. The popup says it only counts and never rates your feed.",
+        "image": "popup-settings.png"
+      },
+      {
+        "title": "Picture check “Check for AI”",
+        "text": "On an opened picture you press “Check for AI”. Contra collects what the post itself says about the picture, for example a platform label or a Community Note. Then an AI model looks at a reduced copy twice at the same time. Within 10 seconds at most you get one of three answers: “Yes: AI-made” only with evidence, “Probably AI” or “Cannot tell from looks”. If no answer comes, a line says why. Contra never says “real”. The model's look needs “Cloud” mode.",
+        "image": "picture-check.jpg"
+      }
+    ],
+    "pipeline": [
+      {
+        "label": "Post appears",
+        "text": "Contra finds a post on X or on The Sun and reads its text."
+      },
+      {
+        "label": "Short wait",
+        "text": "In “Local” mode it starts at once; in “Cloud” mode only after the post has stayed near the screen for 350 milliseconds, so posts you flick past cost nothing."
+      },
+      {
+        "label": "Ask questions",
+        "text": "Locally, word lists look for patterns in the browser; in the cloud, an AI model answers about 15 yes/no questions in one request, each with a probability."
+      },
+      {
+        "label": "Add up",
+        "text": "Contra combines the values into one level (low, medium or high); if the cloud does not answer within 3 seconds, the word-list result is used."
+      },
+      {
+        "label": "Show",
+        "text": "Marked words in the post and, below it, a chip with a dot and the name of the strongest technique appear in a separate, invisible layer on top of the page, without moving the post."
+      },
+      {
+        "label": "More on request",
+        "text": "Details, fact check and picture check start only when you click."
+      }
+    ],
+    "problem_to_feature": [
+      {
+        "problem": "A headline pulls you in with fear, urgency or outrage before you think.",
+        "feature": "Live analysis: marked words in the post and, below it, the name of the strongest technique, for example “● Scapegoating +3”"
+      },
+      {
+        "problem": "A post makes you angry or afraid, and only later do you notice why.",
+        "feature": "Details with the techniques, the words from the post and “What it does to you”"
+      },
+      {
+        "problem": "A claim seems credible because you see it often.",
+        "feature": "Fact check: what do sources from the web say about exactly this sentence?"
+      },
+      {
+        "problem": "You cannot tell at once whether a post is about an election, a fundraising appeal or a court case.",
+        "feature": "Context line in the Details"
+      },
+      {
+        "problem": "You want to know whether a picture is labelled or stated as AI-made.",
+        "feature": "“Check for AI”: says yes only with evidence and never “real”. This feature does not check videos."
+      },
+      {
+        "problem": "You do not know what your feed shows you every day.",
+        "feature": "Dashboard: counts posts, signals, techniques and topics"
+      },
+      {
+        "problem": "You do not want everything you read to be sent somewhere.",
+        "feature": "“Local” mode (default): the analysis stays in your browser."
+      }
+    ],
+    "fit_test": {
+      "intro": "Whether Contra helps someone is best seen with a real person and a real post. Ask the first question before, and the second after the person has seen Contra's hint.",
+      "questions": [
+        "Tell me about the last post where you realised afterwards that it had steered you in a certain direction. What did you do at the time? How often does something like that happen to you?",
+        "What do you notice now? Would you handle the post differently?"
+      ],
+      "how": [
+        "Show the person a real post and let them judge it on their own first, without Contra: What do they notice, what would they do with it?",
+        "Then show them Contra's hint for the same post, with the marked words, and ask the second question.",
+        "After that, let them scroll their own feed with Contra for a while, without explaining anything.",
+        "Watch whether they use Contra again on their own afterwards. A “sounds interesting” does not count."
+      ]
+    },
+    "honest_limits": [
+      "Contra describes the wording of a post. It does not say whether the post is true, or what the person wants with it. The percentages are estimates and can be wrong.",
+      "The default is “Local”: Contra then works only with word lists in English and German, cannot read tone or irony, and fact check, picture check and context do not work. With “Cloud”, what Contra checks goes to an AI service: the text of the post, on X also the web addresses of up to two pictures, for playing videos on X and the other feeds the sound and still frames, for a fact check the claim with some surrounding text and the page address without anything after a “?” or “#”, and for “Check for AI” the picture. From news sites only text goes, also for videos. How well the current questions to the model hit has not been measured again yet.",
+      "The fact check says what the sources it found say, not what is true. In a test with 48 claims, every answer came from the web search and every verdict was as expected, after 3.8 seconds on average. But these were clean, textbook-style sentences. Real posts will likely do worse, and that has not been measured yet.",
+      "The picture check does not recognise most AI pictures by their looks: of 50 AI pictures, 42 got “Cannot tell from looks”. Of 50 real photos none was flagged as AI, of 20 unusual real photos one was. This is a small set from Wikimedia Commons, not from a feed. The picture check covers pictures only, not videos.",
+      "The maker's assistant tested Contra in a real Chromium on saved test pages. It did not test a logged-in real X feed; only the owner can do that.",
+      "Contra runs in a desktop browser. It is built for X and www.thesun.co.uk and was only tested on saved test pages, not on a live, logged-in feed. What it shows on other sites is not assessed here.",
+      "For the live analysis in the cloud there is no measured time per post yet. Only the limit is fixed: after 3 seconds the word lists answer."
+    ]
+  }
+}

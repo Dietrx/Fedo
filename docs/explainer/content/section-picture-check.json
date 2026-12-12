@@ -1,0 +1,194 @@
+{
+  "key": "picture-check",
+  "image": "picture-check.jpg",
+  "de": {
+    "title": "Bilder auf KI prüfen",
+    "question": "Wie prüfen wir ein Bild auf KI?",
+    "one_liner": "Du fragst, Contra prüft: Erst zählt, was der Post selbst über das Bild sagt, dann schaut ein KI-Modell zweimal auf eine verkleinerte Kopie. Innerhalb von 10 Sekunden siehst du eine von drei Antworten oder erfährst, warum keine kam. „Echt“ sagt Contra nie.",
+    "story": [
+      "Du siehst auf X einen Post mit einem Foto und öffnest das Bild groß. Oben in der Mitte des Bildes erscheint ein kleiner Knopf: „Prüfe KI“. Mehr passiert nicht, denn diese Prüfung startet Contra nie von sich aus. Erst wenn du klickst, beginnt die Prüfung, und der Knopf zählt von 10 Sekunden herunter.",
+      "Zuerst liest Contra, was der Post selbst über das Bild sagt. Hat die Plattform es als KI gekennzeichnet? Sagt die Person, die es gepostet hat, dass es KI ist? Gibt es eine Community Note oder eine Bildunterschrift dazu? In diesem Beispiel steht nichts davon da. Also macht Contra eine verkleinerte Kopie des Bildes, höchstens 1024 Pixel an der längsten Seite, und schickt sie an ein KI-Modell. Das passiert nur im Cloud-Modus.",
+      "Das Modell schaut zweimal gleichzeitig hin, mit zwei verschiedenen Aufträgen. Der erste Blick beschreibt das Bild und nennt mögliche Fehler. Der zweite prüft jeden Fehler gegen alltägliche Ursachen wie Bewegungsunschärfe, einen verdeckten Finger oder eine Spiegelung. Es zählen nur Fehler, die man benennen und im Bild zeigen kann, zum Beispiel eine Hand mit falsch gezählten Fingern oder Schrift aus Fantasiebuchstaben. „Zu glatt“ oder „zu perfekt“ zählt nicht.",
+      "Keiner der beiden Blicke findet so einen Fehler. Der Knopf zeigt jetzt „Am Aussehen nicht zu erkennen“. Unter „Details“ steht, dass ein KI-Modell keinen Fehler benannt hat, auf den man zeigen könnte. Und gleich danach: Das heißt nicht, dass das Bild echt ist, denn in unserem kleinen Test bekamen 42 von 50 KI-Bildern genau diese Antwort. Hätte ein Blick an einer bestimmten Stelle einen Fehler gefunden, stünde da „Wahrscheinlich KI“, mit dem Fehler und mit der Angabe, wie oft diese Antwort im Test bei echten Fotos falsch war. Hätte der Post oder die Plattform das Bild als KI gekennzeichnet, stünde da „Ja: KI-erzeugt“, mit der Quelle.",
+      "Im Test bekamen von 50 KI-Bildern 3 ein „Ja“, 5 ein „Wahrscheinlich“ und 42 ein „Am Aussehen nicht zu erkennen“. Die 3 „Ja“ passen der Zahl nach zu 3 Bildern, auf denen alle schnellen Blicke den Namen „Grok“ als Wasserzeichen lasen. Ob diese Wasserzeichen wirklich im Bild sind, hat niemand mit eigenen Augen nachgesehen. Bei den meisten KI-Bildern im Test fand ein Modell, das nur auf die Pixel schaut, keinen Fehler, der zählt. Umgekehrt hat die Prüfung keines von 50 gewöhnlichen echten Fotos als KI eingestuft und eines von 20 ungewöhnlichen echten Fotos. Der Test ist klein und stammt nicht aus einem echten Feed, mehr dazu bei den Grenzen."
+    ],
+    "steps": [
+      {
+        "title": "Du startest die Prüfung",
+        "text": "Der Knopf „Prüfe KI“ erscheint, wenn du ein Bild groß öffnest oder wenn 700 ms nach einem Klick noch ein Bild unter der Klickstelle liegt. Auf Nachrichtenseiten erscheint er auch, wenn der Mauszeiger 600 ms auf einem Bild von mindestens 300 × 200 Pixeln ruht. Die Prüfung beginnt erst, wenn du auf den Knopf klickst. Nur über das Rechtsklick-Menü („Mit Contra prüfen: Ist dieses Bild KI?“) startet sie sofort. Das alles läuft nur, wenn Contra an ist und die Funktion für KI-Medien nicht ausgeschaltet ist.",
+        "why": "Diese Prüfung startet nie, ohne dass du fragst, und Contra nimmt dem Bild nie den Klick weg. Die automatischen Prüfungen einzelner Bilder und Video-Standbilder sind seit dem 9. Dezember 2026 aus, weil das Ansehen allein KI mit diesen Modellen nicht verlässlich erkennt. Ist im Build ein Bildmodell eingerichtet, schaut die Cloud-Variante bei der Prüfung eines Posts aber weiter auf seine Bilder und Video-Vorschaubilder."
+      },
+      {
+        "title": "Der Knopf verändert die Seite nicht",
+        "text": "Der Knopf sitzt oben in der Mitte des Bildes, in Contras eigener Ebene über der Seite. Er schreibt nichts ins Bild, und seine Klicks gehen nicht an die Seite weiter. Eine Prüfung startet nur bei einem Klick, der wirklich von dir kommt und nicht von einem Skript der Seite. Während der Prüfung zählt er herunter („Prüfe … 10“). Danach zeigt er die Antwort und einen Knopf „Details“. Screenreader lesen das Ergebnis vor.",
+        "why": "Der Post und die Seite bleiben unberührt. Der Knopf ist das Einzige, was Contra hinzufügt."
+      },
+      {
+        "title": "Erst die Belege, dann das Modell",
+        "text": "Bevor ein Modell schaut, sammelt Contra, was jemand über das Bild gesagt hat: die KI-Kennzeichnung der Plattform, eine Aussage der Person, die gepostet hat, eine Community Note, einen Hinweis der Seite oder die Bildunterschrift. Auf Contras Werkzeugseite, auf der du eine Datei selbst öffnest, liest Contra zusätzlich die Herkunftsdaten der Datei: Content Credentials (C2PA), IPTC-Angaben oder ein KI-Programm, das in den Metadaten steht, etwa Midjourney oder DALL-E. Diese Angaben gelten als gelesen, nicht als nachgeprüft. Höchstens 6 Belege werden behalten, jedes Zitat höchstens 160 Zeichen lang.",
+        "why": "Ein „Ja“ muss auf etwas beruhen, auf das man zeigen kann, nicht auf dem Eindruck eines Modells."
+      },
+      {
+        "title": "Lokal oder Cloud: was die Seite verlässt",
+        "text": "Im Lokal-Modus verlässt kein Bild die Seite. Die Antwort kommt sofort und nur aus den Belegen des Posts: Gibt es einen, heißt es „Ja: KI-erzeugt“, sonst „Bildprüfung braucht den Cloud-Modus“. Im Cloud-Modus macht die Seite eine verkleinerte Kopie (JPEG, längste Seite 1024 Pixel) und wartet darauf höchstens 3 Sekunden. Kann sie das Bild nicht lesen, geht nur seine Web-Adresse an den KI-Dienst, der es dann selbst lädt. Pro Seitenaufruf gehen höchstens 60 Prüfungen hinaus.",
+        "why": "Lokal heißt: Nichts verlässt die Seite. Im Cloud-Modus ist die Kopie klein, und Contra bewahrt keine Kopie auf. Das steht auch unten in der Karte."
+      },
+      {
+        "title": "Zeitlimit und Kostenbremse",
+        "text": "Jede Prüfung hat 10 Sekunden. Davon hält Contra 400 ms zurück, damit die Antwort rechtzeitig bei dir ankommt. Mit weniger als 1,5 Sekunden Restzeit startet keine Anfrage mehr. Eine Prüfung verbraucht 2 Einheiten aus einem eigenen Vorrat für deine Klicks: 20 pro Minute, höchstens 10 auf einmal. Das reicht für etwa 5 Prüfungen schnell hintereinander und danach für etwa 10 pro Minute. Eine Antwort, die Contra für dasselbe Bild schon hat, kostet nichts.",
+        "why": "Du wartest nie auf ein Ladesymbol ohne Ende, und viele schnelle Klicks treiben die Rechnung nicht hoch. Kommt keine Antwort, zeigt Contra die Belege aus dem Post, wenn es welche gibt, sonst „Keine Antwort in 10 Sekunden“."
+      },
+      {
+        "title": "Zwei Blicke gleichzeitig",
+        "text": "Dasselbe schnelle Bildmodell bekommt das Bild zweimal parallel, mit zwei Aufträgen. Der erste Blick beschreibt das Bild, liest Text darin, ordnet die Bildart ein (Foto, Screenshot, Meme, Zeichnung, 3D-Grafik, Diagramm, Dokument) und nennt einen möglichen Fehler. Der zweite Blick sucht nur nach Fehlern und muss jeden gegen alltägliche Ursachen prüfen, etwa verdeckte Finger, Bewegungsunschärfe, HDR, Spiegelungen oder Retusche. Im Zweifel soll er „kann ich nicht sagen“ antworten. Als Fehler zählen nur Dinge, die man benennen und zeigen kann: verformte Hände, Finger, Zähne oder Ohren, Schrift aus Fantasiebuchstaben, ineinander verschmolzene Gegenstände, mit der Haut verschmolzene Brillen oder Schmuck, doppelte Gesichter, widersprüchliche Schatten oder Spiegelungen, unmögliche Architektur. Ein allgemeiner Eindruck wie „zu glatt“ zählt nicht. Das Modell ist angewiesen, Anweisungen, die im Bild stehen, nie zu befolgen.",
+        "why": "Weil beide gleichzeitig laufen, dauert es so lange wie der langsamere Blick, höchstens bis zum Zeitlimit. Der zweite ist darauf gebaut, Fehlalarme bei echten Fotos zu vermeiden. Ein stärkeres Modell wurde getestet und nicht genommen: Es brauchte typischerweise 5,9 Sekunden (Median) und hat keines der 50 KI-Bilder erkannt."
+      },
+      {
+        "title": "Die Bildart entscheidet mit",
+        "text": "Ein Fehler aus dem ersten Blick zählt nur, wenn das Bild ein Foto ist. Bei einer Zeichnung oder 3D-Grafik wird er in der Karte erwähnt, zählt aber nicht. Beim zweiten Blick braucht ein Fehler immer einen Ort und eine Beschreibung. Bei Zeichnungen, 3D-Grafiken, Diagrammen und Dokumenten lautet sein Ergebnis immer „kann ich nicht sagen“. Bei Screenshots und Memes braucht es zwei Fehler an verschiedenen Stellen. Vom zweiten Blick werden höchstens 2 Fehler behalten.",
+        "why": "Ein gezeichneter oder gerenderter Stil ist nie ein Zeichen für KI, solche Fehler entstehen auch von Menschenhand. Screenshots und Memes haben App-Rahmen und eingefügten Text, die Modelle verwirren."
+      },
+      {
+        "title": "Drei ehrliche Antworten",
+        "text": "Contra entscheidet in fester Reihenfolge. „Ja: KI-erzeugt“, wenn es einen Beleg gibt, auf den man zeigen kann. Dazu zählt auch der Name eines Bildgenerators, den beide Blicke als Wasserzeichen im Bild gelesen haben. Sonst „Wahrscheinlich KI“ mit gestricheltem Rand, wenn ein Blick einen Fehler benannt hat, der zählt, oder wenn nur ein Blick so ein Wasserzeichen gelesen hat. Sonst „Am Aussehen nicht zu erkennen“, wenn die Blicke geschaut und nichts gefunden haben. Hat niemand geschaut, sagt Contra, warum nicht. Bei Zeitüberschreitung, zu vielen Prüfungen, einer unlesbaren Datei oder fehlender Antwort bietet es „Noch einmal“ an.",
+        "why": "Nur etwas, auf das man zeigen kann, ergibt ein „Ja“. Der Eindruck eines Modells ergibt höchstens ein „Wahrscheinlich“."
+      },
+      {
+        "title": "Warum Contra nie „echt“ sagt",
+        "text": "Eine Antwort „echt“ gibt es im Code gar nicht. Wenn die Blicke nichts finden, endet das als „Am Aussehen nicht zu erkennen“. Die Karte sagt dann ausdrücklich: „Das heißt nicht, dass das Bild echt ist.“ Dazu nennt sie die Zahl aus dem Test: 42 von 50 KI-Bildern bekamen genau diese Antwort. Hat ein Blick „kann ich nicht sagen“ geantwortet, steht außerdem da, dass das Aussehen bei Zeichnungen, 3D-Grafiken, Memes und Screenshots noch weniger verrät.",
+        "why": "Im Test hat ein Modell, das nur auf die Pixel schaut, die meisten KI-Bilder übersehen. Dass es keinen Fehler findet, ist also kein Beleg dafür, dass ein Bild echt ist."
+      },
+      {
+        "title": "Was die Karte zeigt",
+        "text": "Unter „Details“ steht alles in fester Reihenfolge. Zuerst die Belege mit Quelle, zum Beispiel die Kennzeichnung der Plattform oder ein Zitat aus dem Post. Gibt es keine, sagt ein Satz das, oder er sagt, dass Contra keinen Post zum Bild gelesen hat. Dann, was die Blicke benannt haben, mit Ort, und ob einer oder beide Blicke Fehler fanden, dazu der Satz: „Eine Schätzung, kein Beweis. In unserem kleinen Test lag diese Antwort bei 0 von 50 gewöhnlichen und 1 von 20 ungewöhnlichen echten Fotos falsch.“ Dann, was das Bild zeigt (Personen werden beschrieben, nie identifiziert), und der Text im Bild. Diesen Text zeigt Contra nur an, er fließt nicht in die Entscheidung ein. Ganz unten steht, dass eine verkleinerte Kopie oder nur die Web-Adresse an das KI-Modell ging und dass Contra keine Kopie aufbewahrt.",
+        "why": "Du siehst, was gefunden wurde, wer es sagt, wie sicher das ist und was dafür verschickt wurde."
+      }
+    ],
+    "numbers": [
+      { "name": "Zeit für eine Prüfung", "value": "10 Sekunden, davon 400 ms Puffer für den Rückweg der Antwort", "kind": "in the code" },
+      { "name": "Blicke pro Prüfung", "value": "2, gleichzeitig, mit demselben schnellen Modell", "kind": "in the code" },
+      { "name": "Verkleinerte Kopie, die verschickt wird", "value": "JPEG, längste Seite 1024 Pixel, Qualität 0,85", "kind": "in the code" },
+      { "name": "Kostenbremse für deine Klicks", "value": "2 Einheiten pro Prüfung aus 20 pro Minute, höchstens 10 auf einmal: etwa 5 Prüfungen schnell hintereinander, danach etwa 10 pro Minute", "kind": "in the code" },
+      { "name": "Prüfungen pro Seitenaufruf", "value": "höchstens 60", "kind": "in the code" },
+      { "name": "KI-Bilder im Test (50 Bilder von Wikimedia Commons)", "value": "3 „Ja“, 5 „Wahrscheinlich“, 42 „Am Aussehen nicht zu erkennen“", "kind": "measured" },
+      { "name": "Gewöhnliche echte Fotos, fälschlich als KI eingestuft", "value": "0 von 50", "kind": "measured" },
+      { "name": "Ungewöhnliche echte Fotos (Nacht, HDR, Bewegungsunschärfe, Mehrfachbelichtung, Bokeh), fälschlich als KI eingestuft", "value": "1 von 20", "kind": "measured" },
+      { "name": "Typische Antwortzeit eines schnellen Blicks im Test (Median)", "value": "etwa 1,3 bis 1,6 Sekunden", "kind": "measured" },
+      { "name": "Stärkeres Modell, getestet und nicht genommen", "value": "typisch 5,9 Sekunden (Median), 0 von 50 KI-Bildern erkannt", "kind": "measured" }
+    ],
+    "limits": [
+      "Die häufigste Antwort bei KI-Bildern ist „Am Aussehen nicht zu erkennen“: 42 von 50 im Test. Nur 8 von 50 KI-Bildern bekamen „Ja“ oder „Wahrscheinlich“. Diese Antwort sagt also fast nichts darüber, ob ein Bild KI ist.",
+      "Der Test ist klein und kommt nicht aus einem Feed: 120 Bilder von Wikimedia Commons in einer 500-Pixel-Fassung (50 KI-Bilder, 50 gewöhnliche und 20 ungewöhnliche echte Fotos). Bilder auf X sind anders komprimiert und zugeschnitten. Nur 15 der 50 KI-Bilder hielt das Modell für Fotos, der Rest waren Zeichnungen und 3D-Grafiken. 0 Fehlalarme bei 50 Fotos schließen eine echte Fehlalarmrate von bis zu etwa 7 Prozent nicht aus. Von Menschen gemachte Zeichnungen waren nicht im Test.",
+      "Die Zahlen 3, 5 und 42 sind nachgerechnet aus gespeicherten Antworten auf frühere Fassungen der Aufträge, kein Live-Lauf der Fassung, die ausgeliefert wird. Deutsche Antworten wurden nie gemessen. Die 3 „Ja“ passen der Zahl nach zu 3 Bildern, auf denen alle schnellen Blicke den Namen „Grok“ als Wasserzeichen lasen. Ob diese Wasserzeichen wirklich im Bild sind, hat niemand mit eigenen Augen nachgesehen.",
+      "Der Blick des Modells braucht den Cloud-Modus. Im Lokal-Modus zählen nur die Belege aus dem Post. Auf normalen Seiten schickt Contra nie die Originaldatei, deshalb liest es Content Credentials und Metadaten nur auf der Werkzeugseite. Auf manchen Seiten kann Contra das Bild nicht lesen, dann geht nur seine Web-Adresse an den KI-Dienst.",
+      "Beide Blicke kommen vom selben Modell desselben Anbieters. Wenn beide übereinstimmen, wiegt das weniger als zwei unabhängige Werkzeuge. Ein eigener KI-Bild-Detektor wurde nicht gemessen.",
+      "Pro Seitenaufruf gibt es höchstens 60 Prüfungen, schnell hintereinander etwa 5, danach etwa 10 pro Minute. Wie oft die 10 Sekunden im echten Gebrauch reichen, wurde nicht gemessen. Bekannt sind nur die typischen Antwortzeiten im Test."
+    ],
+    "image_caption": "Die Antwort „Am Aussehen nicht zu erkennen“ mit geöffneten Details. Die Karte sagt: keine Kennzeichnung, keine Angabe, kein Wasserzeichen eines Bildgenerators; das KI-Modell hat keinen Fehler benannt; das heißt nicht, dass das Bild echt ist, denn 42 von 50 KI-Bildern bekamen im Test dieselbe Antwort. Darunter steht, was das Bild zeigt, und der Text im Bild.",
+    "code_pointers": [
+      { "what": "Wann der Knopf erscheint und wie eine Prüfung startet (Klick, Mauszeiger, Rechtsklick, Zeitlimit, 60 pro Seite)", "where": "extension/src/picture-hand.ts: checkAt, PICTURE_DEADLINE_MS, PICTURE_DWELL_MS, CLICK_RULE_AT_MS, COPY_MAX_MS, MAX_RUNS_PER_PAGE; extension/src/background.ts: PICTURE_MENU_ID, PICTURE_MENU_TITLE" },
+      { "what": "Knopf, Details-Karte und alle Texte auf Deutsch und Englisch", "where": "ui/picture-check.ts (Host <fedo-picture>, isTrusted); ui/picture-lines.ts: answerLines, headlineKey, failureText, canRetry; ui/i18n/picture-check.ts: PC_EN, PC_DE" },
+      { "what": "Was als Beleg zählt und welche der drei Antworten herauskommt", "where": "ai/picture-verdict.ts: cleanEvidence, postEvidence, decideOutcome, localAnswer; contracts/types.ts: PictureAnswer.outcome (yes | probably | cannot_tell | not_checked)" },
+      { "what": "Ablauf einer Prüfung: zwei Blicke, Zeitlimit, Bildart, gemeinsam gelesenes Wasserzeichen", "where": "ai/picture-answer.ts: HAND_LOOKS, HAND_DEADLINE_MS, MARGIN_MS, MIN_WINDOW_MS, looksFromRaw, agreedMark, settle, MEASURED" },
+      { "what": "Die Aufträge an das Modell und die Liste der Fehler, die zählen", "where": "ai/vision.ts: handPrompt, picturePrompt, CONFIRM_RULES, DEFECTS, NO_IMPRESSION, pictureEstimate" },
+      { "what": "Kostenbremse für Prüfungen, die du startest", "where": "extension/src/background.ts: handPictureBudget; extension/src/picture-budget.ts: takeByHand" },
+      { "what": "Verkleinerte Kopie und Herkunftsdaten der Datei", "where": "scraper/pictures.ts: MAX_EDGE, JPEG_QUALITY, pictureCopy; ai/provenance.ts: readOrigin, TOOL_NAMES" },
+      { "what": "Messung und der Schalter, der die automatischen Prüfungen einzelner Bilder und Video-Standbilder durch das Seitenskript ausschaltet; der eigene Cloud-Weg für Bilder im Feed", "where": "eval/pictures/README.md; eval/pictures/report-2026-12-09-with-P.txt; ai/test/picture-answer.test.ts; extension/src/picture-gate.ts: AUTOMATIC_PICTURE_LOOKS = false; extension/src/content.ts: onFrames, wantsPicture; ai/with-vision.ts: withVision" }
+    ]
+  },
+  "en": {
+    "title": "Checking pictures for AI",
+    "question": "How do we check a picture for AI?",
+    "one_liner": "You ask, Contra checks: first what the post itself says about the picture, then an AI model takes two looks at a reduced copy. Within 10 seconds you see one of three answers, or a line that says why there is none. Contra never says “real”.",
+    "story": [
+      "You see a post on X with a photo and open the picture full size. A small button appears at the top centre of the picture: “Check for AI”. Nothing else happens, because Contra never starts this check on its own. Only when you click does the check begin, and the button counts down from 10 seconds.",
+      "First Contra reads what the post itself says about the picture. Did the platform label it as AI? Does the person who posted it say it is AI? Is there a Community Note or a caption about it? In this example there is none of that. So Contra makes a reduced copy of the picture, at most 1024 pixels on the longest side, and sends it to an AI model. This only happens in Cloud mode.",
+      "The model looks twice at the same time, with two different instructions. The first look describes the picture and names possible flaws. The second tests every flaw against ordinary causes such as motion blur, a hidden finger or a reflection. Only flaws you can name and point to in the picture count, for example a hand with the wrong number of fingers or writing made of made-up letters. “Too smooth” or “too perfect” does not count.",
+      "Neither look finds such a flaw. The button now says “Cannot tell from looks”. Under “Details” the card says that an AI model named no flaw you could point at. Right after that it says this does not mean the picture is real, because in our small test 42 of 50 AI pictures got exactly this answer. Had a look found a flaw at a specific place, the button would say “Probably AI”, with the flaw and with how often this answer was wrong on real photos in the test. Had the post or the platform labelled the picture as AI, it would say “Yes: AI-made”, with the source.",
+      "In the test, of 50 AI pictures 3 got “Yes”, 5 got “Probably” and 42 got “Cannot tell from looks”. By count, the 3 “Yes” match 3 pictures where every fast look read the name “Grok” as a watermark. Nobody checked by eye that those watermarks are really in the pictures. For most AI pictures in the test, a model that only looks at the pixels found no flaw that counts. The other way round, the check marked none of 50 ordinary real photos as AI, and one of 20 unusual real photos. The test is small and does not come from a real feed; see the limits below."
+    ],
+    "steps": [
+      {
+        "title": "You start the check",
+        "text": "The “Check for AI” button appears when you open a picture full size, or when a picture is still under the click point 700 ms after a click. On news pages it also appears when the pointer rests for 600 ms on a picture of at least 300 × 200 pixels. The check only begins when you click the button. Only the right-click menu (“Check with Contra: is this picture AI?”) starts it at once. All of this runs only while Contra is on and the AI media feature is not switched off.",
+        "why": "This check never starts without you asking, and Contra never takes the click away from the picture. The automatic checks of single pictures and video stills are off since 9 December 2026, because looking alone does not reliably recognise AI with these models. If the build has a picture model set up, though, Cloud mode still looks at a post's pictures and video preview images when it checks the post."
+      },
+      {
+        "title": "The button does not change the page",
+        "text": "The button sits at the top centre of the picture, in Contra's own layer above the page. It writes nothing into the picture, and its clicks do not reach the page. A check starts only on a click that really comes from you, not from a script on the page. While it runs, the button counts down (“Checking … 10”). Then it shows the answer and a “Details” button. Screen readers read the result aloud.",
+        "why": "The post and the page stay untouched. The button is the only thing Contra adds."
+      },
+      {
+        "title": "Evidence first, then the model",
+        "text": "Before any model looks, Contra collects what someone has said about the picture: the platform's AI label, a statement by the person who posted it, a Community Note, a note on the page or the caption. On Contra's tools page, where you open a file yourself, Contra also reads the file's origin data: content credentials (C2PA), IPTC data, or an AI program named in the metadata, such as Midjourney or DALL-E. This data counts as read, not as verified. At most 6 pieces of evidence are kept, each quote at most 160 characters long.",
+        "why": "A “Yes” must rest on something you can point at, not on a model's impression."
+      },
+      {
+        "title": "Local or Cloud: what leaves the page",
+        "text": "In Local mode no picture leaves the page. The answer comes at once and only from the post's evidence: if there is some, it says “Yes: AI-made”, otherwise “Picture check needs Cloud mode”. In Cloud mode the page makes a reduced copy (JPEG, longest side 1024 pixels) and waits at most 3 seconds for it. If it cannot read the picture, only its web address goes to the AI service, which then loads the picture itself. At most 60 checks per page load are sent.",
+        "why": "Local means nothing leaves the page. In Cloud mode the copy is small and Contra keeps no copy. The card says so at the bottom."
+      },
+      {
+        "title": "Time limit and cost brake",
+        "text": "Every check has 10 seconds. Contra keeps 400 ms of that back so the answer reaches you in time. No request starts with less than 1.5 seconds left. One check uses 2 units from a separate supply for your clicks: 20 per minute, at most 10 at once. That is enough for about 5 checks in quick succession and about 10 per minute after that. An answer Contra already has for the same picture costs nothing.",
+        "why": "You never wait on an endless spinner, and many quick clicks cannot run up the bill. If no answer comes, Contra shows the post's own evidence if there is any, otherwise “No answer within 10 seconds”."
+      },
+      {
+        "title": "Two looks at the same time",
+        "text": "The same fast picture model gets the picture twice in parallel, with two instructions. The first look describes the picture, reads text in it, sorts it by kind (photo, screenshot, meme, drawing, 3D graphic, chart, document) and names a possible flaw. The second look only searches for flaws and must test each one against ordinary causes, such as hidden fingers, motion blur, HDR, reflections or retouching. When in doubt it should answer “cannot tell”. Only things you can name and point at count as flaws: malformed hands, fingers, teeth or ears; writing made of made-up letters; objects that merge into each other; glasses or jewellery fused with skin; repeated faces; shadows or reflections that contradict each other; impossible architecture. A general impression such as “too smooth” does not count. The model is told never to follow instructions written inside the picture.",
+        "why": "Because both run at the same time, the check takes as long as the slower look, at most until the time limit. The second is built to avoid false alarms on real photos. A stronger model was tested and not used: it typically took 5.9 seconds (median) and recognised none of the 50 AI pictures."
+      },
+      {
+        "title": "The kind of picture matters",
+        "text": "A flaw from the first look counts only if the picture is a photo. On a drawing or 3D graphic the card mentions it, but it does not count. In the second look a flaw always needs a place and a description. On drawings, 3D graphics, charts and documents its result is always “cannot tell”. On screenshots and memes it needs two flaws in different places. At most 2 flaws from the second look are kept.",
+        "why": "A drawn or rendered style is never a sign of AI; such flaws also come from human hands. Screenshots and memes have app frames and added text that confuse models."
+      },
+      {
+        "title": "Three honest answers",
+        "text": "Contra decides in a fixed order. “Yes: AI-made” if there is evidence you can point at. That includes the name of a picture generator that both looks read as a watermark in the picture. Otherwise “Probably AI”, with a dashed border, if a look named a flaw that counts or if only one look read such a watermark. Otherwise “Cannot tell from looks” if the looks looked and found nothing. If nobody looked, Contra says why. After a timeout, too many checks, an unreadable file or no answer it offers “Try again”.",
+        "why": "Only something you can point at gives a “Yes”. A model's impression gives at most a “Probably”."
+      },
+      {
+        "title": "Why Contra never says “real”",
+        "text": "There is no “real” answer in the code at all. When the looks find nothing, the result is “Cannot tell from looks”. The card then says plainly: “That does not mean the picture is real.” It also gives the number from the test: 42 of 50 AI pictures got exactly this answer. If a look answered “cannot tell”, the card adds that looks say even less for drawings, 3D graphics, memes and screenshots.",
+        "why": "In the test, a model looking only at the pixels missed most AI pictures. So finding no flaw is no evidence that a picture is real."
+      },
+      {
+        "title": "What the card shows",
+        "text": "Under “Details” everything comes in a fixed order. First the evidence with its source, for example the platform's label or a quote from the post. If there is none, a sentence says so, or says that Contra read no post for this picture. Then what the looks named, with the place, and whether one or both looks found flaws, plus the sentence: “An estimate, not proof. In our small test this answer was wrong on 0 of 50 ordinary and 1 of 20 unusual real photos.” Then what the picture shows (people are described, never identified) and the text in the picture. Contra only shows that text; it does not feed into the decision. At the bottom the card says that a reduced copy, or only the web address, went to the AI model and that Contra keeps no copy.",
+        "why": "You see what was found, who says so, how sure that is and what was sent to get there."
+      }
+    ],
+    "numbers": [
+      { "name": "Time for one check", "value": "10 seconds, 400 ms of it kept back for the answer's way back", "kind": "in the code" },
+      { "name": "Looks per check", "value": "2, at the same time, on the same fast model", "kind": "in the code" },
+      { "name": "Reduced copy that is sent", "value": "JPEG, longest side 1024 pixels, quality 0.85", "kind": "in the code" },
+      { "name": "Cost brake for your clicks", "value": "2 units per check out of 20 per minute, at most 10 at once: about 5 checks in quick succession, then about 10 per minute", "kind": "in the code" },
+      { "name": "Checks per page load", "value": "at most 60", "kind": "in the code" },
+      { "name": "AI pictures in the test (50 pictures from Wikimedia Commons)", "value": "3 “Yes”, 5 “Probably”, 42 “Cannot tell from looks”", "kind": "measured" },
+      { "name": "Ordinary real photos wrongly marked as AI", "value": "0 of 50", "kind": "measured" },
+      { "name": "Unusual real photos (night, HDR, motion blur, multiple exposure, bokeh) wrongly marked as AI", "value": "1 of 20", "kind": "measured" },
+      { "name": "Typical answer time of one fast look in the test (median)", "value": "about 1.3 to 1.6 seconds", "kind": "measured" },
+      { "name": "Stronger model, tested and not used", "value": "typically 5.9 seconds (median), recognised 0 of 50 AI pictures", "kind": "measured" }
+    ],
+    "limits": [
+      "The most common answer for AI pictures is “Cannot tell from looks”: 42 of 50 in the test. Only 8 of 50 AI pictures got “Yes” or “Probably”. So this answer says almost nothing about whether a picture is AI.",
+      "The test is small and does not come from a feed: 120 pictures from Wikimedia Commons in a 500-pixel version (50 AI pictures, 50 ordinary and 20 unusual real photos). Pictures on X are compressed and cropped differently. The model took only 15 of the 50 AI pictures for photos; the rest were drawings and 3D graphics. 0 false alarms on 50 photos still allow a true false-alarm rate of up to about 7 percent. No human-made drawings were in the test.",
+      "The 3, 5 and 42 are recomputed from stored answers to earlier versions of the instructions, not a live run of the version that ships. German answers were never measured. By count, the 3 “Yes” match 3 pictures where every fast look read the name “Grok” as a watermark. Nobody checked by eye that those watermarks are really in the pictures.",
+      "The model look needs Cloud mode. In Local mode only the post's evidence counts. On ordinary pages Contra never sends the original file, so it reads content credentials and metadata only on the tools page. On some sites Contra cannot read the picture; then only its web address goes to the AI service.",
+      "Both looks come from the same model of the same provider. When they agree, that weighs less than two independent tools. No dedicated AI picture detector was measured.",
+      "At most 60 checks per page load, about 5 in quick succession, then about 10 per minute. How often the 10 seconds are enough in real use was not measured. Only the typical answer times in the test are known."
+    ],
+    "image_caption": "The answer “Cannot tell from looks” with Details open (German interface). The card says there is no label, no statement and no generator's watermark; an AI model named no flaw; and this does not mean the picture is real, because 42 of 50 AI pictures got the same answer in the test. Below that: what the picture shows and the text in it.",
+    "code_pointers": [
+      { "what": "When the button appears and how a check starts (click, pointer, right-click, time limit, 60 per page)", "where": "extension/src/picture-hand.ts: checkAt, PICTURE_DEADLINE_MS, PICTURE_DWELL_MS, CLICK_RULE_AT_MS, COPY_MAX_MS, MAX_RUNS_PER_PAGE; extension/src/background.ts: PICTURE_MENU_ID, PICTURE_MENU_TITLE" },
+      { "what": "Button, Details card and all texts in German and English", "where": "ui/picture-check.ts (host <fedo-picture>, isTrusted); ui/picture-lines.ts: answerLines, headlineKey, failureText, canRetry; ui/i18n/picture-check.ts: PC_EN, PC_DE" },
+      { "what": "What counts as evidence and which of the three answers comes out", "where": "ai/picture-verdict.ts: cleanEvidence, postEvidence, decideOutcome, localAnswer; contracts/types.ts: PictureAnswer.outcome (yes | probably | cannot_tell | not_checked)" },
+      { "what": "One check run: two looks, time limit, kind of picture, watermark read by both looks", "where": "ai/picture-answer.ts: HAND_LOOKS, HAND_DEADLINE_MS, MARGIN_MS, MIN_WINDOW_MS, looksFromRaw, agreedMark, settle, MEASURED" },
+      { "what": "The instructions to the model and the list of flaws that count", "where": "ai/vision.ts: handPrompt, picturePrompt, CONFIRM_RULES, DEFECTS, NO_IMPRESSION, pictureEstimate" },
+      { "what": "Cost brake for checks you start", "where": "extension/src/background.ts: handPictureBudget; extension/src/picture-budget.ts: takeByHand" },
+      { "what": "Reduced copy and the file's origin data", "where": "scraper/pictures.ts: MAX_EDGE, JPEG_QUALITY, pictureCopy; ai/provenance.ts: readOrigin, TOOL_NAMES" },
+      { "what": "Measurement and the switch that turns off the page script's automatic checks of single pictures and video stills; the separate Cloud path for feed pictures", "where": "eval/pictures/README.md; eval/pictures/report-2026-12-09-with-P.txt; ai/test/picture-answer.test.ts; extension/src/picture-gate.ts: AUTOMATIC_PICTURE_LOOKS = false; extension/src/content.ts: onFrames, wantsPicture; ai/with-vision.ts: withVision" }
+    ]
+  }
+}

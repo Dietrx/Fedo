@@ -26,8 +26,11 @@ const GROUP_FROM = 0.5;
 const PLAYFUL_KEEP = 0.4;
 const HUMOR_MAX_SCORE = 0.8;
 
-/** These describe form or topic, not a sincere attempt to persuade → a joke doesn't change them. */
-const TONE_INDEPENDENT = new Set<SignalKey>(["political_content", "commercial_persuasion", "engagement_bait", "possible_ai_slop"]);
+/**
+ * These describe form or topic, not a sincere attempt to persuade → a joke doesn't change them.
+ * `sensationalism` is hype FORM (superlatives, capitals, "!!!"): a joke written in capitals is still written in capitals.
+ */
+const TONE_INDEPENDENT = new Set<SignalKey>(["political_content", "commercial_persuasion", "engagement_bait", "possible_ai_slop", "sensationalism"]);
 
 export function toneFrom(answers: Partial<Record<ToneKey, number>>): Tone | undefined {
   if (answers.humor === undefined) return undefined;

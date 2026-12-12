@@ -8,8 +8,8 @@
  * (no credentials, no localhost / IP literals / private or .local hosts) — we never let a third party probe an
  * internal address on the user's behalf.
  *
- * A trained detector is stronger evidence than a vision LLM eyeballing a JPEG, so when it answers it wins over
- * the vision model (see media-check.ts). It is still a statistical tool → the score is capped below 1 and the
+ * A trained detector is a different tool than a vision LLM eyeballing a JPEG, so its answer is a second, independent
+ * check (see media-check.ts). It is still a statistical tool → the score is capped below 1 and the
  * wording stays "signs of". Contract of this file: 6 s per call, never throws, `undefined` = no answer.
  *
  * Quota: the free tier is 2,000 operations a month (500 a day). Every distinct image URL is asked once per
@@ -17,6 +17,10 @@
  * when the vision model saw something (≥ 0.3) or had no answer, see with-vision.ts / media-check.ts.
  *
  * `setDetectorEnabled(false)` (the user switched the AI-media feature off) turns every call into a no-op.
+ *
+ * Contra round 2: the detector no longer overrides the vision model; the two AGREE (media-check.ts: both see signs →
+ * `looks: 2`). Every request asks the picture budget first (`AnalyzerConfig.pictureBudget`), after the cache lookup;
+ * refused = no answer. `takePictures` is the one place that asks, shared with vision.ts.
  */
 import type { AnalyzerConfig } from "@contracts";
 
@@ -55,6 +59,32 @@ export function isPublicHttpsUrl(raw: string): boolean {
   return true;
 }
 
+const REFUSAL_LOG_EVERY_MS = 60_000;
+const lastRefusalLog = new Map<string, number>();
+
+/**
+ * Asks the picture budget right before a paid picture request. No budget (tests, dev tools, a config built without the
+ * glue) = always allowed. A budget that throws counts as "no": a paid request is never sent on an unclear answer.
+ * One debug line per refusal kind, at most once a minute.
+ */
+export function takePictures(budget: AnalyzerConfig["pictureBudget"], pictures: number, path: string): boolean {
+  if (!budget) return true;
+  let ok = false;
+  try {
+    ok = budget.take(pictures) === true;
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    const now = Date.now();
+    if (now - (lastRefusalLog.get(path) ?? -Infinity) >= REFUSAL_LOG_EVERY_MS) {
+      lastRefusalLog.set(path, now);
+      console.debug("[fedo:ai] picture budget: not sent (" + path + ")");
+    }
+  }
+  return ok;
+}
+
 export interface Detector {
   /** Picture by https URL. Resolves to the raw `type.ai_generated` score 0..1, or undefined (no answer). */
   checkUrl(url: string): Promise<number | undefined>;
@@ -91,6 +121,7 @@ export function createDetector(config: AnalyzerConfig, opts: DetectorOptions = {
     if (!enabled) return Promise.resolve(undefined);
     const blob = dataUrlToBlob(dataUrl);
     if (!blob) return Promise.resolve(undefined);
+    if (!takePictures(config.pictureBudget, 1, "detector")) return Promise.resolve(undefined);
     const form = new FormData();
     form.append("media", blob, blob.type === "image/png" ? "frame.png" : "frame.jpg");
     form.append("models", "genai");
@@ -107,6 +138,8 @@ export function createDetector(config: AnalyzerConfig, opts: DetectorOptions = {
       if (url.startsWith("data:")) return checkData(url);
       if (!isPublicHttpsUrl(url)) return Promise.resolve(undefined);
       return cached(url, () => {
+        // After the cache lookup: a stored answer costs nothing. Refused = no answer, which `cached` never keeps.
+        if (!takePictures(config.pictureBudget, 1, "detector")) return Promise.resolve(undefined);
         const form = new FormData();
         form.append("models", "genai");
         form.append("url", url);

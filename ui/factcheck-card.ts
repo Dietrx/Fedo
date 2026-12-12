@@ -31,7 +31,8 @@ export function safeSources(sources: FactCheckResult["sources"] | undefined, max
     const url = safeHttpUrl(s?.url);
     if (!url) continue;
     const host = s.publisher?.trim() || new URL(url).hostname.replace(/^www\./, "");
-    out.push({ title: s.title?.trim() || host, url, host });
+    // a provider title cut mid-word ("… in View f") would read as a typo: one dangling lowercase letter becomes "…"
+    out.push({ title: s.title?.trim().replace(/\s+\p{Ll}$/u, "…") || host, url, host });
   }
   return out;
 }
@@ -98,9 +99,12 @@ export function announceText(r: FactCheckResult, lang: Lang): string {
   return [verdictLabel(r.verdict, lang), confidenceLine(r, lang), statusLine(r, lang)].filter(Boolean).join(". ");
 }
 
-/** The "Check" button next to a claim. In local mode it still shows; clicking explains why Cloud mode is needed. */
-export const checkButtonHtml = (key: string, lang: Lang, label: "fc.check" | "buddy.checkClaim" = "fc.check") =>
-  `<button class="btn small fcbtn" data-fc-check="${esc(key)}">${esc(t(lang, label))}</button>`;
+/**
+ * The "Check" button next to a claim ("Fact-check" in a post's tab). In local mode it still shows; clicking explains why Cloud mode is needed.
+ * `keep`: in the one-line tab this button never shrinks and is never cut (class "keep").
+ */
+export const checkButtonHtml = (key: string, lang: Lang, label: "fc.check" | "buddy.checkClaim" | "fc.checkPost" = "fc.check", keep = false) =>
+  `<button class="btn small fcbtn${keep ? " keep" : ""}" data-fc-check="${esc(key)}">${esc(t(lang, label))}</button>`;
 
 export function factCheckCardHtml(key: string, claim: string, state: FcState, lang: Lang, o: { showClaim: boolean; now?: number }): string {
   const now = o.now ?? Date.now();

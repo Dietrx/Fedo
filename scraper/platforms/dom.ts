@@ -60,7 +60,8 @@ export function socialFallbackId(handle: string, text: string, media: MediaRef[]
   return hash([handle, text, media[0]?.posterUrl || media[0]?.url].join("\n"));
 }
 
-export const SPONSORED = /^(sponsored|gesponsert)$/i;
+// Contra: wider list of badge words. UNVERIFIED on live Facebook / Instagram pages (the words come from their help pages, not from a logged-in feed).
+export const SPONSORED = /^(sponsored|gesponsert|anzeige|promoted|paid partnership(?: with .+)?|bezahlte (?:werbe)?partnerschaft(?: mit .+)?)$/i;
 
 export function hasBadge(post: HTMLElement, label: RegExp, body?: Element | null): boolean {
   for (const el of post.querySelectorAll('span, a, button, div, [aria-label]')) {

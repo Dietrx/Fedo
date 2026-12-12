@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDetector, isPublicHttpsUrl, setDetectorEnabled } from "../detector";
+import { createDetector, isPublicHttpsUrl, setDetectorEnabled, takePictures } from "../detector";
 import { blackHole, hang, installFetch, json } from "./fake-fetch";
 
 const config = { mode: "jev" as const, detectorApiUser: "u", detectorApiSecret: "s" };
@@ -143,5 +143,82 @@ test("setDetectorEnabled(false) turns every call into a no-op (URL and frames)",
   } finally {
     setDetectorEnabled(true);
     f.restore();
+  }
+});
+
+// ── Contra round 2: the picture budget ─────────────────────────────────────────────────────────────────────────
+
+test("round 2, picture budget: a refusal sends nothing and is 'no answer'; a later yes asks the detector", async () => {
+  const taken: number[] = [];
+  let allow = false;
+  const f = installFetch(() => json({ status: "success", type: { ai_generated: 0.8 } }));
+  try {
+    const d = createDetector({ ...config, pictureBudget: { take: (n) => (taken.push(n), allow) } })!;
+    assert.equal(await d.checkUrl("https://img.example/budget.jpg"), undefined);
+    assert.equal(await d.checkData(FRAME), undefined);
+    assert.equal(await d.checkUrl(FRAME), undefined, "a data: address goes through the same gate, once");
+    assert.equal(f.calls.length, 0);
+    assert.deepEqual(taken, [1, 1, 1]);
+    allow = true; // the refusal was not stored
+    assert.equal(await d.checkUrl("https://img.example/budget.jpg"), 0.8);
+    assert.equal(f.calls.length, 1);
+  } finally {
+    f.restore();
+  }
+});
+
+test("round 2, picture budget: one take per request, after the cache lookup; nothing for a call that is not made", async () => {
+  const taken: number[] = [];
+  const f = installFetch(() => json({ status: "success", type: { ai_generated: 0.4 } }));
+  try {
+    const d = createDetector({ ...config, pictureBudget: { take: (n) => (taken.push(n), true) } })!;
+    await d.checkUrl("https://img.example/count.jpg");
+    await d.checkUrl("https://img.example/count.jpg");
+    assert.deepEqual(taken, [1], "the second call is a cache hit");
+    await d.checkData(FRAME);
+    await d.checkData(FRAME);
+    assert.deepEqual(taken, [1, 1, 1], "frames are not cached → one take each");
+    // not sent → not counted
+    await d.checkUrl("http://insecure.example/a.jpg");
+    await d.checkUrl("https://localhost/a.jpg");
+    await d.checkData("data:text/plain;base64,AAAA");
+    setDetectorEnabled(false);
+    try {
+      await d.checkUrl("https://img.example/off.jpg");
+      await d.checkData(FRAME);
+    } finally {
+      setDetectorEnabled(true);
+    }
+    assert.deepEqual(taken, [1, 1, 1]);
+    assert.equal(f.calls.length, 3);
+  } finally {
+    f.restore();
+  }
+});
+
+test("round 2, picture budget: none in the config → as before; one that throws counts as no", async () => {
+  const f = installFetch(() => json({ status: "success", type: { ai_generated: 0.6 } }));
+  try {
+    assert.equal(await createDetector(config)!.checkUrl("https://img.example/nobudget.jpg"), 0.6);
+    assert.equal(takePictures(undefined, 3, "test"), true);
+    const broken = createDetector({ ...config, pictureBudget: { take: () => { throw new Error("storage gone"); } } })!;
+    assert.equal(await broken.checkUrl("https://img.example/broken.jpg"), undefined);
+    assert.equal(f.calls.length, 1);
+  } finally {
+    f.restore();
+  }
+});
+
+test("round 2, picture budget: one debug line per refusal kind, at most once a minute, with the path and nothing else", () => {
+  const lines: string[] = [];
+  const original = console.debug;
+  console.debug = (...args: unknown[]) => void lines.push(args.join(" "));
+  try {
+    const no = { take: () => false };
+    for (let i = 0; i < 5; i++) takePictures(no, 1, "test-path-a");
+    takePictures(no, 2, "test-path-b");
+    assert.deepEqual(lines, ["[fedo:ai] picture budget: not sent (test-path-a)", "[fedo:ai] picture budget: not sent (test-path-b)"]);
+  } finally {
+    console.debug = original;
   }
 });

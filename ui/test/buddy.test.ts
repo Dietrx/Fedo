@@ -38,23 +38,51 @@ test("buddy: overall medium/high speaks even without a single loud technique", (
   assert.equal(buddyMessage(r, { minScore: 0.5, features: OFF }, "de")!.text, "Mehrere Techniken zusammen · mittel");
 });
 
-test("buddy: AI media speaks only with the AI banner switched on", () => {
-  const r = { ...quiet, media: [media("possible_ai", 0.64)] };
-  assert.equal(shouldSpeak(r, { minScore: 0.5, features: ON }), "media");
-  assert.equal(shouldSpeak(r, { minScore: 0.5, features: OFF }), undefined);
-  assert.equal(buddyMessage(r, { minScore: 0.5, features: ON }, "en")!.text, "This picture shows possible signs of AI · 64%");
+// rewritten in round 2: the buddy speaks about a picture exactly when a badge would show (fact, said, or an estimate with the
+// reader's switch and two looks). Was: every estimate spoke.
+test("buddy: AI media speaks only with the AI banner switched on, and only for what gets a badge", () => {
+  const fact = { ...quiet, media: [media("likely_ai", 1, 0, "platform-label")] };
+  assert.equal(shouldSpeak(fact, { minScore: 0.5, features: ON }), "media");
+  assert.equal(shouldSpeak(fact, { minScore: 0.5, features: OFF }), undefined);
+  assert.equal(buddyMessage(fact, { minScore: 0.5, features: ON }, "en")!.text, "The platform labels this picture as AI");
+  // someone says so: the sentence names who
+  const said = { ...quiet, media: [{ ...media("unknown", 0, 0, "vision"), said: { by: "author" as const, quote: "#AIart" } }] };
+  assert.equal(shouldSpeak(said, { minScore: 0.5, features: ON }), "media");
+  assert.equal(buddyMessage(said, { minScore: 0.5, features: ON }, "en")!.text, "This picture is stated to be AI-made · source: the post itself");
+  assert.equal(buddyMessage(said, { minScore: 0.5, features: ON }, "de")!.text, `Dieses Bild ist als KI-erzeugt angegeben · Quelle: ${t("de", "media.by.author")}`);
+  // one look of a model: quiet, with or without the switch
+  const one = { ...quiet, media: [media("possible_ai", 0.64)] };
+  assert.equal(shouldSpeak(one, { minScore: 0.5, features: ON }), undefined);
+  assert.equal(shouldSpeak(one, { minScore: 0.5, features: ON, estimateBadge: true }), undefined);
+  // two looks: only with the reader's experimental switch
+  const two = { ...quiet, media: [{ ...media("possible_ai", 0.64), looks: 2 as const, second: "vision" as const }] };
+  assert.equal(shouldSpeak(two, { minScore: 0.5, features: ON }), undefined);
+  assert.equal(shouldSpeak(two, { minScore: 0.5, features: ON, estimateBadge: true }), "media");
+  assert.equal(buddyMessage(two, { minScore: 0.5, features: ON, estimateBadge: true }, "en")!.text, "This picture may show signs of AI · an estimate");
+  assert.equal(shouldSpeak({ ...two, itemId: "web:a1" }, { minScore: 0.5, features: ON, estimateBadge: true }), undefined, "never an estimate badge on a news page");
   assert.equal(shouldSpeak({ ...quiet, media: [media("no_signs", 0.1)] }, { minScore: 0.5, features: ON }), undefined);
+  // the picture estimate as a technique (synthetic_media) is no wording technique: it does not make the buddy speak either
+  assert.equal(shouldSpeak({ ...quiet, signals: [{ key: "synthetic_media", score: 0.9 }] }, { minScore: 0.5, features: ON }), undefined);
+  // the mass-content pattern is worded without the word AI and without a percentage
+  assert.equal(buddyMessage({ ...quiet, signals: [{ key: "possible_ai_slop", score: 0.9 }] }, { minScore: 0.5, features: ON }, "en")!.text, "This post follows a mass-content pattern · match");
+  assert.equal(buddyMessage({ ...quiet, signals: [{ key: "possible_ai_slop", score: 0.9 }] }, { minScore: 0.5, features: ON }, "de")!.text, "Dieser Post folgt einem Massenware-Muster · Treffer");
 });
 
-test("buddy: a claim speaks only with fact-checks on, and is offered whatever the reason", () => {
+test("buddy: a claim alone never makes it speak; when it speaks for something else, the claim is offered (fact-checks on)", () => {
   const claims = [{ id: "x:1#0", text: "Crime is up 300%", score: 0.6 }, { id: "x:1#1", text: "  ", score: 0.99 }];
   const r = { ...quiet, claims };
-  assert.equal(shouldSpeak(r, { minScore: 0.5, features: ON }), "claim");
+  // most news posts carry a checkable claim: a bubble for each of them would be constant chatter
+  assert.equal(shouldSpeak(r, { minScore: 0.5, features: ON }), undefined);
+  assert.equal(buddyMessage(r, { minScore: 0.5, features: ON }, "en"), undefined);
   assert.equal(shouldSpeak(r, { minScore: 0.5, features: OFF }), undefined);
   assert.equal(topClaim(r)!.text, "Crime is up 300%"); // empty text is not a claim
   const loud = { ...r, signals: [{ key: "us_vs_them" as const, score: 0.8 }] };
-  assert.equal(buddyMessage(loud, { minScore: 0.5, features: ON }, "en")!.claim!.text, "Crime is up 300%");
+  assert.equal(shouldSpeak(loud, { minScore: 0.5, features: ON }), "technique");
+  assert.equal(buddyMessage(loud, { minScore: 0.5, features: ON }, "en")!.claim!.text, "Crime is up 300%", "“Check claim” stays in the bubble");
   assert.equal(buddyMessage(loud, { minScore: 0.5, features: OFF }, "en")!.claim, undefined);
+  // a level or a picture badge speaks too, and offers the claim the same way
+  const level = { ...r, overall: { level: "medium" as const, score: 0.55 } };
+  assert.deepEqual([buddyMessage(level, { minScore: 0.5, features: ON }, "en")!.reason, buddyMessage(level, { minScore: 0.5, features: ON }, "en")!.claim!.text], ["level", "Crime is up 300%"]);
 });
 
 test("buddy: screen-reader announcements at most once per 5 s", () => {
@@ -69,9 +97,9 @@ test("fact-check: verdict labels in both languages, never a word about people", 
 });
 
 test("fact-check: confidence is marked uncalibrated unless calibrated === true, and only shown for a real web check", () => {
-  assert.equal(confidenceLine(fcr({}), "en"), "Confidence 82% (not calibrated yet)");
-  assert.equal(confidenceLine(fcr({ calibrated: true }), "en"), "Confidence 82%");
-  assert.equal(confidenceLine(fcr({ calibrated: true }), "de"), "Sicherheit 82 %");
+  assert.equal(confidenceLine(fcr({}), "en"), "How sure the AI is: 82% (a rough estimate)");
+  assert.equal(confidenceLine(fcr({ calibrated: true }), "en"), "How sure the AI is: 82%");
+  assert.equal(confidenceLine(fcr({ calibrated: true }), "de"), "So sicher ist sich die KI: 82 %");
   assert.equal(confidenceLine(fcr({ status: "timeout", verdict: "unverifiable" }), "en"), undefined);
   assert.equal(statusLine(fcr({ status: "offline" }), "en"), "Not checked: local mode or no web search set up.");
   assert.equal(statusLine(fcr({ status: "timeout" }), "de"), "Keine Antwort innerhalb von 15 s.");
@@ -110,17 +138,36 @@ test("fact-check: the call never rejects; a throw or a missing answer becomes an
   assert.equal(fallbackResult("c", "timeout", 0, 15_000).latencyMs, 15_000);
 });
 
-test("media: likely from 0.8 only, possible otherwise, one pill per picture, strongest kept", () => {
-  assert.equal(mediaKind(media("likely_ai", 0.91)), "likely");
-  assert.equal(mediaKind(media("likely_ai", 0.7)), "possible");
-  assert.equal(mediaKind(media("possible_ai", 0.5)), "possible");
+// rewritten in round 2 (three tiers; a badge for an estimate only with the reader's switch and two looks; "one look" wording)
+test("media: the provider decides fact or estimate, someone's statement is “said”; one badge per picture, the stronger tier wins", () => {
+  assert.equal(mediaKind(media("likely_ai", 1, 0, "platform-label")), "fact");
+  assert.equal(mediaKind(media("likely_ai", 0.87, 0, "c2pa")), "fact");
+  assert.equal(mediaKind(media("likely_ai", 0.91)), "estimate"); // a detector can never state a fact
+  assert.equal(mediaKind(media("possible_ai", 0.5, 0, "vision")), "estimate");
+  assert.equal(mediaKind({ ...media("unknown", 0, 0, "vision"), said: { by: "community-note", quote: "This image is AI-generated." } }), "said");
   assert.equal(mediaKind(media("no_signs", 0.9)), undefined);
-  const vs = bannerVerdicts([media("possible_ai", 0.5, 1), media("likely_ai", 0.9, 1, "platform-label"), media("unknown", 0, 0), media("possible_ai", 0.6, 0)]);
-  assert.deepEqual(vs.map((v) => [v.mediaIndex, v.aiScore]), [[0, 0.6], [1, 0.9]]);
-  assert.equal(mediaLabel(media("likely_ai", 0.9), "de"), "Wahrscheinlich KI-erzeugt");
-  assert.equal(mediaLabel(media("possible_ai", 0.6), "en"), "Possible signs of AI");
-  assert.deepEqual(pillDetail({ ...media("likely_ai", 0.87, 0, "c2pa"), reason: "content credentials: generated" }, "en"),
-    ["Likely AI-generated · 87%", "Reason: content credentials: generated", "Source: content credentials", "A hint, not proof."]);
+  assert.equal(mediaKind(media("unknown", 0, 0, "vision")), undefined);
+  const two = (v: MediaVerdict): MediaVerdict => ({ ...v, looks: 2, second: "vision" });
+  const list = [two(media("possible_ai", 0.99, 1)), media("likely_ai", 0.9, 1, "platform-label"), media("unknown", 0, 0), media("possible_ai", 0.5, 0), two(media("possible_ai", 0.6, 0))];
+  // by default only the platform's label gets a badge: a model's estimate gets none
+  assert.deepEqual(bannerVerdicts(list).map((v) => [v.mediaIndex, v.provider, v.aiScore]), [[1, "platform-label", 0.9]]);
+  // the reader's experimental switch: an estimate with TWO looks joins (the single look at index 0 still does not), the fact still wins its picture
+  assert.deepEqual(bannerVerdicts(list, { estimateBadge: true, itemId: "x:1" }).map((v) => [v.mediaIndex, v.provider, v.aiScore]), [[0, "detector", 0.6], [1, "platform-label", 0.9]]);
+  assert.deepEqual(bannerVerdicts(list, { estimateBadge: true, itemId: "web:a1" }).map((v) => v.mediaIndex), [1], "never an estimate badge on a news page");
+  assert.equal(mediaLabel(media("likely_ai", 1, 0, "platform-label"), "de"), "Von der Plattform als KI gekennzeichnet");
+  // a verdict without `looks` is ONE look
+  assert.equal(mediaLabel(media("possible_ai", 0.6), "en"), t("en", "media.oneLook"));
+  assert.equal(mediaLabel(two(media("possible_ai", 0.6, 0, "vision")), "en"), t("en", "media.estimate2same"), "the same model asked twice is not two tools");
+  assert.equal(mediaLabel({ ...media("possible_ai", 0.6, 0, "vision"), looks: 2, second: "detector" }, "en"), t("en", "media.estimate2"));
+  assert.equal(mediaLabel({ ...media("possible_ai", 0.6, 0, "vision"), looks: 2 }, "en"), t("en", "media.estimate2same"), "an unknown second check: the weaker wording");
+  assert.deepEqual(pillDetail({ ...media("likely_ai", 1, 0, "platform-label"), reason: "Labelled as AI-generated by the platform" }, "en"),
+    ["Labelled as AI by the platform", "Source: platform label", "The platform's label also covers content that was edited with AI."]);
+  assert.deepEqual(pillDetail({ ...media("possible_ai", 0.87, 0, "vision"), reason: "warped hands" }, "en"),
+    ["One check saw possible signs of AI · an estimate", "Reason: warped hands", "Source: AI model", "An AI model's estimate, not proof. It can be wrong on real photos."]);
+  assert.deepEqual(pillDetail(two({ ...media("possible_ai", 0.87, 0, "vision"), reason: "warped hands" }), "en"),
+    [t("en", "media.estimate2same"), "Reason: warped hands", "Source: AI model", "An AI model's estimate, not proof. It can be wrong on real photos."]);
+  assert.equal(pillDetail({ ...media("possible_ai", 0.87, 0, "vision"), looks: 2, second: "detector" }, "en")[0], t("en", "media.estimate2"));
+  for (const lang of ["en", "de"] as const) for (const key of ["media.oneLook", "media.estimate2", "media.estimate2same"] as const) assert.doesNotMatch(t(lang, key), /\d\s?%/, `${lang} ${key}: never a percentage`);
 });
 
 test("i18n: German for de*, English otherwise; every key exists in both languages", () => {

@@ -1,0 +1,216 @@
+{
+  "key": "clean-design",
+  "image": "marks.png",
+  "de": {
+    "title": "Sauberes Design: Contra liegt über der Seite, nicht in ihr",
+    "question": "Wie sitzt Contra auf der Seite, ohne sie zu verändern?",
+    "one_liner": "Contra zeichnet alles außerhalb des Posts: was zu einem Post gehört, in eine eigene Ebene über der Seite, die Pille oben rechts und die Karte in eigene Elemente. Der Post selbst bleibt, wie er ist: gleicher Text, gleiche Größe, gleicher Platz.",
+    "story": [
+      "Du scrollst durch X. Ein neuer Post erscheint, und Contra fängt an, ihn zu lesen. Am Post selbst ändert sich dabei nichts: gleicher Text, gleiche Größe, gleicher Platz. Contra hängt nur ein unsichtbares Namensschild an, damit es den Post wiederfindet.",
+      "Solange Contra noch arbeitet, zeigt es, dass die Prüfung läuft. Ist das Ergebnis da, zeigt es ein kleiner Chip unter dem Post: ein farbiger Punkt, der Name der stärksten Technik und „+3“ für drei weitere, etwa „● Sündenbock +3“. So weißt du ohne Klick, womit der Post arbeitet, und die markierten Wörter im Text zeigen, wo. Der Chip steckt nicht im Post. Er liegt in einer eigenen Ebene von Contra über der ganzen Seite. Contra liest, wo der Post steht, und legt den Chip so hin, dass nur 2 Pixel auf der Unterkante des Posts liegen und der Rest darunter. Scrollst du weiter, wandert der Chip mit dem Post. Öffnet die Seite eine Fotoansicht über dem Chip, versteckt er sich.",
+      "Du fährst mit der Maus auf den Chip. Nach einem kurzen Moment klappt die ganze Ergebniszeile auf. Ein Klick auf „Details“ öffnet eine Liste: welche Technik gefunden wurde, welche Wörter dafür stehen und was sie beim Lesen bewirken. Die Wörter können auch im Post markiert werden, und auch dann ändert sich der Post nicht.",
+      "Oben rechts steht die Pille „Contra“ mit einem Punkt und einer Zahl. Die Zahl sagt, wie viele Techniken Contra in dem Post gefunden hat, den du gerade siehst. Ein Klick darauf oder Alt+Shift+C heftet die Karte direkt darunter an. Öffnet die Seite einen Dialog oder geht sie ins Vollbild, versteckt sich die Pille.",
+      "Hast du im Dashboard den Filter „Politik“ eingeschaltet, bekommt ein passender Post weiter unten im Feed eine Leiste: „Von deinem Filter abgedeckt: Politik“. Ein Klick auf „Anzeigen“ zeigt ihn. Im Dashboard siehst du später auch, was Contra geprüft hat, und kannst alles exportieren oder löschen."
+    ],
+    "steps": [
+      {
+        "title": "Die Grundregel: Der Post bleibt, wie er ist",
+        "text": "Contra schreibt nichts in einen Post hinein: keinen Text und keine Gestaltung. Es hängt nur kleine Kennzeichen an, die mit data-fedo- beginnen, damit es den Post wiederfindet. Alles, was du von Contra siehst, liegt außerhalb des Posts. Im Code heißt diese Regel R1.",
+        "why": "So verschiebt sich nichts auf der Seite, kein Post ändert seine Größe, und ein Klick auf Contra landet nie aus Versehen im Post."
+      },
+      {
+        "title": "Eine eigene Ebene über der Seite",
+        "text": "Contra hängt ein einziges Element direkt an die Wurzel der Seite, nicht in einen Post. Es ist 0 mal 0 Pixel groß und nimmt selbst keine Klicks an. Alles, was Contra pro Post zeichnet, ist ein kleiner Kasten in dieser Ebene: der Chip unter dem Post, die Abdeckung, der Schleier im Ruhemodus und die Abzeichen an Bildern. Entfernt die Seite die Ebene, hängt Contra sie beim nächsten Abgleich wieder an.",
+        "why": "Es gibt einen Ort für alles, was Contra zu einem Post zeichnet. Weil die Kästen nicht im Post stecken, kann keine Zeile und kein Raster der Seite sie verschieben."
+      },
+      {
+        "title": "Abgeschottet: eigenes Aussehen, eigene Klicks",
+        "text": "Jedes Element von Contra trägt sein Aussehen in einer eigenen, abgetrennten, aber offenen Hülle. Das nennt man Shadow DOM. Klicks und Tipper auf Contra bleiben dort und gehen nicht an die Seite weiter. Links in Contra funktionieren trotzdem, zum Beispiel die Quellen in der Faktencheck-Karte. Knöpfe, die etwas auslösen (einen Faktencheck starten, ihn wiederholen, einen abgedeckten Post zeigen), reagieren nur auf einen echten Klick von dir, nicht auf einen Klick, den ein Skript der Seite auslöst.",
+        "why": "Die Gestaltung der Seite kann Contra nicht verändern, und Contra kann die Seite nicht verändern. Weil die Hüllen offen sind, könnte eine Seite per Skript klicken. Die Prüfung auf einen echten Klick verhindert, dass eine Seite einen kostenpflichtigen Check startet oder einen Post für dich aufdeckt."
+      },
+      {
+        "title": "Der Chip folgt dem Post",
+        "text": "Contra liest, wo der Post auf der Seite steht, und legt den Chip darunter: 2 Pixel auf der Unterkante, der Rest darunter, links und rechts 12 Pixel Abstand. Erst wird alles gemessen, dann alles geschrieben, höchstens einmal pro Bildschirm-Aktualisierung. Beim Scrollen prüft Contra nur, ob etwas über dem Chip liegt, höchstens alle 120 ms. 150 ms nach dem letzten Scrollen misst es einmal ganz neu. Posts, die mehr als 300 Pixel vom sichtbaren Bereich entfernt sind, kosten nichts: Ihre Kästen sind ausgeschaltet, ohne dass etwas gemessen wird.",
+        "why": "So bleibt der Chip auch in langen Feeds am Post, und es kostet wenig Rechenzeit. Der Post wird dabei nur gelesen, nie beschrieben."
+      },
+      {
+        "title": "Platz machen statt verdecken",
+        "text": "Merkt Contra, dass etwas von der Seite über dem Chip liegt, etwa ein Menü, ein Dialog oder eine Fotoansicht, versteckt sich der Chip. Abdeckungen werden auf den Teil zugeschnitten, den die Seite frei lässt. Vom Kasten unter dem Post nehmen nur der Chip und die aufgeklappte Zeile Klicks an. Der Rest lässt jeden Klick zum Post durch. Auf Touchscreens ist die Tippfläche des Chips etwas größer.",
+        "why": "Contra weicht aus, wenn es ein Menü, einen Dialog oder eine Fotoansicht der Seite über dem Chip erkennt, und deine Klicks auf den Post kommen beim Post an. Die Grenzen dieser Prüfung stehen unten."
+      },
+      {
+        "title": "Ruhig, bis du mehr willst",
+        "text": "Im Ruhezustand siehst du nur den kleinen Chip: einen Punkt, den Namen der stärksten Technik und „+N“ für die übrigen, bei nur einer Technik ihren Namen allein. Ein langer Name endet mit „…“, Punkt und „+N“ bleiben ganz. Steht dort ein Hinweiswort, etwa eine Warnung vor einem Link, zeigt der Chip wie bisher Punkt, Zahl und dieses Wort. Im Ruhemodus zeigt er nur Punkt und Zahl. Zeigst du 150 ms lang mit der Maus darauf, gehst du mit der Tastatur hin oder tippst ihn an, klappt die ganze Ergebniszeile auf. „Details“ öffnet die Liste der Techniken: jede mit Rang, Name, Wert, Balken, dem zitierten Satzteil und dem, was sie beim Lesen bewirkt. Bei Bildern steht dort das Wort „Schätzung“ statt einer Zahl. Kann ein Zitat nicht im Post markiert werden, sagt die Liste, warum. Die Wörter im Post hebt Contra mit einer Funktion des Browsers hervor (CSS Custom Highlight API), ohne ein einziges Element des Posts zu verändern. Die Legende sagt: „Markierungen zeigen Formulierungen, nicht ob etwas stimmt.“ Wer die ganze Zeile immer sehen will, schaltet das im Popup ein.",
+        "why": "Die Seite bleibt ruhig, und schon der erste Blick sagt, welche Technik am stärksten ist. Wer mehr wissen will, sieht alle Techniken, ihre Wörter und wie sicher das System ist."
+      },
+      {
+        "title": "Die Pille oben rechts",
+        "text": "Eine kleine Pille mit „Contra“, einem Punkt und einer Zahl zeigt, wie viele Techniken der Post hat, den du gerade siehst. Anders als der Chip unter dem Post nennt sie keinen Namen. Ein Klick darauf oder Alt+Shift+C heftet die Karte direkt darunter an. Die Tasten wirken nicht, während du in ein Feld tippst. Die Pille sucht sich einen freien Platz unterhalb der Suchfelder und Menüs der Seite. Sie versteckt sich im Vollbild, unter einem Dialog der Seite, unter einer Ebene der Seite, die 60 % des Fensters oder mehr bedeckt, und in Fenstern unter 500 Pixel Breite. Sie hört nur mit, bricht nichts auf der Seite ab und schaut erst nach, wenn die Seite sich bewegt hat, zum Beispiel 400 ms nach dem Scrollen.",
+        "why": "Contra ist da, ohne Bedienelemente der Seite zu verdecken. Die Pille weicht aus, statt im Weg zu liegen."
+      },
+      {
+        "title": "Aussehen, Sprache und Bewegung",
+        "text": "Es gibt vier Looks: hell, dunkel und von beiden eine Version für Farbenblinde. Dort steht neben der Farbe zusätzlich ein kleines Zeichen. Die Farbe zeigt die Art der Technik, die Füllung ihre Stärke. Bei der Einstellung „System“ richtet sich Contra nach dem Hintergrund der Seite, nicht nach dem Betriebssystem. Contra spricht Englisch und Deutsch und folgt der Sprache deines Browsers. Deine Wahl im Popup geht vor. Posts und Zitate bleiben in ihrer eigenen Sprache. Hast du weniger Bewegung eingestellt, schaltet Contra die meisten Animationen ab oder macht daraus ein Einblenden. Ob das für jede Animation gilt, wurde nicht geprüft. Mit der Tastatur siehst du an einem Rahmen, wo du bist, und Screenreader bekommen Beschreibungen.",
+        "why": "Die Zeichen bleiben auf hellen und dunklen Seiten lesbar, Farbe ist nie das einzige Signal, und auch Menschen mit Tastatur, Screenreader oder Bewegungsempfindlichkeit kommen an das Ergebnis."
+      },
+      {
+        "title": "Popup und Dashboard: deine Schalter, dein Protokoll",
+        "text": "Im Popup schaltest du, was Contra auf der Seite tut: Sprache, an oder aus, Aussehen, wo die Ergebnisse erscheinen, die Pille, Farben für Farbenblinde, Analyse lokal oder in der Cloud, Ruhemodus, Markierungen im Text, das Abdecken von Posts mit möglichem Betrugslink und die immer ganze Ergebniszeile. Ein Regler stellt die Empfindlichkeit ein, von 0,3 bis 0,9. Das Dashboard ist dein Protokoll: was geprüft wurde, welche Techniken, welche Quellen, Werbung nach Konto oder Seite, Themen nach Monat und eine Liste der Posts. Du kannst alles als JSON exportieren oder nach einer Rückfrage löschen. Gespeichert wird im Speicher des Browsers auf deinem Rechner: höchstens 500 Posts, von jedem die ersten 160 Zeichen.",
+        "why": "Jedes Verhalten, das die Seite berührt, hat einen Schalter. Und du kannst sehen, mitnehmen und löschen, was analysiert wurde."
+      },
+      {
+        "title": "Dein eigener Inhaltsfilter",
+        "text": "Im Dashboard gibt es die Karte „Inhaltsfilter“. Schaltest du dort „Politik“ oder „Krieg und Konflikte“ ein, legt Contra über passende Posts eine Leiste: „Von deinem Filter abgedeckt: …“. Ein Klick auf „Anzeigen“ zeigt den Post. Die Leiste ist ein Kasten in Contras Ebene, der Post darunter bleibt unverändert. Abgedeckt wird nur, wenn der Post zum ersten Mal erscheint (innerhalb von 400 ms), solange er außerhalb des Bildschirms ist oder wenn du die Schalter änderst. Ein Post, den du gerade liest, wird nie nachträglich abgedeckt. Das gilt für Posts auf X und Vorschaukarten auf Nachrichtenseiten, nie für eine ganze Seite.",
+        "why": "Es ist dein Filter für deinen Bildschirm. Eine Leiste, die auf einen Post fällt, den du gerade liest, wäre schlimmer als ein verpasster Treffer."
+      },
+      {
+        "title": "Ein Prototyp zum Einschalten: der Panda-Buddy",
+        "text": "Im Dashboard gibt es den Schalter „Panda-Buddy“. Er ist ein Prototyp und steht am Anfang auf aus. Schaltest du ihn ein, schaut ein kleiner Panda mit zwei Pfoten über Contras eigene Karte oben rechts, aber nur, solange diese Karte unter der Pille angeheftet ist. Bei einem Post mit der Stufe „Hoch“ macht er große Augen, bei einem ruhigen Post bleibt er ruhig. Wechselt ein anderer Post in den Blick, reagiert er erst nach 350 ms. Jede Bewegung läuft genau einmal, nichts läuft in Schleife. Er nimmt keinen Klick an. Liegt über der Karte ein Feld oder ein Knopf der Seite, bleibt er hinter der Karte. Hast du weniger Bewegung eingestellt, steht er still. Er braucht „Unter jedem Post“ und „Contra oben rechts“.",
+        "why": "Ein Versuch, die Stufe eines Posts freundlich zu zeigen, ohne die Seite zu stören. Weil er nur auf Contras eigener Karte sitzt und keine Klicks annimmt, gilt die Grundregel R1 auch für ihn. Ob er beim Lesen hilft, hat niemand getestet."
+      }
+    ],
+    "numbers": [
+      { "name": "Chip im Ruhezustand", "value": "14 px hoch, bis 182 px breit (140 px auf schmalen Karten), davon 2 px auf dem Post", "kind": "in the code" },
+      { "name": "Abstand zum linken und rechten Rand des Posts", "value": "12 px (4 px auf schmalen Karten)", "kind": "in the code" },
+      { "name": "Prüfungen beim Scrollen", "value": "leichte Prüfung höchstens alle 120 ms; ganz neu messen 150 ms nach dem letzten Scrollen; noch einmal 300 ms nach einem Klick oder einer Taste", "kind": "in the code" },
+      { "name": "Zone, in der Posts ihre Zeichen bekommen", "value": "300 px über und unter dem sichtbaren Bereich", "kind": "in the code" },
+      { "name": "Wartezeit, bis die Zeile beim Zeigen aufklappt", "value": "150 ms", "kind": "in the code" },
+      { "name": "Die Pille versteckt sich", "value": "in Fenstern unter 500 px Breite oder unter einer Ebene der Seite, die 60 % des Fensters oder mehr bedeckt", "kind": "in the code" },
+      { "name": "Zeitfenster für die Filter-Abdeckung", "value": "400 ms, nachdem ein Post erscheint", "kind": "in the code" },
+      { "name": "Protokoll im Dashboard", "value": "höchstens 500 Posts, von jedem die ersten 160 Zeichen", "kind": "in the code" },
+      { "name": "Panda-Buddy", "value": "Standard aus; nur auf der angehefteten Karte unter der Pille; reagiert auf einen anderen Post erst nach 350 ms im Blick; jede Animation einmal", "kind": "in the code" },
+      { "name": "Arbeit pro Bildschirm-Aktualisierung", "value": "höchstens einmal messen, erst alles lesen, dann alles schreiben; die Zeit pro Bild wurde nicht gemessen", "kind": "design target" },
+      { "name": "Prüfung im echten Chromium auf Offline-Testseiten", "value": "keine Verschiebung des Posts, kein Fehler der Seite, keine laufende Animation; der Chip zeigt „● Sündenbock +3“, die Pille „Contra ● 4“", "kind": "measured" }
+    ],
+    "limits": [
+      "Die Grundregel prüft ein automatischer Test auf einer nachgebauten Seite mit zwei Formen eines X-Posts, dazu Offline-Testseiten in einem echten Chromium. Auf einem echten, eingeloggten X-Feed wurde das nicht getestet. „Unverändert“ heißt: kein Text, keine Gestaltung. Eigene Kennzeichen (data-fedo-) schreibt Contra durchaus an den Post.",
+      "Der genaue Platz des Chips (2 px auf dem Post, 12 px vom Rand) stammt aus dem Wissen über den Aufbau von X, nicht aus einer Messung im Browser. Auch die Geschwindigkeit der Ebene (Zeit pro Bild, Verschiebungen, Rechenlast) wurde nicht gemessen. Der Code hält nur ein Budget ein und zählt, wie oft er misst.",
+      "Der Name der Technik macht den Chip breiter. Ein langer Name wird gekürzt, und neben dem Chip hat die aufgeklappte Zeile bis zu etwa 140 Pixel weniger Platz. Auf mittelbreiten Karten verschwinden leise Zusatzwörter darum früher. Ob das beim Lesen stört, ist nicht gemessen.",
+      "Der Panda-Buddy ist ein Prototyp und steht standardmäßig auf aus. Er wurde nur auf Offline-Testseiten in einem echten Chromium angesehen. Ob er beim Lesen hilft oder ablenkt, hat niemand getestet.",
+      "Ob etwas über dem Chip liegt, prüft Contra mit einer Funktion des Browsers (elementsFromPoint). Fehlt sie, versteckt sich der Chip nie. Die Ebene hängt Contra beim nächsten Abgleich wieder an. Einen Schutz gegen eine Seite, die sie immer wieder entfernt, gibt es im Code aber nicht.",
+      "Die Markierungen im Text nutzen eine neuere Funktion des Browsers. Eine Seite mit strengen Sicherheitsregeln kann Contras Ersatzweg ablehnen, und wie es sich in Firefox und Safari verhält, wurde nicht im Browser geprüft.",
+      "Die Filter-Abdeckung ist nur für das Auge: Ein Screenreader liest den Post weiter vor, und mit der Tastatur kommt der Knopf „Anzeigen“ erst ganz am Ende der Seite. Sie wirkt nur auf Posts auf X und Vorschaukarten von Nachrichtenseiten. „Sexuelle Inhalte“ und „Gewaltaufrufe oder entmenschlichende Sprache“ sind gebaut, lassen sich in dieser Version aber nicht einschalten.",
+      "Barrierefreiheit ist nur zum Teil da: Fokusrahmen, Beschreibungen für Screenreader und weniger Bewegung gibt es, aber keine automatische Prüfung der Barrierefreiheit, keine geprüften Farbkontraste und keinen Hochkontrast-Modus. Contra spricht nur Englisch und Deutsch. Jede andere Browsersprache bekommt Englisch.",
+      "Das Protokoll im Dashboard ist eine Kopie der ersten 160 Zeichen jedes geprüften Posts, gespeichert im Browser auf deinem Rechner (höchstens 500 Posts). Du kannst sie dort sehen, exportieren und löschen. Was im Cloud-Modus mit dem Text eines Posts passiert, behandelt dieser Abschnitt nicht."
+    ],
+    "image_caption": "Eine Offline-Testseite mit Contra, ohne einen Klick: markierte Wörter im Post („SHOCKING“, „they are destroying“), darunter der kleine Chip „● Sündenbock +3“ mit der stärksten Technik und drei weiteren, oben rechts die Pille „Contra ● 4“ mit der Zahl.",
+    "code_pointers": [
+      { "what": "Grundregel R1 und der Test, dass das HTML eines Posts bis auf data-fedo-Kennzeichen gleich bleibt", "where": "ui/layer.ts und ui/index.ts (Dateiköpfe); ui/test/untouched.test.ts" },
+      { "what": "Die Ebene: ein Host <fedo-layer>, Maße des Chips, Zeiten beim Scrollen, Zone nahe am Bildschirm", "where": "ui/layer.ts createLayer, TAB, LIGHT_EVERY / LIGHT_AFTER / AGAIN_AFTER, IntersectionObserver rootMargin '300px 0px'" },
+      { "what": "Verstecken unter Fenstern der Seite und Zuschneiden von Abdeckungen", "where": "ui/layer.ts Verdeckungs-Probe (elementsFromPoint, clip-path inset)" },
+      { "what": "Shadow-Hosts ohne preventDefault, Wartezeit beim Zeigen, Prüfung auf echten Klick", "where": "ui/index.ts Host fedo-overlay, HOVER_INTENT_MS, isTrusted bei fc-check / fc-retry und beim Knopf Anzeigen" },
+      { "what": "Der Chip nennt die stärkste Technik und „+N“; Hinweiswort und Ruhemodus behalten die Zahl; die Pille zeigt immer die Zahl", "where": "ui/index.ts restChip, restCount, restNames, REST_NAMES_TECHNIQUE, Entry.sum" },
+      { "what": "Markierungen im Text, ohne den Post anzufassen", "where": "ui/mark.ts (CSS Custom Highlight API, adoptedStyleSheets), ui/marks.ts" },
+      { "what": "Die Pille: Platz, Gründe zum Verstecken, Tastenkürzel", "where": "ui/top-pill.ts TOP, isChord, Gründe zum Verstecken (fullscreen, narrow …)" },
+      { "what": "Looks und Sprachen", "where": "ui/theme.ts themeCss, resolveTheme, hostIsDark; contracts/locales.ts LANGS, langOf; ui/i18n/en.ts, ui/i18n/de.ts" },
+      { "what": "Inhaltsfilter, Protokoll im Dashboard und Schalter im Popup", "where": "ui/filter-cover.ts decideFilter, FILTER_GRACE_MS; contracts/types.ts CONTENT_FILTER, FILTER_KEYS_LIVE; ui/dashboard/filter-card.ts; ui/log.ts CAP, ADS_CAP; ui/popup/popup.html; ui/prefs.ts DEFAULT_PREFS" },
+      { "what": "Panda-Buddy (Prototyp, Standard aus)", "where": "ui/panda.ts PANDA_ON, PANDA, pandaOn, poseOf, createPanda; ui/dashboard/panda-card.ts; ui/i18n/panda-strings.ts; UiPrefs.pandaBuddy" }
+    ]
+  },
+  "en": {
+    "title": "Clean design: Contra lies on top of the page, not inside it",
+    "question": "How does Contra sit on the page without changing it?",
+    "one_liner": "Contra draws everything outside the post: what belongs to a post in its own layer above the page, the pill at the top right and the card in elements of their own. The post itself stays as it is: same text, same size, same place.",
+    "story": [
+      "You scroll through X. A new post appears, and Contra starts reading it. Nothing about the post changes: same text, same size, same place. Contra only adds an invisible name tag so it can find the post again.",
+      "While Contra is still working, it shows that the check is running. When the result arrives, a small chip under the post shows it: a coloured dot, the name of the strongest technique and “+3” for three more, for example “● Scapegoating +3”. So without a click you know what the post runs on, and the marked words in the text show where. The chip is not inside the post. It sits in Contra's own layer above the whole page. Contra reads where the post is and places the chip so that only 2 pixels lie on the post's lower edge and the rest below it. When you scroll on, the chip moves with the post. If the page opens a photo viewer over the chip, the chip hides.",
+      "You move the mouse onto the chip. After a short moment the full result line unfolds. A click on “Details” opens a list: which technique was found, which words carry it, and what it does to the reader. The words can also be marked in the post, and even then the post does not change.",
+      "At the top right sits the pill “Contra” with a dot and a count. The count says how many techniques Contra found in the post you are looking at. A click on it, or Alt+Shift+C, pins the card right below it. If the page opens a dialog or goes fullscreen, the pill hides.",
+      "If you switched on the filter “Politics” in the dashboard, a matching post further down the feed gets a bar: “Covered by your filter: Politics”. A click on “Show” reveals it. Later, the dashboard shows you what Contra checked, and you can export or delete all of it."
+    ],
+    "steps": [
+      {
+        "title": "The ground rule: the post stays as it is",
+        "text": "Contra writes nothing into a post: no text and no styling. It only adds small labels that start with data-fedo-, so it can find the post again. Everything you see of Contra lies outside the post. In the code this rule is called R1.",
+        "why": "So nothing on the page shifts, no post changes its size, and a click on Contra never lands in the post by mistake."
+      },
+      {
+        "title": "One own layer above the page",
+        "text": "Contra hangs one single element directly on the root of the page, not inside a post. It is 0 by 0 pixels and takes no clicks itself. Everything Contra draws for a post is a small box in this layer: the chip under the post, the cover, the veil in calm mode and the badges on pictures. If the page removes the layer, Contra puts it back at the next sync.",
+        "why": "There is one place for everything Contra draws for a post. Because the boxes are not inside the post, no row or grid of the page can push them around."
+      },
+      {
+        "title": "Sealed off: own look, own clicks",
+        "text": "Every element of Contra carries its look inside its own separate but open shell. This is called shadow DOM. Clicks and taps on Contra stay there and do not travel on to the page. Links in Contra still work, for example the sources in the fact-check card. Buttons that start something (start a fact check, retry it, show a covered post) react only to a real click by you, not to a click that a page script fakes.",
+        "why": "The page's styling cannot change Contra, and Contra cannot change the page. Because the shells are open, a page could click by script. Checking for a real click stops a page from starting a paid check or uncovering a post on your behalf."
+      },
+      {
+        "title": "The chip follows the post",
+        "text": "Contra reads where the post is on the page and places the chip under it: 2 pixels on the lower edge, the rest below, 12 pixels from the left and right edge. First everything is measured, then everything is written, at most once per screen refresh. While you scroll, Contra only checks whether something lies over the chip, at most every 120 ms. 150 ms after the last scroll it measures everything once more. Posts more than 300 pixels away from the visible area cost nothing: their boxes are switched off without any measuring.",
+        "why": "This keeps the chip on the post even in long feeds, at little computing cost. The post is only read, never written to."
+      },
+      {
+        "title": "Making room instead of covering",
+        "text": "When Contra detects that something of the page lies over the chip, such as a menu, a dialog or a photo viewer, the chip hides. Covers are cut to the part the page leaves free. Of the box under the post, only the chip and the unfolded line take clicks. The rest lets every click through to the post. On touch screens the chip's tap area is a little larger.",
+        "why": "Contra steps aside when it detects a page menu, dialog or photo viewer over its chip, and your clicks on the post reach the post. The limits of this check are listed below."
+      },
+      {
+        "title": "Quiet until you want more",
+        "text": "At rest you only see the small chip: a dot, the name of the strongest technique and “+N” for the others, or the name alone when there is only one technique. A long name ends in “…”, while the dot and the “+N” stay whole. If a notice word stands there, for example a link warning, the chip keeps the old form: dot, number and that word. In calm mode it shows only the dot and the number. If you point at it for 150 ms, reach it with the keyboard or tap it, the full result line unfolds. “Details” opens the list of techniques: each with rank, name, value, bar, the quoted words and what it does to the reader. For pictures it says “estimate” instead of a number. If a quote cannot be marked in the post, the list says why. Contra highlights the words in the post with a browser feature for highlighting (CSS Custom Highlight API), without changing a single element of the post. The legend says: “Marks show wording, not whether something is true.” If you want the full line all the time, you switch it on in the popup.",
+        "why": "The page stays quiet, and the first look already tells you which technique is strongest. If you want to know more, you see every technique, its words, and how sure the system is."
+      },
+      {
+        "title": "The pill at the top right",
+        "text": "A small pill with “Contra”, a dot and a count shows how many techniques the post you are looking at has. Unlike the chip under the post, it names no technique. A click on it, or Alt+Shift+C, pins the card right below it. The keys do nothing while you type in a field. The pill looks for a free place below the page's search fields and menus. It hides in fullscreen, under a page dialog, under a page layer that covers 60 % of the window or more, and in windows under 500 pixels wide. It only listens, cancels nothing on the page, and only looks again after the page has moved, for example 400 ms after a scroll.",
+        "why": "Contra is present without covering the page's controls. The pill steps aside instead of getting in the way."
+      },
+      {
+        "title": "Looks, language and motion",
+        "text": "There are four looks: light, dark, and a colour-blind version of each. In those, a small sign appears next to the colour. The colour shows the kind of technique, the fill its strength. With the setting “System”, Contra follows the page's background, not the operating system. Contra speaks English and German and follows your browser's language. Your choice in the popup comes first. Posts and quotes stay in their own language. If you asked for less motion in your system, Contra turns most of its animations off or reduces them to a fade. This was not checked for every animation. With the keyboard a frame shows where you are, and screen readers get descriptions.",
+        "why": "The marks stay readable on light and dark pages, colour is never the only signal, and people who use a keyboard, a screen reader or are sensitive to motion can reach the result too."
+      },
+      {
+        "title": "Popup and dashboard: your switches, your record",
+        "text": "In the popup you switch what Contra does on the page: language, on or off, appearance, where results appear, the pill, colour-blind safe colours, analysis Local or Cloud, calm mode, marks in the post text, covering posts with a possible scam link, and always showing the full result line. A slider sets the sensitivity, from 0.3 to 0.9. The dashboard is your record: what was checked, which techniques, which sources, advertising by account or site, topics by month and a list of posts. You can export everything as JSON or delete it after a confirmation. It is kept in the browser's storage on your computer: at most 500 posts, the first 160 characters of each.",
+        "why": "Every behaviour that touches the page has a switch. And you can see, take along and delete what was analysed."
+      },
+      {
+        "title": "Your own content filter",
+        "text": "The dashboard has a “Content filter” card. If you switch on “Politics” or “War and conflict” there, Contra lays a bar over matching posts: “Covered by your filter: …”. A click on “Show” reveals the post. The bar is a box in Contra's layer; the post underneath stays unchanged. A post is only covered when it first appears (within 400 ms), while it is off screen, or when you change the switches. A post you are reading is never covered afterwards. This works for posts on X and teaser cards on news sites, never for a whole page.",
+        "why": "It is your filter for your own screen. A bar dropping onto a post you are reading would be worse than a missed match."
+      },
+      {
+        "title": "A prototype you can switch on: the panda buddy",
+        "text": "The dashboard has a switch “Panda-Buddy”. It is a prototype and starts switched off. If you switch it on, a small panda peeks over Contra's own card at the top right with two paws, but only while that card is pinned under the pill. On a post with the level “High” it gets wide eyes; on a calm post it stays calm. When a different post comes into view, it reacts only after 350 ms. Every movement runs exactly once; nothing loops. It takes no click. If a field or a button of the page lies above the card, it stays behind the card. If you asked for less motion, it stands still. It needs “Under each post” and “Contra at the top right”.",
+        "why": "A try at showing a post's level in a friendly way without disturbing the page. It sits only on Contra's own card and takes no clicks, so the ground rule R1 holds for it too. Whether it helps while reading has not been tested."
+      }
+    ],
+    "numbers": [
+      { "name": "Resting chip", "value": "14 px high, up to 182 px wide (140 px on narrow cards), 2 px of it on the post", "kind": "in the code" },
+      { "name": "Distance from the post's left and right edge", "value": "12 px (4 px on narrow cards)", "kind": "in the code" },
+      { "name": "Checks while scrolling", "value": "light check at most every 120 ms; full re-measure 150 ms after the last scroll; one more 300 ms after a click or key", "kind": "in the code" },
+      { "name": "Zone in which posts get their marks", "value": "300 px above and below the visible area", "kind": "in the code" },
+      { "name": "Wait before pointing unfolds the line", "value": "150 ms", "kind": "in the code" },
+      { "name": "When the pill hides", "value": "in windows under 500 px wide, or under a page layer that covers 60 % of the window or more", "kind": "in the code" },
+      { "name": "Time window for the filter cover", "value": "400 ms after a post appears", "kind": "in the code" },
+      { "name": "Dashboard record", "value": "at most 500 posts, the first 160 characters of each", "kind": "in the code" },
+      { "name": "Panda buddy", "value": "off by default; only on the card pinned under the pill; reacts to a different post only after 350 ms in view; every animation runs once", "kind": "in the code" },
+      { "name": "Work per screen refresh", "value": "at most one measuring pass, all reads before all writes; time per frame was not measured", "kind": "design target" },
+      { "name": "Check in a real Chromium on offline test pages", "value": "no shift of the post, no page error, no running animation; the chip shows “● Sündenbock +3” (Scapegoating +3, German interface), the pill “Contra ● 4”", "kind": "measured" }
+    ],
+    "limits": [
+      "The ground rule is checked by an automated test on a simulated page with two shapes of an X post, and on offline test pages in a real Chromium. It was not tested on a real, logged-in X feed. “Unchanged” means no text and no styling: Contra does write its own labels (data-fedo-) onto the post.",
+      "The chip's exact place (2 px on the post, 12 px from the edge) comes from knowledge of how X builds its pages, not from a measurement in a browser. The speed of the layer (time per frame, layout shifts, processor load) was not measured either. The code only keeps to a budget and counts how often it measures.",
+      "The technique's name makes the chip wider. A long name is cut short, and next to the chip the unfolded line has up to about 140 pixels less room. On mid-width cards, quiet extra words therefore hide sooner. Whether this gets in the way while reading has not been measured.",
+      "The panda buddy is a prototype and is off by default. It was only looked at on offline test pages in a real Chromium. Nobody has tested whether it helps or distracts while reading.",
+      "Contra checks whether something lies over the chip with a browser function (elementsFromPoint). Where it is missing, the chip never hides. Contra puts its layer back at the next sync, but the code has no defence against a page that keeps removing it.",
+      "The marks in the text use a newer browser feature. A page with strict security rules can refuse Contra's fallback, and the behaviour in Firefox and Safari was not checked in a browser.",
+      "The filter cover is only for the eye: a screen reader still reads the post, and with the keyboard the “Show” button comes last on the page. It works only on posts on X and teaser cards of news sites. “Sexual content” and “Calls to violence or dehumanising language” are built but cannot be switched on in this version.",
+      "Accessibility is partial: focus frames, screen-reader descriptions and reduced motion exist, but there is no automated accessibility audit, colour contrast was not checked, and there is no high-contrast mode. Contra speaks only English and German. Any other browser language gets English.",
+      "The dashboard record is a copy of the first 160 characters of each checked post, kept in the browser on your computer (at most 500 posts). You can see, export and delete it there. What happens to a post's text in Cloud mode is not covered in this section."
+    ],
+    "image_caption": "An offline test page with Contra, before any click (German interface): marked words in the post (“SHOCKING”, “they are destroying”), below it the small chip “● Sündenbock +3” (in English “Scapegoating +3”) with the strongest technique and three more, and at the top right the pill “Contra ● 4” with the count.",
+    "code_pointers": [
+      { "what": "Ground rule R1 and the test that a post's HTML stays identical apart from data-fedo- labels", "where": "ui/layer.ts and ui/index.ts (file headers); ui/test/untouched.test.ts" },
+      { "what": "The layer: one <fedo-layer> host, chip geometry, scroll timings, near-screen zone", "where": "ui/layer.ts createLayer, TAB, LIGHT_EVERY / LIGHT_AFTER / AGAIN_AFTER, IntersectionObserver rootMargin '300px 0px'" },
+      { "what": "Hiding under page popups and cutting covers to the free part", "where": "ui/layer.ts occlusion probe (elementsFromPoint, clip-path inset)" },
+      { "what": "Shadow hosts without preventDefault, hover wait, real-click check", "where": "ui/index.ts fedo-overlay host, HOVER_INTENT_MS, isTrusted on fc-check / fc-retry and the Show button" },
+      { "what": "The chip names the strongest technique and “+N”; a notice word and calm mode keep the number; the pill always shows the number", "where": "ui/index.ts restChip, restCount, restNames, REST_NAMES_TECHNIQUE, Entry.sum" },
+      { "what": "Marks in the text without touching the post", "where": "ui/mark.ts (CSS Custom Highlight API, adoptedStyleSheets), ui/marks.ts" },
+      { "what": "The pill: place, reasons to hide, keyboard shortcut", "where": "ui/top-pill.ts TOP, isChord, hide reasons (fullscreen, narrow …)" },
+      { "what": "Looks and languages", "where": "ui/theme.ts themeCss, resolveTheme, hostIsDark; contracts/locales.ts LANGS, langOf; ui/i18n/en.ts, ui/i18n/de.ts" },
+      { "what": "Content filter, dashboard record and popup switches", "where": "ui/filter-cover.ts decideFilter, FILTER_GRACE_MS; contracts/types.ts CONTENT_FILTER, FILTER_KEYS_LIVE; ui/dashboard/filter-card.ts; ui/log.ts CAP, ADS_CAP; ui/popup/popup.html; ui/prefs.ts DEFAULT_PREFS" },
+      { "what": "Panda buddy (prototype, off by default)", "where": "ui/panda.ts PANDA_ON, PANDA, pandaOn, poseOf, createPanda; ui/dashboard/panda-card.ts; ui/i18n/panda-strings.ts; UiPrefs.pandaBuddy" }
+    ]
+  }
+}

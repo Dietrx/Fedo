@@ -1,0 +1,24 @@
+{
+  "note": "Measured on 2026-12-09/10 with the real provider by the maker's assistant. Quote with the sample size.",
+  "fact_check": {
+    "gold_run": { "claims": 48, "answered_from_web": 48, "verdict_as_expected": 48, "mix": "20 supported, 20 unsupported, 8 unverifiable; English and German; measured before the answer shape changed", "mean_seconds": 3.8, "within_15_s": "48 of 48" },
+    "browser_runs": {
+      "build": "final build of 2026-12-10",
+      "page": "offline test page in a real Chromium, real provider",
+      "claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+      "runs": [
+        { "language": "German", "seconds": 3.9 },
+        { "language": "English", "seconds": 4.4 },
+        { "language": "German, repeat", "seconds": 4.6 }
+      ],
+      "result": "each run: verdict “not supported by sources”, NASA among the sources",
+      "summary": "Final build of 2026-12-10 on an offline test page, all three for the claim “The Great Wall of China is visible from the Moon with the naked eye.”: 3.9 s (German), 4.4 s (English) and 4.6 s (German, repeat), each with the verdict “not supported by sources” and NASA among the sources. One earlier check, on the build before the claim fix, took 6.2 s."
+    },
+    "browser_run": "one real check inside the browser, on the build before the claim fix: answer after 6.2 s with verdict, German summary and one source link",
+    "before_the_fix": "5 of 12 answered (the search model's per-minute token limit refused the rest)",
+    "caveat": "The 48 gold claims are clean textbook-style statements. Real posts are messier; expect lower accuracy there. A second, small run on 2026-12-10 used 10 posts the developer wrote in feed style (5 English, 5 German, with emojis, “BREAKING”, appeals and chatter around the claim): a claim was offered for 8 of them, all 8 were answered from the web, 6 of the 8 verdicts were as expected, 6.1 s on average and 9.6 s at most. These posts are hand-written, so this is still not a measurement on real feed posts. Both runs were measured before the answer shape changed on 2026-12-10: the model now writes its 1 to 3 cited sentences first and the verdict on the last line. Measured after that change: 12 of the 48 gold claims (every fourth), 12 of 12 answered from the web and as expected, 4.0 s on average; the false claim “Der Bodensee ist der größte See, der komplett in Deutschland liegt.” through the whole checker, 5 of 5 “unsupported” (3 of 5 before the change); real Cloud runs in a browser, 3.9 s each, “not supported by sources” at 99 %, in German for the Bodensee post (sources bundesumweltministerium.de and brockhaus.de) and in English for the Great Wall post (source nasa.gov). The honey claim is a real grey area: over eight answers the verdict was “unsupported” five times, “disputed” twice and “not checkable” once."
+  },
+  "picture_check": { "ai_pictures": { "n": 50, "yes": 3, "probably": 5, "cannot_tell": 42 }, "real_pictures": { "n": 50, "flagged": 0 }, "unusual_real_pictures": { "n": 20, "flagged": 1 }, "caveat": "Small set from Wikimedia Commons, not from a live feed. The product never says 'real'." },
+  "tests": "All automated suites pass on the tree of 2026-12-10 after the review fixes and the new answer shape of the fact check, run at 10:12 (skipped tests are not run): ui 668 (667 pass, 1 skipped), glue 397, scraper 238, ai 590 (586 pass, 4 skipped), eval tests 27, 86 of 86 mock eval cases; type check clean, boundaries OK, build OK. Together 1,915 passed and 5 skipped.",
+  "browser_checks": "Offline fixture pages in a real Chromium: marks, pill, pinned card, picture pill, filter cover, dashboard switch; no page error, no layout change of the post, no running animation. Also seen on 2026-12-10 in the same setting: the chip naming the strongest technique, the panda on the pinned card and three real fact checks. NOT tested: a logged-in real X feed (only the owner can)."
+}

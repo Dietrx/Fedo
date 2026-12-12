@@ -10,8 +10,9 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { DEFAULT_SETTINGS, FIXTURE_RESULTS, SIGNALS, SIGNAL_KEYS } from "@contracts";
+import { DEFAULT_SETTINGS, FIXTURE_RESULTS, FIXTURE_VIDEO_SUMMARY, SIGNALS, SIGNAL_KEYS } from "@contracts";
 import { GROUPS, groupOf } from "../theme";
+import { validVideoSummary } from "../video-summary";
 
 let fails = 0;
 const fail = (m: string) => { console.error(`✗ ${m}`); fails++; };
@@ -46,15 +47,26 @@ for (const r of FIXTURE_RESULTS) {
   console.log(`  · ${r.itemId.padEnd(12)} → ${kind.padEnd(6)} overall=${r.overall?.level ?? "–"} signals=${r.signals.length} timeline=${r.timeline?.length ?? 0}`);
 }
 ok(`${FIXTURE_RESULTS.length} fixture results classified`);
+// 2026-12-10: the video summary fixture passes the ui's only door for `videoSummary` whole (nothing dropped, nothing cut)
+const vsum = validVideoSummary(FIXTURE_VIDEO_SUMMARY.videoSummary);
+if (!vsum || vsum.lines.length !== FIXTURE_VIDEO_SUMMARY.videoSummary?.lines.length || vsum.reasons?.length !== FIXTURE_VIDEO_SUMMARY.videoSummary?.reasons?.length) fail(`fixture ${FIXTURE_VIDEO_SUMMARY.itemId}: videoSummary does not pass validVideoSummary whole`);
+else ok(`fixture ${FIXTURE_VIDEO_SUMMARY.itemId}: videoSummary passes validVideoSummary (${vsum.lines.length} lines, ${vsum.reasons?.length ?? 0} reasons)`);
 
 // ── 4. which contract fields does the UI read? ──────────────────────────────────────────
-const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? (f === "dev" || f === "playground" ? [] : walk(p)) : p.endsWith(".ts") ? [p] : []; });
+// product code only: dev tools, the playground and the tests name contract fields in fixtures without reading them for a reader
+const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? (f === "dev" || f === "playground" || f === "test" ? [] : walk(p)) : p.endsWith(".ts") ? [p] : []; });
 const uiSrc = walk("ui").map((f) => readFileSync(f, "utf8")).join("\n");
 const iface = (name: string) => {
   const body = new RegExp(`export (?:interface|type) ${name}\\b[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(typesSrc)?.[1] ?? "";
   return [...body.matchAll(/^\s{2}([a-zA-Z_]+)\??:/gm)].map((m) => m[1]!);
 };
-const relevant = ["AnalysisResult", "Signal", "OverallIntensity", "TimelineEvent", "Settings", "FeedItem"];
+const relevant = ["AnalysisResult", "Signal", "OverallIntensity", "TimelineEvent", "Settings", "FeedItem", "AdNotice", "PostKindResult", "LinkVerdict", "ArticleSignal", "VideoProgress",
+  // Contra round 2
+  "TextSpan", "SlopNotice", "SeenCount", "MediaVerdict", "MediaSaid", "ItemMeta",
+  // 2026-12-10: a post with a video, taken apart (AnalysisResult.videoPost)
+  "VideoPostSummary", "VideoPostPart",
+  // 2026-12-10: what a listened video says (AnalysisResult.videoSummary)
+  "VideoSummary", "VideoSummaryLine", "VideoSummaryReason"];
 for (const name of relevant) {
   const fields = iface(name);
   const used = fields.filter((f) => new RegExp(`\\.${f}\\b|\\b${f}:`).test(uiSrc));
@@ -63,10 +75,24 @@ for (const name of relevant) {
   if (unused.length) warn(`${name}: not read by the UI yet → ${unused.join(", ")}${name === "FeedItem" ? "  (render() gets no FeedItem; see UPDATE.md proposal)" : ""}`);
 }
 
+// ── 4b. Contra round 2: the new optional fields, one by one (a generic name like `second` needs its own pattern) ─────────
+const round2: [string, RegExp][] = [
+  ["Signal.spans (marks in the post text)", /\.spans\b/],
+  ["AnalysisResult.slop (the slop label)", /\b(?:result|r)\.slop\b/],
+  ["MediaVerdict.said (badge \"AI · stated\")", /\.said\b/],
+  ["MediaVerdict.looks (estimate badge needs two)", /\.looks\b/],
+  ["MediaVerdict.second (who the second check was)", /\.second\b/],
+  ["OverlayState.meta (author, link, text from the glue)", /\bmetaOf\(|state\.meta\b/],
+];
+for (const [name, re] of round2) {
+  if (re.test(uiSrc)) ok(`round 2: ${name} is read`); else warn(`round 2: ${name} is not read by the UI yet`);
+}
+
 // ── 5. the module contract ──────────────────────────────────────────────────────────────
 const modulesSrc = readFileSync("contracts/modules.ts", "utf8");
 const renderer = /export interface OverlayRenderer \{([\s\S]*?)\n\}/.exec(modulesSrc)?.[1] ?? "";
-const methods = [...renderer.matchAll(/^\s{2}([a-zA-Z]+)\(/gm)].map((m) => m[1]!);
+// optional methods too (`showFactCheck?(`, `counts?(`, `configure?(`): the UI implements every one of them
+const methods = [...renderer.matchAll(/^\s{2}([a-zA-Z]+)\??\(/gm)].map((m) => m[1]!);
 const indexSrc = readFileSync("ui/index.ts", "utf8");
 for (const m of methods) if (!new RegExp(`^\\s{4}${m}\\(`, "m").test(indexSrc)) fail(`OverlayRenderer.${m}() not implemented in ui/index.ts`);
 ok(`OverlayRenderer: ${methods.join(", ")} implemented`);

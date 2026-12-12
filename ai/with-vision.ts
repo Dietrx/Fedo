@@ -6,11 +6,16 @@
  *                   └─ picture contains real text → analyze once more WITH that text
  *                      (it is part of the message: memes, overlaid headlines, screenshots)
  *
- * Then: `synthetic_media` signal from the vision score, overall + explanation rebuilt,
- * source "combined", and coverage "full" when every picture of an image post was looked at.
+ * Then: `synthetic_media` signal from the vision score, source "combined", and coverage "full" when every picture of an
+ * image post was looked at.
  *
- * v0.3: `result.media` = one "signs of AI generation" verdict per picture/video (platform label > detector >
- * vision model, see media-check.ts). Timing, with ONE absolute deadline for the displayed result:
+ * Contra round 2: a picture estimate no longer moves the post's level. `overall`, `explanation`, `explanations` and the
+ * weak-signal line stay what the text side found: the level means "how heavily persuasion techniques are used", and a
+ * picture estimate is not a wording technique (most single-look estimates sit on real photos). The signal itself stays
+ * in `signals` for the panel row.
+ *
+ * `result.media` = one verdict per picture/video in tier order fact > said > estimate (see media-check.ts: the platform
+ * label, what someone states, then vision and detector in agreement). Timing, with ONE absolute deadline for the displayed result:
  *
  *   hard cap for the whole call: 4 s for posts with text, 8 s for a post that is nothing but a picture
  *   (vision attempts + OCR re-analysis included); at the cap the best result so far is returned
@@ -19,14 +24,20 @@
  *                  → the detector (optional, paid) is asked only for pictures vision scored ≥ 0.3 or had no answer
  *                    for; whatever it returns before the deadline counts, it never extends the deadline
  *
- * Without vision (offline mode) only the platform's own label is attached — no network.
+ * Without vision (offline mode) only what needs no network is attached: the platform's own label (fact) and what
+ * someone states (said). A post whose every picture is stated is not sent to the detector either.
+ *
+ * Contra: the pictures of a "web" page are NOT looked at here. A provider would have to download them from the site
+ * (the demo news site forbids such fetchers in its robots file); the page script reads their bytes itself and each
+ * picture is checked through `MediaChecker.checkPicture`. Here every picture of a web item starts as "not checked"
+ * and the glue replaces the verdict when that check answers. Model-written reasons are asked for in the reader's
+ * language (`input.lang`).
  */
 import type { AnalysisInput, AnalysisResult, Analyzer, Signal } from "@contracts";
-import { overall } from "./assess";
 import { MIN_WORDS, coverageOf, wordCount } from "./coverage";
-import { buildExplanation, buildExplanations } from "./explain";
 import { isDetectorEnabled, withDeadline } from "./detector";
-import { buildMediaVerdicts, detectorCandidates, detectRefs, platformLabelVerdicts, type DetectorScores } from "./media-check";
+import { buildMediaVerdicts, detectorCandidates, detectRefs, localMediaVerdicts, type DetectorScores } from "./media-check";
+import { statedVerdicts } from "./stated";
 import type { SeenItem } from "./state";
 import { imageRefs, imageUrls, type Vision, type VisionResult } from "./vision";
 
@@ -61,11 +72,17 @@ export function withVision(inner: Analyzer, vision?: Vision, opts: WithVisionOpt
     async analyze(input) {
       const t0 = Date.now();
       const id = input.item.id;
+      if (input.item.platform === "web") {
+        // Text analysis only; a platform label still wins, a picture whose own caption says so is "said", every other
+        // picture is "unknown" until its own check answers.
+        if (input.item.media.length) console.debug(`[fedo:ai] vision ${id}: web page → pictures are checked one by one from their bytes, not here`);
+        return withMedia(await inner.analyze(input), input, undefined, undefined);
+      }
       if (input.item.media.length && !imageUrls(input.item).length) {
         // e.g. a video whose only URL is a blob: and that has no poster → nothing a server could fetch
         console.log(`[fedo:ai] vision ${id}: skipped, ${input.item.media.length} media but no fetchable image URL`);
       }
-      const looking = vision.look(input.item);
+      const looking = vision.look(input.item, input.lang);
       const blind = inner.analyze(input);
       // A post that is nothing but a picture has no text-only result worth showing ("not enough text") → it waits for
       // the picture, up to its own cap. Everything else gets its text result after VISION_WAIT_MS.
@@ -100,23 +117,29 @@ export function withVision(inner: Analyzer, vision?: Vision, opts: WithVisionOpt
 
 /**
  * The optional detector, only where it can change the answer and still make the deadline: not for platform-labelled
- * items (the label outranks it), only for pictures vision scored ≥ 0.3 or could not score, and only with ≥ 1 s left.
+ * items (the label outranks it), not when every media entry is stated (said outranks it too: no paid call), only for
+ * pictures vision scored ≥ 0.3 or could not score, and only with ≥ 1 s left.
  */
 function startDetector(vision: Vision, input: AnalysisInput, seen: VisionResult | undefined, deadline: number, minWindowMs: number): Promise<DetectorScores> | undefined {
   if (!vision.detector || !isDetectorEnabled() || input.item.labels?.aiGenerated || deadline - Date.now() < minWindowMs) return undefined;
+  if (input.item.media.length && statedVerdicts(input.item).length >= input.item.media.length) return undefined;
   const refs = detectorCandidates(imageRefs(input.item), seen);
   return refs.length ? detectRefs(vision.detector, refs) : undefined;
 }
 
 const until = (p: Promise<DetectorScores> | undefined, deadline: number) => (p ? withDeadline(p, deadline - Date.now(), undefined) : Promise.resolve(undefined));
 
-/** Offline / no vision endpoint: the platform's own "AI-generated" label is a local fact → still shown. Nothing else changes. */
+/**
+ * Offline / no vision endpoint: what can be said without any network is still shown. The platform's own "AI-generated"
+ * label (fact), else what someone states (said; on a news page only the pictures whose own caption says so, so the list
+ * can be shorter than `item.media`). Nothing else changes.
+ */
 function withPlatformLabels(inner: Analyzer): Analyzer {
   return {
     async analyze(input) {
       const result = await inner.analyze(input);
-      const labelled = platformLabelVerdicts(input.item);
-      return labelled.length ? { ...result, media: labelled } : result;
+      const local = localMediaVerdicts(input.item);
+      return local.length ? { ...result, media: local } : result;
     },
   };
 }
@@ -129,16 +152,14 @@ function withMedia(result: AnalysisResult, input: AnalysisInput, seen: VisionRes
 
 function merge(base: AnalysisResult, seen: VisionResult, input: AnalysisInput, hasMessage: boolean, scores?: DetectorScores): AnalysisResult {
   const synthetic: Signal = { key: "synthetic_media", score: seen.synthetic, evidence: seen.syntheticReason };
+  // The signal stays (the ui's panel row). It moves nothing else.
   const signals = [...base.signals.filter((s) => s.key !== "synthetic_media"), synthetic];
-  const changed = synthetic.score >= 0.5;
   const onlyImages = input.item.media.every((m) => m.type === "image");
+  // Round 2: `overall`, `explanation`, `explanations` and the weak-signal line are the text side's, whatever the picture
+  // score. Everything else it found (`ad`, `postKind`, `link`, `articleSignals`, `topics`, `claims`) passes through too.
   return {
     ...withMedia(base, input, seen, scores),
     signals,
-    // A visible "signs of AI generation" hit is a driver like any other → level and explanation must include it.
-    overall: changed ? overall(signals) : base.overall,
-    explanation: changed ? buildExplanation(signals, input.kind === "transcript") : base.explanation,
-    explanations: changed ? buildExplanations(signals, input.kind === "transcript") : base.explanations,
     source: "combined",
     // Videos: we saw one still frame, not the video → coverage stays whatever the text/speech side says.
     coverage: onlyImages && seen.seen >= input.item.media.length ? "full" : hasMessage && coverageOf(input) === "insufficient" ? "text_only" : base.coverage,
