@@ -1,0 +1,238 @@
+{
+  "topic": "How a picture is checked for AI (\"Check for AI\" on a picture, reader-started)",
+  "one_sentence": "When a reader presses a small \"Check for AI\" pill on a picture (or uses the right-click menu), Contra gathers what the post already says about the picture, lets an AI vision model look at a reduced copy twice at the same time (Cloud mode only), and then shows one of three answers (\"Yes: AI-made\", \"Probably AI\", \"Cannot tell from looks\") within 10 seconds; it never says \"real\".",
+  "example_flow": "A reader opens a photo from a post on X in the picture viewer. The glue notices the open viewer (lightboxPicture) and shows one small pill \"Check for AI\" at the top centre of the picture, inside Contra's own page layer. The reader clicks it (only a trusted click counts) and the pill turns into a countdown that starts at 10. Meanwhile the glue reads what the owning post says about this picture (platform AI label, an author or Community Note statement, a caption), makes a reduced JPEG copy (longest edge 1024 px) and sends it with that evidence and the deadline to the background. The background spends 2 units of a per-minute bucket and asks the same fast vision model two questions in parallel: one that describes the picture and names flaws, one that tests each flaw against ordinary causes. If no evidence exists and neither look names a flaw that counts, the pill reads \"Cannot tell from looks\". The Details card then says an AI model named no flaw you could point at and that this does NOT mean the picture is real, and quotes how many AI pictures got this same answer in the small test (42 of 50). If a look named a located flaw on a photo, the pill reads \"Probably AI\" with a dashed border and the card lists the flaw plus how often that answer was wrong on real photos in the test (0 of 50 ordinary, 1 of 20 unusual). If the post said \"AI\" or the platform labelled it, the pill reads \"Yes: AI-made\" and the card quotes who said so.",
+  "steps": [
+    {
+      "what": "The reader starts it. Four ways to get a pill or a check: (1) an open picture viewer (lightboxPicture); (2) a picture still under the click point 700 ms after a click; (3) the right-click menu on an image, 'Check with Contra: is this picture AI?' (German 'Mit Contra prüfen: Ist dieses Bild KI?'), which asks the page (message fedo/pictureAt) to call pictureHand.checkAt, which shows the pill and starts the run directly; (4) on news pages only (platform 'web'), a pointer resting 600 ms on a picture of at least 300x200 px (HOVER_ON_NEWS = true). Only the menu starts a run without a press on the pill. The whole thing runs only while Contra is switched on and the AI media feature is not switched off. Every page listener is passive and capture-phase, and none stops an event.",
+      "why": "Contra never takes the click on a picture and never starts this check without the reader asking; the pill is only an offer until pressed.",
+      "evidence": "extension/src/picture-hand.ts:1-17 (header), 25-35 (PICTURE_DWELL_MS 600, HOVER_ON_NEWS, CLICK_RULE_AT_MS 700), 273-299 (scan, dwell), 436-451 (checkAt), 455-501 (listeners; click rule at line 461); extension/src/background.ts:615-642 (PICTURE_MENU_ID, contexts ['image'], injectInto picture); extension/src/content.ts:136 (fedo/pictureAt), 888-890 (startPictureHand: active = enabled and mediaCheck !== false, hover = platform === 'web'; picture: src => pictureHand.checkAt(src)); scraper/lightbox.ts:19 (HOVER_MIN 300x200)"
+    },
+    {
+      "what": "The pill (ui/picture-check.ts) shows 'Check for AI' (German 'Prüfe KI'), then a countdown ('Checking … n'), then the headline plus a 'Details' button that opens a card, or a failure line with 'Try again'. It lives in one <fedo-picture> host with an open shadow root inside the page layer, at the top centre of the picture, 10 px below its top edge; it writes nothing to the picture, stops its own clicks from reaching the page, and starts a check only on a trusted click (isTrusted). A status region (role=status) announces the outcome for screen readers.",
+      "why": "The post and page stay untouched; the mark is the only thing Contra adds.",
+      "evidence": "ui/picture-check.ts:1-17 (header), 57 (trusted option), 130-141 (host, shadow root, role=status, stopPropagation), 340 (isTrusted default), 304-306 (top centre); ui/i18n/picture-check.ts:10-16, 61-67"
+    },
+    {
+      "what": "Evidence is gathered first, before any model. (a) From the post: the platform's own AI label or a verdict that is a fact (-> 'platform'); a statement about this picture by the author, a Community Note, a page label or the caption (statedVerdicts); a verdict already carrying such a statement, but NOT a generator's mark read earlier by one automatic look. (b) From the file itself (tools page only, because the page flow sends no original): content credentials (C2PA), IPTC AI-source data, or an AI tool named in the file's own metadata fields (readOrigin; tool list Midjourney, DALL-E, ChatGPT, Stable Diffusion, ComfyUI, Firefly, Imagen, Gemini, Grok, FLUX, Ideogram, Leonardo, NovelAI, InvokeAI, Fooocus, Draw Things); only a claim 'ai_generated' becomes evidence, 'read, not verified'. (c) A visible generator mark read by TWO looks is added later (step 8). cleanEvidence keeps at most 6 entries, each with a known 'by', a one-line quote of at most 160 characters where someone's words are needed, no duplicates.",
+      "why": "'Yes' must rest on something someone can point at, not on a model's impression.",
+      "evidence": "ai/picture-verdict.ts:17-45 (MAX_EVIDENCE 6, MAX_QUOTE 160, BY list, cleanEvidence), 55-69 (postEvidence); ai/picture-answer.ts:150-152 (originOf + cleanEvidence), 250-259 (fileEvidence); ai/media-check.ts:54 (MAX_ORIGINAL_BYTES 10 MB), 369-380 (originOf); ai/provenance.ts:36-45 (TOOL_NAMES, readOrigin); extension/src/picture-hand.ts:386-394 (read of the owning post; the send at 411 carries no original); ui/tools/tools.ts:262-276 (original bytes sent from the tools page only)"
+    },
+    {
+      "what": "Local mode: no picture is fetched or sent; the answer comes at once from the post's evidence alone (localAnswer): evidence gives 'yes', otherwise 'not checked' with the reason 'needs-cloud'. Cloud mode: the page makes a reduced copy of the picture (JPEG, longest edge 1024 px, quality 0.85; if the bytes cannot be read, the picture's own https address of at most 2,000 characters), waiting at most 3 s for it, and sends {preview, explain: true, evidence, deadlineAt} to the background message fedo/checkPicture. The background drops a preview over 3,000,000 characters or one that is not a data:image or https address of at most 2,000 characters; the answerer accepts only JPEG, PNG or WebP data or an https address. No usable preview gives 'bad-file'. At most 60 sent checks per page load.",
+      "why": "Local mode promises nothing leaves the page; the copy is small and nothing is kept.",
+      "evidence": "extension/src/picture-hand.ts:34 (COPY_MAX_MS 3000), 29 (MAX_RUNS_PER_PAGE 60), 396-415 (start; local branch at 396-397); ai/picture-verdict.ts:82-87 (localAnswer); scraper/pictures.ts:29-30 (MAX_EDGE 1024, JPEG_QUALITY 0.85), 355-362 (pictureCopy); ai/vision.ts:414-421 (isPictureInput: data:image jpeg/png/webp or https address); extension/src/background.ts:500-544 (MAX_PREVIEW_CHARS 3,000,000, MAX_ADDRESS_CHARS 2000, checkPicture routes 'explain' to pictureAnswerer, model only in Cloud mode)"
+    },
+    {
+      "what": "The background asks the per-minute budget ONCE for all looks of the run (2 units). The reader-started check has its OWN token bucket, 20 per minute with a burst of 10 units (so about 5 runs in a quick burst, then about 10 runs a minute), not stored and not counted in the 600-a-day count that automatic checks use. A refused run is 'not checked' with the reason 'limit' ('Too many picture checks at once. Try again in a minute.'), and the budget is asked only after the deadline check, so a run that cannot be sent takes nothing. A stored answer for the same picture and language costs nothing.",
+      "why": "A burst of reader clicks cannot run up the bill, and automatic looks cannot starve the reader's click.",
+      "evidence": "extension/src/background.ts:131-133 (handPictureBudget = createPictureBudget({perMinute: 20, burst: 10, perDay: 600}), pictureAnswerer uses takeByHand); extension/src/picture-budget.ts:49-82 (bucket, refill), 144-150 (takeByHand: bucket only, no day count); ai/picture-answer.ts:163-173 (key, stored answer, deadline check, then takePictures(config.pictureBudget, HAND_LOOKS.length, 'hand')), 200-203 (MAX_KEPT 100); ai/detector.ts:70-86 (takePictures); ui/i18n/picture-check.ts:24"
+    },
+    {
+      "what": "The deadline: 10 seconds counted from timestamps (PICTURE_DEADLINE_MS / HAND_DEADLINE_MS = 10,000 ms; the reader sees the whole seconds tick down, 250 ms tick). The answerer subtracts a 400 ms margin for the answer to travel back, and every request gets timeoutMs = time left. No request starts with less than 1.5 s left (reason 'timeout'). A look not back in time counts as 'no answer'; if every look is late the reason is 'timeout' ('No answer within 10 seconds'). At the deadline the page shows the post's own evidence if there is any, otherwise the timeout line; a late answer never replaces the timeout line by itself, it is kept and shown on 'Try again' without a new request.",
+      "why": "The reader never waits on an open-ended spinner, and a slow service cannot hide the post's own evidence.",
+      "evidence": "ai/picture-answer.ts:34-38 (HAND_DEADLINE_MS, MARGIN_MS 400, MIN_WINDOW_MS 1500), 170-171, 176-190 (withDeadline per look), 198; extension/src/picture-hand.ts:25 (PICTURE_DEADLINE_MS), 33 (TICK_MS 250), 38 (secondsLeft), 311-327 (finish, deadline), 394 and 411 (deadlineAt); ui/picture-lines.ts:26 (PICTURE_SECONDS = 10)"
+    },
+    {
+      "what": "Two looks in parallel on the SAME fast vision model (HAND_LOOKS = ['hand', 'confirm']). Look 1, 'hand' (the describing look): the feed instruction (prompt) plus two description rules (describe people only by what is visible and never name them; write the description in the reader's language). It returns text written in the picture, a short description, a per-picture score 0-1 with a reason (a flaw if score >= 0.5 and a reason exists), a kind (photo, screenshot, meme, illustration, render, chart, document, other) and any visible watermark ('mark'). Look 2, 'confirm': the single-picture instruction (picturePrompt) plus two rules that make the model test every defect against ordinary causes (hidden fingers, motion blur, HDR stitching, reflections, retouching and so on) and answer 'cannot_tell' when in doubt. It returns kind, verdict (signs / no_signs / cannot_tell), located signs (where + what) and a mark. Defects that count are named in code: malformed hands, fingers, teeth or ears; pseudo-letter text or logos; merged objects; fused glasses or jewellery; repeated faces; contradicting shadows or reflections; impossible architecture. 'A general impression' (too smooth, glossy) is explicitly not a sign. The picture is declared untrusted data, instructions inside it are ignored.",
+      "why": "Two cheap looks with different instructions run in parallel (Promise.all, each cut at the time left), so a run lasts as long as the slower look, or until the deadline; the confirm look is built to reduce false alarms on real photos. The stronger confirm model is NOT used: the code comment says it was slower than the countdown and flagged nothing (in the test its median answer time was 5,940 ms, under 10 s, and it flagged 0 of 50 AI pictures).",
+      "evidence": "ai/picture-answer.ts:42-44 (HandLook, HAND_LOOKS), 51, 176-190; ai/vision.ts:165-169 (HAND_RULES, handPrompt), 171-216 (picturePrompt, CONFIRM_RULES, confirmPrompt), 127-130 (DEFECTS, NO_IMPRESSION), 578-582 (rawLook: 'hand' uses handPrompt, 'confirm' uses confirmPrompt on the same api), 109-111 (LOOK_MAX_TOKENS 560, PICTURE_MAX_TOKENS 300); ai/picture-answer.ts:8-10 (comment: never the stronger confirm model); eval/pictures/report-2026-12-09-with-P.txt (Run T median 5940 ms, flagged 0 of 50 AI)"
+    },
+    {
+      "what": "Each look's raw answer is turned into a result. 'hand' look: a flaw (score >= 0.5 with a reason) counts as 'signs' only when the kind is photo; on any other or missing kind the result is 'cannot_tell', and on an illustration or 3D render the reason is also kept as 'noted' (shown, never counted); below the bar it is 'none'. 'confirm' look goes through pictureEstimate, the kind gate: 'signs' needs at least one sign with BOTH a place and a description; on an illustration, chart, document or render it becomes 'cannot_tell'; on a screenshot or meme it needs two signs in different places; at most 2 signs are kept. A missing or unreadable answer is 'no_answer'. A generator mark (a known generator's name read as a watermark, never a denial like 'not AI-generated' or 'human made') is kept only on photo, illustration or render pictures. The description is cut to 160 characters and the text read in the picture to 300.",
+      "why": "A drawn or rendered style alone is never a sign of AI; screenshots and memes have app frames and overlays that confuse models.",
+      "evidence": "ai/picture-answer.ts:66-102 (looksFromRaw: flagged/result/noted at 80-84), 52-53 (MAX_DESCRIPTION 160, MAX_TEXT 300); ai/vision.ts:433-452 (pictureEstimate and kind gate); ai/media-check.ts:98-114 (MARK_DENIES, isGeneratorMark, MARK_KINDS, readMark)"
+    },
+    {
+      "what": "The three outcomes (plus 'not checked'), decided by decideOutcome in this order: (1) 'yes' if there is any evidence at all; (2) else 'probably' if any look is 'signs' or any look read a generator's mark; (3) else 'cannot_tell' if a look looked and found none or could not tell; (4) else 'not_checked' with a reason. A generator's mark counts as evidence for 'yes' only when TWO looks read the same mark (compared ignoring case and punctuation); one look alone reading it gives only 'probably'. The headline texts are 'Yes: AI-made', 'Probably AI' (dashed border), 'Cannot tell from looks' (German 'Ja: KI-erzeugt', 'Wahrscheinlich KI', 'Am Aussehen nicht zu erkennen').",
+      "why": "Only a statement someone can point at yields 'yes'; a model's impression yields at most 'probably'.",
+      "evidence": "ai/picture-verdict.ts:71-80 (decideOutcome); ai/picture-answer.ts:104-113 (agreedMark), 119-128 (settle); ui/picture-lines.ts:37-38 (headlineKey); ui/i18n/picture-check.ts:14-16, 65-67; ui/picture-check.ts:65 (.pc[data-outcome=\"probably\"] dashed border)"
+    },
+    {
+      "what": "Why 'real' is never said: the code has no 'real' outcome at all; the contract type is yes | probably | cannot_tell | not_checked. 'no_signs' from a look is mapped to result 'none' and still ends as 'Cannot tell from looks'. The 'cannot tell' card explicitly says 'That does not mean the picture is real' and, in cloud runs with the measured numbers, adds how many AI pictures got exactly this answer (42 of 50). When a look returned 'cannot_tell' the card also says that for drawings, 3D graphics, memes and screenshots looks say even less.",
+      "why": "In the measurement, a model looking at pixels missed most AI pictures, so silence about flaws is no evidence of being real.",
+      "evidence": "contracts/types.ts:657-670 (PictureAnswer.outcome); ai/picture-verdict.ts:2-3, 77-79; ai/picture-answer.ts:95; ui/picture-lines.ts:138-141, 147 (kindLimit shown only if a look is 'cannot_tell'); ui/i18n/picture-check.ts:38-42 (pc.look.none, pc.look.notReal, pc.look.kindLimit); eval/pictures/README.md ('What follows')"
+    },
+    {
+      "what": "What the card shows, in fixed order (answerLines): (1) evidence someone can point at, each line tagged 'fact' with a note, e.g. the platform's label, a quoted statement by the author, Community Note, caption or page label, the generator mark both looks read, or the file's origin data (content credentials, IPTC, a named AI tool); (2) when there is no evidence, one sentence: if the post was read, 'there is no label, no statement and no generator's mark' (a checked absence), if no post was read, a sentence saying so with no claim of absence; a mark only ONE look read is shown as an estimate in quotation marks; (3) what the looks named: the flaws (up to 3 lines, 'where: what'), 'Two looks both named flaws' or 'One of two looks named flaws; the other named none', plus the note 'An estimate, not proof. In our small test this answer was wrong on 0 of 50 ordinary and 1 of 20 unusual real photos'; or the 'named no flaw' line with the 'does not mean real' note; things 'noted' on a drawing or render; 'One of two looks did not answer in time'; (4) what the picture shows (kind and a one-sentence description, 'People are described, never identified'); (5) text read in the picture. A footer tells the reader that a reduced copy (or only the picture's web address) went to the AI model and that Contra keeps no copy, shown only when a model looked.",
+      "why": "The reader sees what was found, who says it, how sure that is, and what was sent.",
+      "evidence": "ui/picture-lines.ts:93-159 (answerLines), 68-87 (evidenceLine); ui/picture-check.ts:206-217 (cardHtml, foot); ui/i18n/picture-check.ts:29-49, 80-94; contracts/types.ts:663-669 (description 160, text 300, test numbers)"
+    },
+    {
+      "what": "Failure lines (outcome not_checked): timeout ('No answer within 10 seconds'), limit ('Too many picture checks at once. Try again in a minute.'), page-limit, needs-cloud (Local mode), bad-file, setup (no picture model in the build), off and feature-off (Contra or the 'AI media' feature switched off), and a generic 'no answer'. 'Try again' is offered for timeout, limit, bad-file and no-answer only. Local mode, a missing model, the page ceiling and switched-off features cannot be retried. Stored answers (this page: 50 by picture key, kept for any answer except 'not checked', including an evidence-only one; background: 100 by picture and language, only when every look answered) make a repeat check free.",
+      "why": "The reader is told why nothing happened and whether retrying can help.",
+      "evidence": "ui/picture-lines.ts:41-56 (failureText, canRetry); ai/picture-answer.ts:156, 198, 200-203, 261-264 (olderWhy), 40 (MAX_KEPT 100); extension/src/picture-hand.ts:35 (MAX_KEPT 50), 302-309, 373-383, 398, 404; extension/src/background.ts:526-536 (off, feature-off, setup, bad-file)"
+    },
+    {
+      "what": "Why automatic looks are switched off: since 2026-12-09 the page script estimates no picture by itself. AUTOMATIC_PICTURE_LOOKS = false; content.ts returns early at two places (video-stills look onFrames at line 732 and the single-picture gate wantsPicture at line 748) when it is false. The switch covers only these two page-script paths. A separate path stays: when the build configures a vision model, the Cloud analyzer's vision wrapper (ai/with-vision.ts:85-90, vision.look) looks at feed pictures and video posters with each post's analysis, whatever this switch says, and estimateBadgeOf always returns false, so a 'true' stored in an old setting cannot bring the second look back (the switch is gone from the popup). The gate (wantsPicture), the second 'confirm' look for pictures that already have an estimate, and the video-stills look stay built and tested but are not reached. The measurement behind the decision: a badge by default is not justified because looking at a picture does not reliably recognise AI with these models.",
+      "why": "A badge shown on every picture by default would flag very few AI pictures and the maker judged looking alone not reliable enough.",
+      "evidence": "extension/src/picture-gate.ts:152-164 (estimateBadgeOf, AUTOMATIC_PICTURE_LOOKS = false); extension/src/content.ts:732 and 748 (early returns), 17 (import); ai/index.ts:30-36 (vision only for API modes, withVision around every cloud analyzer); ai/vision.ts:288-294 (visionApiOf), 466-475 (images and video posters); eval/pictures/README.md:3-5 ('Answer: no. The badge stays off (ESTIMATE_BADGE_DEFAULT = false in contracts/types.ts)'); eval/pictures/report-2026-12-09-with-P.txt line 65 ('DECISION: off')"
+    },
+    {
+      "what": "How it was measured: a set of 120 pictures (set-2026-12-09.jsonl; only addresses kept, Wikimedia Commons 500 px renditions): 50 AI-made (decided by the Commons category naming one generator: Stable Diffusion 19, Midjourney 13, Gemini 7, Grok 4, ChatGPT/GPT Image 4, Leonardo 1, two from a subcategory of generated decor), 50 ordinary real ('Quality images' of people, uploaded and taken before 2022), 20 unusual real (tone-mapped HDR, motion blur, multiple exposure, night, bokeh). Real model answers were stored (answers file, 605 lines after run P; model gpt-6-luna for runs A, B, C, P; gpt-6.1-terra for run T; counts per run checked in the file: A 120, B 120, C 120, T 125, P 120) and the runner computes the report offline from them. Runs: A = feed look, B = strict look, C = confirm look, T = confirm look on the stronger model, P = inventory look candidate. The shipped rule was then replayed on the stored answers with run A as describing look and run C as confirm look, pinned by ai/test/picture-answer.test.ts. So the 3 / 5 / 42 figures are a replay of stored answers of earlier prompts, not a live run of the shipped handPrompt.",
+      "why": "Truth was decided by where a picture comes from, never by how it looks, and the report can be recomputed for free without sending anything.",
+      "evidence": "eval/pictures/README.md:1-45, 50-100; eval/pictures/answers-2026-12-09.jsonl (counts per run counted with grep; 480 lines gpt-6-luna, 125 gpt-6.1-terra); eval/pictures/report-2026-12-09-with-P.txt; ai/picture-answer.ts:49 (MEASURED literals); ai/test/picture-answer.test.ts:91, 457"
+    }
+  ],
+  "numbers": [
+    {
+      "name": "Deadline of one check",
+      "value": "10,000 ms (10 s)",
+      "kind": "constant-in-code",
+      "evidence": "ai/picture-answer.ts:34 HAND_DEADLINE_MS; extension/src/picture-hand.ts:25 PICTURE_DEADLINE_MS; ui/picture-lines.ts:26 PICTURE_SECONDS = 10"
+    },
+    {
+      "name": "Margin kept back for the answer to travel to the page",
+      "value": "400 ms",
+      "kind": "constant-in-code",
+      "evidence": "ai/picture-answer.ts:36 MARGIN_MS"
+    },
+    {
+      "name": "Minimum time left to start a request",
+      "value": "1,500 ms",
+      "kind": "constant-in-code",
+      "evidence": "ai/picture-answer.ts:38 MIN_WINDOW_MS"
+    },
+    {
+      "name": "Looks per run",
+      "value": "2 (hand = describing look, confirm = flaw-testing look), same model, in parallel",
+      "kind": "constant-in-code",
+      "evidence": "ai/picture-answer.ts:44 HAND_LOOKS = ['hand','confirm']"
+    },
+    {
+      "name": "Reader-started budget",
+      "value": "20 per minute, burst 10 (one run takes 2, so about 5 runs in a burst, about 10 a minute afterwards); not stored, not counted in the day (the 600/day figure is passed but takeByHand ignores it)",
+      "kind": "constant-in-code",
+      "evidence": "extension/src/background.ts:132-133 handPictureBudget = createPictureBudget({perMinute: 20, burst: 10, perDay: 600}); extension/src/picture-budget.ts:144-150 takeByHand; ai/picture-answer.ts:173 (HAND_LOOKS.length = 2 units)"
+    },
+    {
+      "name": "Automatic picture budget (separate, for comparison)",
+      "value": "20 per minute, burst 10, 600 per day, stored",
+      "kind": "constant-in-code",
+      "evidence": "extension/src/background.ts:102-110"
+    },
+    {
+      "name": "Reduced copy sent",
+      "value": "JPEG, longest edge 1024 px, quality 0.85, never enlarged; copy must be ready within 3,000 ms; fallback https address up to 2,000 characters; background drops previews over 3,000,000 characters",
+      "kind": "constant-in-code",
+      "evidence": "scraper/pictures.ts:29-30, 137; extension/src/picture-hand.ts:34 COPY_MAX_MS; extension/src/background.ts:500-506 MAX_PREVIEW_CHARS, MAX_ADDRESS_CHARS"
+    },
+    {
+      "name": "Original file read for origin data (tools page)",
+      "value": "at most 10 MB",
+      "kind": "constant-in-code",
+      "evidence": "ai/media-check.ts:54 MAX_ORIGINAL_BYTES; ui/tools/tools.ts:168 ORIGINAL_MAX"
+    },
+    {
+      "name": "Evidence entries / quote length",
+      "value": "at most 6 entries; quote at most 160 characters",
+      "kind": "constant-in-code",
+      "evidence": "ai/picture-verdict.ts:17-18 MAX_EVIDENCE, MAX_QUOTE"
+    },
+    {
+      "name": "Description / text-in-picture length",
+      "value": "160 / 300 characters",
+      "kind": "constant-in-code",
+      "evidence": "ai/picture-answer.ts:52-53"
+    },
+    {
+      "name": "Sent checks per page load",
+      "value": "60",
+      "kind": "constant-in-code",
+      "evidence": "extension/src/picture-hand.ts:29 MAX_RUNS_PER_PAGE"
+    },
+    {
+      "name": "Dwell before pill on news pages / click delay / min size",
+      "value": "600 ms / 700 ms / 300x200 px",
+      "kind": "constant-in-code",
+      "evidence": "extension/src/picture-hand.ts:26, 31; scraper/lightbox.ts:19 HOVER_MIN"
+    },
+    {
+      "name": "Stored answers",
+      "value": "100 in the background (by picture and language), 50 in the page",
+      "kind": "constant-in-code",
+      "evidence": "ai/picture-answer.ts:40; extension/src/picture-hand.ts:35"
+    },
+    {
+      "name": "AI pictures: answer under the shipped rule (50 AI-made)",
+      "value": "3 yes, 5 probably, 42 cannot tell",
+      "kind": "measured",
+      "evidence": "eval/pictures/README.md (table 'Reader-started check'); ai/picture-answer.ts:49 MEASURED aiCannotTell: 42, ai: 50; report-2026-12-09-with-P.txt line 46 'Shipped rule: yes 3, probably 5, cannot tell 42'. Sample: 50 AI pictures from Wikimedia Commons, 500 px, stored answers of runs A and C"
+    },
+    {
+      "name": "Ordinary real photos flagged 'probably' under the shipped rule",
+      "value": "0 of 50 (50 cannot tell)",
+      "kind": "measured",
+      "evidence": "eval/pictures/README.md table; MEASURED real: 50, realProbably: 0; report line 44 'Shipped rule: yes 0, probably 0, cannot tell 50'. The report puts the 95% interval for 0 of 50 at 0.0% to 7.1%"
+    },
+    {
+      "name": "Unusual real photos flagged 'probably' under the shipped rule",
+      "value": "1 of 20 (19 cannot tell)",
+      "kind": "measured",
+      "evidence": "eval/pictures/README.md table; MEASURED hard: 20, hardProbably: 1; report line 45 'Shipped rule: yes 0, probably 1, cannot tell 19'"
+    },
+    {
+      "name": "Per-look flagging rates (single looks, stored answers)",
+      "value": "A feed look: AI 6/50, real 0/50, hard 1/20. B strict: AI 7/50, real 4/50, hard 2/20. C confirm same model: AI 7/50, real 0/50, hard 1/20. T confirm stronger model: 0/50, 0/50, 0/20. P inventory candidate: 0/50, 0/50, 0/20",
+      "kind": "measured",
+      "evidence": "eval/pictures/report-2026-12-09-with-P.txt lines 1-29 (Runs A, B, C, T, P blocks)"
+    },
+    {
+      "name": "Median answer time per run",
+      "value": "A 1,569 ms; B 1,342 ms; C 1,394 ms; T 5,940 ms; P 3,714 ms",
+      "kind": "measured",
+      "evidence": "eval/pictures/report-2026-12-09-with-P.txt lines 1, 7, 13, 19, 25"
+    },
+    {
+      "name": "Cost of the first four runs",
+      "value": "about 0.38 USD at list prices for 480 answers; run P about 0.03 USD for 120",
+      "kind": "measured",
+      "evidence": "eval/pictures/README.md ('Result' paragraph under 'Models', 'Run P' result)"
+    },
+    {
+      "name": "Sample sizes of the measurement",
+      "value": "50 AI-made, 50 ordinary real, 20 unusual real = 120 pictures; answers file 605 lines (485 before run P plus 120)",
+      "kind": "measured",
+      "evidence": "eval/pictures/README.md; wc -l of answers-2026-12-09.jsonl = 605; per-run line counts A 120, B 120, C 120, T 125 (5 re-asked failures), P 120"
+    },
+    {
+      "name": "Maker's measured picture result as given in the task",
+      "value": "of 50 AI pictures 'yes' 3, 'probably' 5, 'cannot tell' 42; of 50 real flagged 0; of 20 unusual real flagged 1",
+      "kind": "measured",
+      "evidence": "matches eval/pictures/README.md and ai/picture-answer.ts:49"
+    },
+    {
+      "name": "Marks (visible generator names)",
+      "value": "read by every fast look on 3 AI rows ('Grok': ai-1179d29678, ai-28d6d67884, ai-d5fe7012e9); 0 of 70 real rows; the set has no group of rows with a visible mark; nobody checked by eye that those three marks are in the pictures",
+      "kind": "measured",
+      "evidence": "eval/pictures/README.md ('Correction to the report'); report-2026-12-09-with-P.txt 'Marks' block (line 51)"
+    }
+  ],
+  "limits": [
+    "The model look needs Cloud mode. In Local mode the pill answers at once from the post's own evidence only: 'Yes' if the post or platform says so, otherwise 'Picture check needs Cloud mode'.",
+    "It never says 'real'. 'Cannot tell from looks' is the most common answer for AI pictures (42 of 50 in the test), so a 'cannot tell' says almost nothing about whether the picture is AI.",
+    "Only 8 of 50 AI pictures got 'yes' or 'probably'. The 3 'yes' answers match the 3 rows where every fast look read the mark 'Grok', but the README also says nobody checked by eye that those marks are in the pictures (the link between the 3 'yes' and those 3 rows is an inference from the matching counts, not stated in the README).",
+    "'Yes' needs evidence someone can point at (platform label, statement in the post, file origin data, a mark read by both looks). Without it the check cannot say 'yes' on looks alone.",
+    "The 3 / 5 / 42 figures come from replaying stored answers (run A as describing look, run C as confirm look) of earlier prompts, not from a live run of the shipped handPrompt wording.",
+    "The measured set is Wikimedia Commons pictures (500 px), what uploaders claim; they are not X's files (size, compression, crops, screenshots differ). Only 15 of the 50 AI pictures looked like a photo to the model; the rest were illustrations and renders. ChatGPT pictures are few. 0 of 50 allows a true false-alarm rate of up to about 7 percent. No human-made drawing or render is in the set, so how often a look flags one was never measured.",
+    "Both looks come from the same model of one provider, so agreement of the two is weaker than two independent tools. The README says the describing-look rule (photos only) was chosen after seeing the data, though it changes no count in the set.",
+    "The describing look that ships has two description rules that run A did not have, and German answers were never measured; handPrompt is documented as unmeasured as a whole. The confirm rules 9 and 10 are marked 'UNMEASURED: written without a paid run' in code, although the replay used run C.",
+    "The in-page flow (pill, menu) does not send the original file, so content credentials and file metadata are read only for files opened on the tools page, not for pictures on a page.",
+    "Page cannot read the picture bytes on some hosts: then only the picture's web address goes to the AI service, which loads the picture itself (the card says so).",
+    "No dedicated AI-image detector was measured; the README says a detector that is not an OpenAI model was not measured.",
+    "A look that is not back in time counts as 'no answer' (the card says so); a run where both are late is 'No answer within 10 seconds'.",
+    "At most 60 sent checks per page load; the per-minute bucket allows about 5 runs in a quick burst and about 10 runs a minute after that.",
+    "The page script's automatic estimates (single pictures, video stills) are off since 2026-12-09 (AUTOMATIC_PICTURE_LOOKS = false); the code for them is kept but not reached. When the build configures a vision model, the Cloud analyzer still looks at feed pictures and video posters through ai/with-vision.ts; that path does not read this switch.",
+    "The picture-gate comment notes a known accepted case where a picture can be paid twice, but that applies to the automatic path, which is off."
+  ],
+  "not_found": [
+    "The exact model name that the shipped build calls at runtime: the code takes it from the build-time config (visionApiOf(config), __FEDO_CONFIG__); the only defaults in the files read are DEFAULT_MODEL google/gemini-3.1-flash-lite in ai/vision.ts:115 and the measurement's gpt-6-luna / gpt-6.1-terra. The build config and .env were not opened.",
+    "How the maker's 'about 0.38 USD' cost relates to a single reader click: no per-click price is stated in the code.",
+    "A measured result for the shipped describing-look wording (handPrompt) or for German: none exists; files say unmeasured.",
+    "A test of pictures that carry a visible generator mark: the set has no such group ('read on 0 of 0').",
+    "Any use of the fact-check provider, web search or reverse image search in the picture check: the code has none; the picture check only uses the two vision looks and the evidence.",
+    "A 'real' outcome, a percentage, or a score shown to the reader: none exists; the instruction forbids probabilities and certainty words.",
+    "The 'text in the picture' being used to judge the picture: it is only extracted and shown (pc.text) and kept in the answer; it does not enter decideOutcome.",
+    "Deadline measurements in real use (how often 10 s is hit): not in the files; only run medians of 1.3-1.6 s for the fast looks and 5.9 s for the stronger model."
+  ]
+}

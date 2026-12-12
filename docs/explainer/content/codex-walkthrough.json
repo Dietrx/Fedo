@@ -1,0 +1,674 @@
+{
+  "de": {
+    "intro": "Am Ende eines Beispielposts auf X steht „Share before this gets deleted!“. An diesem Satz kannst du verfolgen, wie Contra einen Hinweis auf Zeitdruck findet, wann es dafür einen Dienst fragt und wofür du einen eigenen Check startest.",
+    "parts": [
+      {
+        "id": "structure",
+        "question": "Wie kommt der Hinweis unter einen Beitrag?",
+        "short": "Contra teilt die Arbeit auf. Ein Teil liest die Seite, ein anderer untersucht die Wörter, ein dritter zeichnet den Hinweis. Alle drei erkennen den Beitrag an derselben Kennung, auch wenn auf der Seite inzwischen etwas Neues steht.",
+        "steps": [
+          "Der Seitenleser für X erkennt einen Beitrag an seinem Element auf der Seite und dem Link zum Beitrag. Er kann Angaben aus einer Antwort übernehmen, die X ohnehin geladen hat, oder sie aus der angezeigten Seite lesen.",
+          "Ein Beispiel aus den Testdaten endet mit „Share before this gets deleted!“, also „Teile das, bevor es gelöscht wird!“. Der Leser liefert Text, Konto, Kennung und vorhandene Medien zusammen mit der Stelle, an der der Beitrag auf der Seite steht.",
+          "Das Seitenskript merkt sich diese Stelle und schickt die Beitragsdaten an den Hintergrundteil der Erweiterung. Dieser liest die Einstellung für Lokal oder Cloud und schaut nach, ob für diesen Beitrag schon eine passende Antwort vorliegt.",
+          "Im lokalen Regelwerk ist „share before“ ein konkreter Treffer für Zeitdruck. Die Auswertung kann daher neben der Stärke des Hinweises auch die Fundstelle zurückgeben.",
+          "Das Seitenskript ordnet die Antwort wieder dem Beitrag zu, damit die Oberfläche einen kleinen Hinweis an seine Unterkante setzen kann. In den Details kannst du nachlesen, welche Formulierung den Ausschlag gab.",
+          "Der Hintergrundteil sammelt den Eintrag fürs Protokoll unabhängig von der Anzeige. Wenn du auch die Behauptung über Kriminalität im selben Beispiel prüfen möchtest, startest du dafür einen eigenen Faktencheck."
+        ],
+        "files": [
+          {
+            "path": "scraper/platforms/x.ts",
+            "what": "Hier liest Contra einen Beitrag auf X."
+          },
+          {
+            "path": "contracts/fixtures.ts",
+            "what": "Hier steht der Beispielbeitrag mit dem Aufruf zum Teilen."
+          },
+          {
+            "path": "contracts/types.ts",
+            "what": "Hier ist festgelegt, welche Felder ein Beitrag und eine Antwort haben."
+          },
+          {
+            "path": "extension/src/content.ts",
+            "what": "Hier bleiben Antwort und Stelle auf der Seite zusammen."
+          },
+          {
+            "path": "extension/src/background.ts",
+            "what": "Hier werden Modus, gespeicherte Ergebnisse und Protokoll verwaltet."
+          },
+          {
+            "path": "ai/lexicon.ts",
+            "what": "Hier steht das Wortmuster für „share before“."
+          },
+          {
+            "path": "ui/index.ts",
+            "what": "Hier werden der Hinweis und seine Details angezeigt."
+          }
+        ],
+        "limits": [
+          "Ein zugeklappter Beitrag kann nur teilweise vorliegen. Die Auswertung kennt dann möglicherweise den entscheidenden nächsten Satz nicht.",
+          "Das Beispiel stammt aus dem Projekt. Auf einem echten Beitrag hängen die sichtbaren Markierungen auch von deiner Empfindlichkeitseinstellung und dem verfügbaren Platz ab."
+        ]
+      },
+      {
+        "id": "decisions",
+        "question": "Wie erkennt das Entscheidungsmodell, in welchen Rahmen ein Text etwas stellt?",
+        "short": "Contra bildet weder vor den Fragen noch für die Gesamtstufe Cluster. Die Gruppen bestimmen zum Beispiel die Farbe eines Hinweises. Für die Erkennung zählt die einzelne Frage. Bei Angst etwa geht es darum, ob jemand eine Bedrohung als Argument einsetzt.",
+        "steps": [
+          "Die Anfrage zum ganzen Beitrag enthält 15 Textfragen. Sie betreffen Politik als Thema, politische Einflussnahme, Angst, Empörung, Gruppengegensätze, Sündenböcke, Zeitdruck, Übertreibung, Verschwörungen, unbelegte Behauptungen, persönliche Angriffe, Entmenschlichung, Aufrufe zu Likes oder Shares, Werbung und formelhafte Massenware.",
+          "Im selben Aufruf geht es auch um Ton, Themen, Werbung und Textsorte, bei gewöhnlichen Beiträgen zusätzlich um Wahl, Spendenaufruf, Bürgeraktion und Rechtsfall. Ein vollständig gelesener Artikel ab 80 Wörtern bekommt eine Frage zur Einseitigkeit.",
+          "Bei keinem oder nur einem geeigneten Satz genügt die Anfrage zum ganzen Beitrag. Sonst kommen parallel bis zu sechs Satzanfragen mit je 14 Textfragen hinzu, ohne die Frage zur Massenware.",
+          "Bei langen Texten haben eine gesonderte Überschrift und lokal auffällige Sätze Vorrang. Pro beantworteter Frage kommt eine Zahl zwischen 0 und 1 zurück, bei OpenAI nimmt Contra für Technikwerte die vierte Potenz.",
+          "Wurden alle geeigneten Sätze untersucht und waren es mindestens zwei, deckelt der beste Satzwert plus 0,35 die erste Einschätzung für die jeweilige Technik mit Satzfrage. Wenig Text, spielerischer Ton und schwache lokale Belege können Werte weiter senken.",
+          "Die lokalen Regeln suchen in beiden Sprachen nach Formulierungen und gewichten die eigenen Worte stärker als ein Zitat. Sie liefern möglichst die passenden Wörter als Beleg, sonst kann der am höchsten bewertete Satz dienen.",
+          "Ab 0,5 zählt eine Technik entsprechend ihrem Gewicht, etwa stärker bei Entmenschlichung als bei Zeitdruck und gar nicht bei Politik als Thema. Vom verbleibenden Abstand zu 1 schließt der stärkste gewichtete Treffer seinen vollen Anteil, die weiteren jeweils 65, 45, 30 und danach 20 Prozent ihres Anteils.",
+          "Ohne zählenden Treffer gilt „keine“, sonst „niedrig“, ab 0,48 „mittel“ und ab 0,78 „hoch“. Erkannter Humor kann „hoch“ auf „mittel“ begrenzen."
+        ],
+        "files": [
+          {
+            "path": "ai/questions.ts",
+            "what": "Hier stehen Fragen und Kriterien für Ja und Nein."
+          },
+          {
+            "path": "ai/jev.ts",
+            "what": "Hier werden Anfragen gebündelt, Sätze ausgewählt und Antworten zusammengeführt."
+          },
+          {
+            "path": "contracts/signals.ts",
+            "what": "Politik, emotionale Rhetorik, Glaubwürdigkeit und synthetische Inhalte sind feste Anzeigegruppen."
+          },
+          {
+            "path": "ai/engine.ts",
+            "what": "Hier werden Wortmuster, Fundstellen und Schreibweise lokal ausgewertet."
+          },
+          {
+            "path": "ai/assess.ts",
+            "what": "Hier stehen die Gewichte und Grenzen für die Gesamtstufe."
+          },
+          {
+            "path": "ai/content-filter.ts",
+            "what": "Hier sind die zusätzlichen Modellfragen zum Inhaltsfilter abgeschaltet."
+          },
+          {
+            "path": "ui/theme.ts",
+            "what": "Hier bekommt eine Technik ihre Gruppenfarbe."
+          }
+        ],
+        "limits": [
+          "Scheitert die Anfrage zum ganzen Text, übernimmt das lokale Regelwerk. Scheitert nur eine Satzanfrage, entfällt der Vergleich mit den Satzwerten.",
+          "Eine Stufe beschreibt die Wortwahl. Ob jemand überzeugt wurde, was der Autor beabsichtigte und wie oft die heutige Erkennung im Feed richtigliegt, lässt sich daraus nicht ablesen."
+        ]
+      },
+      {
+        "id": "fact-check",
+        "question": "Wie prüft Contra eine einzelne Behauptung?",
+        "short": "Unter einem Beitrag schlägt Contra dir konkrete Sätze vor. Erst wenn du eine Prüfung auslöst, sucht ein Dienst im Cloud-Modus nach Quellen zu dieser einen Aussage. Ein Hinweis auf Zeitdruck und ein Quellenurteil können deshalb nebeneinanderstehen.",
+        "steps": [
+          "Contra sucht vor Ort nach Sätzen mit Namen, Daten, Zahlen oder Vergleichen. Es entfernt Aufrufe am Satzrand und überspringt erkannte Fragen, Meinungen und vage Anschuldigungen.",
+          "Bis zu drei Vorschläge bleiben im Wortlaut des Beitrags. Für einen knappen Grenzfall kann der Hinweis auf eine Tatsachenbehauptung den Ausschlag geben.",
+          "Du kannst einen Vorschlag wählen, Text per Kontextmenü prüfen oder eine Aussage in den Werkzeugen eingeben. Mitgeschickt werden die Antwortsprache und, soweit vorhanden, bis zu 1.000 Zeichen Kontext und 300 Zeichen der Webadresse (ohne den Teil nach „?“ oder „#“).",
+          "Stimmen Behauptung, Kontext, Adresse und Sprache überein, teilt der Hintergrundteil eine laufende Suche. Bis zu 200 fertige Webantworten mit Quelle bleiben für bis zu sechs Stunden im Arbeitsspeicher.",
+          "Im üblichen OpenAI-Pfad ist die Websuche als Werkzeug vorgeschrieben, bei Bedarf kann innerhalb der Frist ein Suchmodell übernehmen. Bei OpenRouter fordert Contra ein Websuchmodul an.",
+          "Als Quellen übernimmt Contra höchstens drei verschiedene Webadressen aus den Quellenangaben des Dienstes. Fehlt eine verwendbare Quellenangabe, ersetzt es das vorgeschlagene Urteil durch „Nicht prüfbar“.",
+          "Die Karte zeigt „Von Quellen gestützt“, „Von Quellen nicht gestützt“, „Umstritten“ oder „Nicht prüfbar“. Die zweite Antwort ist für widersprechende Belege vorgesehen, die dritte für Quellen, die einander widersprechen.",
+          "Die Suche hat einschließlich Wartezeit und Wiederholungen 14 Sekunden, die Karte beendet das Warten nach 15 Sekunden. Offline, Zeitüberschreitung und Fehler haben eigene Anzeigen und bleiben ebenso wie Antworten ohne Quelle außerhalb des Hintergrundspeichers für spätere Versuche."
+        ],
+        "files": [
+          {
+            "path": "ai/claims.ts",
+            "what": "Hier werden prüfbare Sätze ausgewählt."
+          },
+          {
+            "path": "ai/factcheck.ts",
+            "what": "Hier stehen Suchwege, Grenzen, Urteilsregeln und Quellenprüfung."
+          },
+          {
+            "path": "ai/responses-search.ts",
+            "what": "Hier fordert Contra die Websuche an und liest die Quellenangaben."
+          },
+          {
+            "path": "extension/src/fact-cache.ts",
+            "what": "Hier werden gleiche Anfragen und wiederverwendbare Antworten erkannt."
+          },
+          {
+            "path": "extension/src/background.ts",
+            "what": "Hier werden Modus, Speicherfrist und Anzahl geprüft."
+          },
+          {
+            "path": "ui/factcheck-card.ts",
+            "what": "Hier enden Wartezeit und Suche für die sichtbare Karte."
+          }
+        ],
+        "limits": [
+          "Die angezeigte Sicherheit ist die Einschätzung des Modells. Die Prüfung misst weder die Verlässlichkeit einer Website noch die Wahrscheinlichkeit, dass die Aussage wahr ist.",
+          "Bei mehr als 600 Zeichen lehnt Contra die Behauptung ab. Hat es einen prüfbaren Satz übersehen, kannst du genau diese Passage markieren."
+        ]
+      },
+      {
+        "id": "picture-check",
+        "question": "Woran erkennt Contra, ob ein Bild mit KI gemacht wurde?",
+        "short": "„Ja“ braucht einen benennbaren Beleg. Für „Wahrscheinlich“ genügt eine Auffälligkeit, die nach den Bildregeln zählt. Findet das Modell keinen solchen Hinweis, lautet die Antwort „Am Aussehen nicht zu erkennen“. Aus einem fehlenden Hinweis folgt kein Nachweis für ein echtes Foto.",
+        "steps": [
+          "Das Öffnen des Bildbetrachters kann die Schaltfläche einblenden. Du startest die Prüfung am Bild, über das Kontextmenü oder mit einer Datei auf der Werkzeugseite.",
+          "Als Belege gelten ein KI-Kennzeichen der Plattform oder eine zugeordnete Aussage des Autors, einer Community Note, einer Bildunterschrift oder eines Seitenhinweises. Die Karte nennt die Herkunft dieses Belegs.",
+          "Bei einer Datei zählen unter anderem ein KI-Ursprungseintrag in den Inhaltsnachweisen (C2PA), ein entsprechendes Metadatenfeld (IPTC) oder der Eintrag eines Bildgenerators. Das Original wird dafür innerhalb der Erweiterung gelesen.",
+          "Lokal entscheidet auf der Seite allein der vorhandene Beleg. In der Cloud geht eine verkleinerte Bildkopie oder ersatzweise die HTTPS-Adresse des Bildes mit zwei verschiedenen Fragen gleichzeitig an dasselbe Modell.",
+          "Die erste Frage bittet um eine Beschreibung, wobei ein begründeter Bildfehler bei einem Foto zählt. Die zweite verlangt Ort und Art des Fehlers, bei einem Bildschirmfoto oder Meme sogar zwei verschiedene Stellen.",
+          "Bei Zeichnungen und 3D-Grafiken zählt das Fehlerurteil dieser zweiten Antwort nicht. Lesen beide Antworten dieselbe Generatormarke, zählt sie als Beleg für „Ja“.",
+          "Liest nur eine Antwort die Marke oder zählt ein Bildfehler, ergibt das ohne anderen Beleg „Wahrscheinlich KI“. Liegen weder ein Beleg noch eine brauchbare Modellantwort vor, nennt die Karte den Grund für die ausgebliebene Prüfung."
+        ],
+        "files": [
+          {
+            "path": "extension/src/picture-hand.ts",
+            "what": "Hier startet die Prüfung auf der Seite mit zehn Sekunden Frist."
+          },
+          {
+            "path": "scraper/pictures.ts",
+            "what": "Hier entstehen die verkleinerte Kopie und die Ersatzadresse."
+          },
+          {
+            "path": "ai/picture-verdict.ts",
+            "what": "Hier werden Herkunft der Belege und Reihenfolge der Urteile festgelegt."
+          },
+          {
+            "path": "ai/picture-answer.ts",
+            "what": "Hier laufen beide Fragen zusammen und hier wird die Generatormarke verglichen."
+          },
+          {
+            "path": "ai/vision.ts",
+            "what": "Hier stehen die Bildfragen und die Regeln für unterschiedliche Bildarten."
+          },
+          {
+            "path": "ui/tools/tools.ts",
+            "what": "Hier liest die Werkzeugseite eine von dir gewählte Datei."
+          },
+          {
+            "path": "ai/provenance.ts",
+            "what": "Hier liest Contra die Herkunftsangaben aus der Datei."
+          }
+        ],
+        "limits": [
+          "Zwei Antworten stammen vom selben Modell. Sie sind keine unabhängigen Gutachten, und Contra prüft die Echtheit einer gelesenen Herkunftsangabe nicht.",
+          "Eine Herkunftsangabe kann fehlen und ein generiertes Bild kann unauffällig aussehen. Für ein beliebiges Bild im Feed lässt sich aus dem Ergebnis keine Trefferquote ableiten."
+        ]
+      },
+      {
+        "id": "speed",
+        "question": "Welche Arbeit spart sich Contra beim Scrollen?",
+        "short": "Ein Beitrag, an dem du auf X schnell vorbeiscrollst, braucht gewöhnlich keine Cloud-Anfrage für seinen Text. Am meisten spart Contra, indem es erst einmal wartet. Wenn es doch prüft, bündelt es Fragen und verwendet bereits vorliegende Antworten.",
+        "steps": [
+          "Lokal beginnt die Textprüfung, sobald der Seitenleser den Beitrag meldet. Bei einem gewöhnlichen Cloud-Beitrag im Feed wartet Contra, bis er 350 Millisekunden ununterbrochen auf dem Bildschirm oder höchstens 300 Pixel darunter liegt.",
+          "Verlässt er diesen Bereich vorher, stoppt die Uhr. Fehlt im Browser die Funktion, die sichtbare Elemente meldet, lässt Contra die wartenden Beiträge direkt durch.",
+          "Eine Nachrichtenübersicht hat ihre eigene Wartezeit für Vorschaukarten. Bei „Diese Seite prüfen“ können die ausgewählten Beiträge sofort beginnen.",
+          "Viele Fragen reisen gemeinsam zum Entscheidungsmodell, und ein geeigneter Einzelsatz braucht keine zweite Anfrage. Bereits laufende Satzanfragen für denselben Beitrag lassen sich teilen.",
+          "Höchstens acht Modellanfragen laufen pro Auswerter zugleich, weitere warten. Ein Versuch hat drei Sekunden, bei einer Meldung über zu viele Anfragen wartet Contra bis zu zwei Sekunden und versucht es einmal erneut.",
+          "Mit einem eingerichteten Bilddienst beginnen Text und Bild parallel. Bei ausreichend Text wartet Contra höchstens vier Sekunden auf das Bild, bei wenig Text acht.",
+          "Kommt ein Beitrag zurück, kann sein vorhandenes Ergebnis wieder erscheinen, denn der Hintergrundteil merkt sich Texteinschätzungen nach Modus, Sprache und Beitragskennung. Bei einem laufenden Video fasst Contra neue Transkriptstände zusammen.",
+          "Ein Ergebnis muss nicht auf das Protokoll warten, weil der Hintergrundteil die Einträge sammelt und nach fünf Sekunden gebündelt speichert. Wer die Statistik öffnet, löst zuerst das Schreiben der ausstehenden Einträge aus."
+        ],
+        "files": [
+          {
+            "path": "extension/src/seen-gate.ts",
+            "what": "Hier stehen Sichtbereich, Wartezeit und Abbruch beim Weiterscrollen."
+          },
+          {
+            "path": "scraper/platforms/web.ts",
+            "what": "Hier warten Vorschaukarten auf Nachrichtenseiten."
+          },
+          {
+            "path": "extension/src/content.ts",
+            "what": "Hier entscheidet das Seitenskript, wann es die Prüfung startet."
+          },
+          {
+            "path": "ai/jev.ts",
+            "what": "Hier stehen Gleichzeitigkeit, Wiederholungen und Wiederverwendung von Sätzen."
+          },
+          {
+            "path": "ai/with-vision.ts",
+            "what": "Hier wird die Wartezeit auf ein Bild begrenzt."
+          },
+          {
+            "path": "ai/live.ts",
+            "what": "Hier werden Änderungen am Videotranskript zusammengefasst."
+          },
+          {
+            "path": "extension/src/background.ts",
+            "what": "Hier liegen Beitragsspeicher und gesammelte Schreibvorgänge."
+          }
+        ],
+        "limits": [
+          "Die drei Sekunden sind keine Obergrenze für den ganzen Beitrag. Warteplätze, weitere Sätze oder ein zweiter Versuch können Zeit kosten.",
+          "Der Code setzt Wartezeiten fest. Daraus lässt sich weder die typische Wartezeit auf einem echten Feed noch die Auswirkung auf die Bildrate beim Scrollen ablesen."
+        ]
+      },
+      {
+        "id": "clean-design",
+        "question": "Wie bleibt der Beitrag an seinem Platz und bedienbar?",
+        "short": "Der Hinweis braucht keinen Platz zwischen zwei Beiträgen. Contra misst, wo ein Beitrag steht, und zeichnet an dieser Stelle auf einer eigenen Ebene. Selbst wenn du einen Hinweis öffnest, bleibt der ursprüngliche Text dort, wo die Seite ihn gesetzt hat.",
+        "steps": [
+          "Direkt am Wurzelelement der Seite hängt ein absolut platziertes Element namens fedo-layer. Es ist null Pixel breit und hoch, sodass seine Hinweise, Abdeckungen und Bildmarken keinen Platz im Seitenlayout beanspruchen.",
+          "Der Seitenleser kennzeichnet Fundstellen mit unsichtbaren Datenattributen. Die Oberfläche misst die Kanten und setzt den Hinweis an die Unterkante, ohne dem Beitrag ein sichtbares Element hinzuzufügen oder Schrift und Abstände zu ändern.",
+          "Bedienelemente tragen ihre Stile in einem Shadow DOM, einem vom Browser abgegrenzten Teil eines Elements. Die feste Schaltfläche oben rechts verwendet das ebenfalls, hat aber einen eigenen Platz außerhalb der Beitragsebene.",
+          "Für Wörter im Beitrag nutzt Contra die Markierfunktion des Browsers. Die Farbe liegt auf einem vorhandenen Textbereich, sodass die Zeilenumbrüche erhalten bleiben.",
+          "Die leere Fläche der Ebene lässt Klicks durch, während der Hinweis und die Schaltfläche zum Aufdecken Eingaben annehmen. Liegt ein Menü der Seite darüber, kann Contra den Hinweis ausblenden oder eine Abdeckung beschneiden.",
+          "Wenn sich Positionen ändern, liest Contra bei der nächsten geplanten Aktualisierung erst die Maße und schreibt dann die neuen Positionen. Beim Aufklappen blendet es die Zeile kurz ein.",
+          "Bei der Systemeinstellung für weniger Bewegung entfallen unter anderem das bewegte Aufklappen und das Pulsieren des wartenden Hinweises. Die Details kannst du auch dann öffnen."
+        ],
+        "files": [
+          {
+            "path": "ui/layer.ts",
+            "what": "Hier werden Ebene, Position und verdeckte Bereiche berechnet."
+          },
+          {
+            "path": "ui/index.ts",
+            "what": "Hier entstehen Bedienelemente mit eigenem Shadow DOM."
+          },
+          {
+            "path": "ui/mark.ts",
+            "what": "Hier findet und färbt Contra Textbereiche mit Browserfunktionen."
+          },
+          {
+            "path": "ui/styles.ts",
+            "what": "Hier stehen Klickflächen, Übergänge und Regeln für weniger Bewegung."
+          },
+          {
+            "path": "ui/top-pill.ts",
+            "what": "Hier bekommt die obere Schaltfläche ihren eigenen Platz."
+          },
+          {
+            "path": "scraper/platforms/x.ts",
+            "what": "Hier kennzeichnet der Seitenleser den Text des Beitrags."
+          }
+        ],
+        "limits": [
+          "Wenn der Browser keine passenden Textmarkierungen unterstützt, kann der Hinweis trotzdem seine Fundstelle in den Details nennen.",
+          "Eine gewählte Abdeckung verdeckt den Beitrag absichtlich, bis du ihn freigibst. Ob auf jeder Version einer Website alle Klickziele frei bleiben, lässt sich aus dem Quellcode allein nicht bestätigen."
+        ]
+      },
+      {
+        "id": "data",
+        "question": "Welche Daten verlassen im lokalen und im Cloud-Modus deinen Browser?",
+        "short": "Lokal ist die Voreinstellung. Die Inhaltsprüfung braucht dann keinen externen Dienst. In der Cloud hängt die Übertragung von der Funktion und den eingerichteten Diensten ab.",
+        "steps": [
+          "Lokal bleiben Wortmuster, Belegstellen, Vorschläge für prüfbare Sätze und Angaben zum Bildursprung im Browser. Websuche und Audio-Upload entfallen, ein von dir in den Werkzeugen geöffneter Link führt wie jeder neue Tab zur Zielseite.",
+          "Das Entscheidungsmodell erhält Plattform, Kontokennung samt bekanntem Verifizierungsstatus, Beitragstext und, soweit vorhanden, Überschrift, Hashtags, Bildbeschreibungen, aus Bildern gelesene Wörter, Untertitel, gesprochene und eingeblendete Videowörter. Eine gesonderte Satzanfrage enthält nur den jeweiligen Satz als Eingabe.",
+          "Der separat erfasste zitierte Beitrag fehlt in der Entscheidungsanfrage. Ein alternativ eingerichteter Chatdienst kann mit der Texteingabe auch das Zitat und die Medienarten erhalten.",
+          "Themen, Werbehinweise und Kontext nutzen die Beitragsanalyse. Für die verfügbaren Filter und die lokale Wiederholungszählung gibt es keine eigene Dienstanfrage.",
+          "Beim Faktencheck erhält der Suchdienst die Aussage, die gewünschte Sprache und gegebenenfalls Kontext und Seitenadresse (ohne den Teil nach „?“ oder „#“). Beim Bildcheck auf Wunsch erhält der Bilddienst eine verkleinerte Vorschau oder die Bildadresse und eine Sprachvorgabe, während Originaldatei und Belegzitate in der Erweiterung bleiben.",
+          "Die automatischen Einzelbildprüfungen des Seitenskripts und seine KI-Prüfung von Videostandbildern sind abgeschaltet. Ein anderer Cloud-Pfad kann Feedbilder oder Videovorschaubilder an den Bilddienst geben, um Bildtext und Auffälligkeiten zu lesen, und für geeignete Bilder einen eingerichteten Zusatzdetektor fragen.",
+          "Webseitenartikel überspringen diesen Feedpfad, und von einem Video auf einer Nachrichtenseite geht nichts von selbst hinaus. Auf X und den anderen Feeds können bei einem abgespielten Video im Cloud-Modus Tonstücke an die Spracherkennung und ausgewählte Standbilder zum Lesen eingeblendeter Wörter an den Bilddienst gehen.",
+          "Bei TikTok kann der Leser Untertitel vom Medienhost abrufen. Fehlen sie, kann er bei verfügbarem Hilfsdienst auf deinem Rechner das Video abrufen und dessen Ton dort transkribieren lassen."
+        ],
+        "files": [
+          {
+            "path": "extension/src/background.ts",
+            "what": "Hier prüft der Hintergrundteil den Modus vor dem Senden."
+          },
+          {
+            "path": "ai/state.ts",
+            "what": "Hier sind die Textfelder beider Modellwege sichtbar."
+          },
+          {
+            "path": "ai/with-vision.ts",
+            "what": "Hier verzweigt die Bildanalyse für Feedbeiträge und Webseiten."
+          },
+          {
+            "path": "extension/src/content.ts",
+            "what": "Hier werden Ton und Standbilder weitergereicht und automatische Bildprüfungen übersprungen."
+          },
+          {
+            "path": "extension/src/picture-gate.ts",
+            "what": "Hier ist die automatische Einzelbildprüfung ausgeschaltet."
+          },
+          {
+            "path": "scraper/transcript/controller.ts",
+            "what": "Hier werden Untertitel und die zusätzliche Spracherkennung aufgerufen."
+          },
+          {
+            "path": "ui/log.ts",
+            "what": "Hier speichert der Browser Textauszüge und Belegstellen für das Dashboard."
+          }
+        ],
+        "limits": [
+          "Das Dashboard speichert Auszüge, Konto und Belege lokal, auch im Cloud-Modus. Einen Export löst du selbst aus.",
+          "Der Wechsel zu Lokal sperrt neue Dienstanfragen. Bereits übertragene Daten lassen sich dadurch nicht zurückholen. Was ein externer Dienst nach dem Empfang speichert, geht aus diesem Code nicht hervor."
+        ]
+      }
+    ]
+  },
+  "en": {
+    "intro": "An example X post ends with “Share before this gets deleted!” You can follow those words through Contra to see how it spots urgency, when it asks a service for help and which checks you start yourself.",
+    "parts": [
+      {
+        "id": "structure",
+        "question": "How does the mark get under a post?",
+        "short": "Contra divides the work. One part reads the page, another examines the words and a third draws the mark. All three use the same identifier for the post, even when the page starts showing something else.",
+        "steps": [
+          "The X reader finds the element that holds a post and its link. It can use details from a response X has already loaded or read them from the displayed page.",
+          "A post in the project’s sample data ends with “Share before this gets deleted!” The reader hands the page script the text, account, identifier and available media, along with the place where the post appears.",
+          "The page script remembers the location and passes the post data to the extension’s background process. That process reads the Local or Cloud setting and checks whether it already has a matching answer for this post.",
+          "The local rules recognise “share before” as an urgency cue. The analysis can therefore return the words it matched along with the strength of the signal.",
+          "The page script matches the answer back to the post so the interface can place a small chip at its lower edge. You can open the details to see which words prompted the finding.",
+          "The background process collects the log entry separately from the display. If you also want to check the claim about crime in the same example, you can start a separate fact-check."
+        ],
+        "files": [
+          {
+            "path": "scraper/platforms/x.ts",
+            "what": "This reads a post on X."
+          },
+          {
+            "path": "contracts/fixtures.ts",
+            "what": "This contains the example post with the appeal to share."
+          },
+          {
+            "path": "contracts/types.ts",
+            "what": "This defines the fields in a post and its answer."
+          },
+          {
+            "path": "extension/src/content.ts",
+            "what": "This keeps the answer tied to its place on the page."
+          },
+          {
+            "path": "extension/src/background.ts",
+            "what": "This handles the mode, saved results and log."
+          },
+          {
+            "path": "ai/lexicon.ts",
+            "what": "This contains the wording rule for “share before”."
+          },
+          {
+            "path": "ui/index.ts",
+            "what": "This displays the chip and its details."
+          }
+        ],
+        "limits": [
+          "A collapsed post can arrive with only part of its text. The next sentence may contain context the analysis never saw.",
+          "The example comes from the project. On an actual post, which marks you see also depends on your sensitivity setting and the space available."
+        ]
+      },
+      {
+        "id": "decisions",
+        "question": "How does the decision model recognise framing?",
+        "short": "Contra forms no clusters before asking the questions or calculating the level. The groups determine things like a chip’s colour. Detection comes down to the individual question. For fear framing, it asks whether someone uses a threat to persuade.",
+        "steps": [
+          "The whole-post request includes 15 text questions. They cover politics as a topic, political persuasion, fear, anger, us versus them, scapegoating, urgency, sensationalism, conspiracy framing, unsourced claims, personal attacks, dehumanisation, engagement bait, selling and formulaic mass-produced text.",
+          "The same request asks about tone, topics, advertising and the kind of writing, plus elections, fundraising, civic action and legal cases for ordinary posts. A fully read article of at least 80 words gets a question about one-sided coverage.",
+          "With zero or one eligible sentence, the whole-post request suffices. Otherwise up to six sentence requests run alongside it, each with 14 text questions and none about mass production.",
+          "A separate headline and sentences with strong local cues get priority in long posts. Each answered question returns a number from 0 to 1, with OpenAI technique scores raised to the fourth power.",
+          "When all eligible sentences were scored and there are at least two, the best sentence score plus 0.35 caps the initial estimate for the technique asked about. Thin text, playful tone and weak local evidence can lower scores further.",
+          "Local rules look for German and English wording and give the author’s own words more weight than a quote. They supply a matched phrase where possible, otherwise the highest-rated sentence can serve as evidence.",
+          "Techniques count from 0.5 according to their weight, greater for dehumanisation than for urgency and zero for politics as a topic. The strongest weighted hit closes its full share of the gap to 1, then later hits close 65%, 45%, 30% and thereafter 20% of their share of the remaining gap.",
+          "No qualifying hit gives none, otherwise low, medium from 0.48 and high from 0.78. Recognised humour can cap high at medium."
+        ],
+        "files": [
+          {
+            "path": "ai/questions.ts",
+            "what": "This lists the questions and the criteria for yes and no."
+          },
+          {
+            "path": "ai/jev.ts",
+            "what": "This bundles questions, chooses sentences and combines the answers."
+          },
+          {
+            "path": "contracts/signals.ts",
+            "what": "Politics, emotional rhetoric, credibility and synthetic content are fixed display groups."
+          },
+          {
+            "path": "ai/engine.ts",
+            "what": "This examines wording, matches and writing style locally."
+          },
+          {
+            "path": "ai/assess.ts",
+            "what": "This sets the weights and cutoffs for the overall level."
+          },
+          {
+            "path": "ai/content-filter.ts",
+            "what": "This switches off the extra model questions for the content filter."
+          },
+          {
+            "path": "ui/theme.ts",
+            "what": "This maps a technique to its group colour."
+          }
+        ],
+        "limits": [
+          "If the whole-text request fails, local rules take over. If only a sentence request fails, Contra skips the comparison with sentence scores.",
+          "The level describes wording. It cannot tell you whether anyone was persuaded, what the author intended or how often current detections are right in a feed."
+        ]
+      },
+      {
+        "id": "fact-check",
+        "question": "How does Contra fact-check one claim?",
+        "short": "Contra suggests checkable sentences under a post. When you start a check in Cloud mode, a service searches for sources about that one statement. An urgency mark and a verdict about the claim can therefore appear side by side.",
+        "steps": [
+          "Contra looks locally for sentences with names, dates, numbers or comparisons. It trims appeals at the edges and skips recognised questions, opinions and vague accusations.",
+          "Up to three candidates retain the post’s wording. For a borderline sentence, an existing factual-claim signal can tip the balance.",
+          "You can choose a suggestion, check selected text from the context menu or enter a claim in the tools. The claim travels with the answer language and, when available, up to 1,000 characters of context and 300 characters of the web address (without anything after a “?” or “#”).",
+          "Callers share a search already in progress if claim, context, address and language match. The background process keeps up to 200 finished web answers with sources in memory for up to six hours.",
+          "The default OpenAI path requires a web search tool and can hand off to a search model if needed and time remains. On OpenRouter, Contra requests the web search plugin.",
+          "Contra takes up to three distinct web links from the service’s citation records. If no usable citation comes back, it replaces the proposed verdict with “Not checkable”.",
+          "The card says “Supported by sources”, “Not supported by sources”, “Disputed” or “Not checkable”. The second is for evidence that contradicts the claim, the third for sources that contradict each other.",
+          "The search has 14 seconds including queuing and retries, and the card stops waiting after 15 seconds. Offline, timeout and error have their own status messages and, like answers without sources, stay out of the background cache for later attempts."
+        ],
+        "files": [
+          {
+            "path": "ai/claims.ts",
+            "what": "This chooses candidate sentences."
+          },
+          {
+            "path": "ai/factcheck.ts",
+            "what": "This sets the search routes, limits, verdict rules and citation checks."
+          },
+          {
+            "path": "ai/responses-search.ts",
+            "what": "This requests web search and reads citation records."
+          },
+          {
+            "path": "extension/src/fact-cache.ts",
+            "what": "This recognises matching requests and reusable answers."
+          },
+          {
+            "path": "extension/src/background.ts",
+            "what": "This enforces the mode, cache lifetime and capacity."
+          },
+          {
+            "path": "ui/factcheck-card.ts",
+            "what": "This sets the visible card’s waiting limit."
+          }
+        ],
+        "limits": [
+          "The displayed confidence is the model’s estimate. The check measures neither a website’s reliability nor the probability that the claim is true.",
+          "Contra refuses a claim over 600 characters. If it overlooked a checkable sentence, you can select that passage yourself."
+        ]
+      },
+      {
+        "id": "picture-check",
+        "question": "What counts as evidence that a picture was made with AI?",
+        "short": "“Yes” requires evidence the card can identify. “Probably” can rest on a visual clue that meets the picture rules. When a model looks and finds nothing that qualifies, the answer is “Cannot tell from looks”. The absence of a clue cannot establish that a photo is genuine.",
+        "steps": [
+          "Opening the picture viewer can bring up the button. You start the check on the picture, from its context menu or with a file on the tools page.",
+          "Evidence can be a platform AI label or a statement tied to the picture by the author, a Community Note, a caption or a page label. The card identifies where the evidence came from.",
+          "For a file, evidence can be an AI declaration in its content credentials (C2PA), an origin field in its metadata (IPTC) that declares AI generation, or a generator entry. The extension reads the original file internally for that purpose.",
+          "Locally, the on-page check uses the available evidence alone. In Cloud mode the same model gets a reduced picture, or its HTTPS address as a fallback, with two different prompts in parallel.",
+          "The first prompt asks for a description, and a flaw with a reason can count for a photo. The second requires both the location and the nature of the flaw, with two distinct places for a screenshot or meme.",
+          "For illustrations and 3D renders, the second answer’s flaw verdict is set aside. If both answers read the same generator mark, that counts as evidence for “Yes”.",
+          "A mark in just one answer or a qualifying flaw gives “Probably AI” in the absence of other evidence. If there is neither evidence nor a usable model answer, the card gives a reason for the missed check."
+        ],
+        "files": [
+          {
+            "path": "extension/src/picture-hand.ts",
+            "what": "This starts the on-page check with a ten-second deadline."
+          },
+          {
+            "path": "scraper/pictures.ts",
+            "what": "This prepares the reduced copy and address fallback."
+          },
+          {
+            "path": "ai/picture-verdict.ts",
+            "what": "This defines the evidence sources and verdict order."
+          },
+          {
+            "path": "ai/picture-answer.ts",
+            "what": "This combines the two answers and compares the generator marks."
+          },
+          {
+            "path": "ai/vision.ts",
+            "what": "This defines the prompts and the rules for each picture type."
+          },
+          {
+            "path": "ui/tools/tools.ts",
+            "what": "This reads the file you choose on the tools page."
+          },
+          {
+            "path": "ai/provenance.ts",
+            "what": "This reads origin information from the file."
+          }
+        ],
+        "limits": [
+          "Both answers come from the same model. They are not independent expert opinions, and Contra does not authenticate a file’s declaration of origin.",
+          "An origin declaration can be missing and a generated picture can look ordinary. The outcome gives no accuracy rate for an arbitrary picture in a feed."
+        ]
+      },
+      {
+        "id": "speed",
+        "question": "Which work does Contra skip as you scroll?",
+        "short": "An X post you flick past usually needs no cloud request for its text. Contra saves work first by waiting. Once it does check, it groups questions into requests and reuses answers it already has.",
+        "steps": [
+          "Local text analysis starts as soon as the page reader reports the post. For ordinary cloud analysis on a feed, the post must stay on screen or within 300 pixels below it for 350 uninterrupted milliseconds.",
+          "Leaving that area early stops the timer. If the browser lacks the feature that reports which elements are in view, waiting feed posts go straight through.",
+          "News listings have their own wait for teaser cards. When you choose “Check this page”, the selected posts can start at once.",
+          "Many questions travel together to the decision model, and a single eligible sentence needs no second request. Sentence requests already running for the same post can be shared.",
+          "Each decision analyser allows eight requests at once and queues the rest. An attempt has three seconds, and a rate-limit response allows one retry after a wait of up to two seconds.",
+          "With a configured picture service, text and image work start together. The wait for the image is capped at four seconds with enough text, eight with little text.",
+          "A returning post can reuse its result because the background process keeps post assessments by mode, language and post identifier. For a playing video, Contra combines transcript updates.",
+          "A result need not wait for the log because the background process collects records and writes them together after five seconds. Opening the statistics first flushes any records still waiting."
+        ],
+        "files": [
+          {
+            "path": "extension/src/seen-gate.ts",
+            "what": "This sets the viewing area, wait and cancellation on scroll."
+          },
+          {
+            "path": "scraper/platforms/web.ts",
+            "what": "This schedules teaser cards on news pages."
+          },
+          {
+            "path": "extension/src/content.ts",
+            "what": "This decides when the page starts analysis."
+          },
+          {
+            "path": "ai/jev.ts",
+            "what": "This limits concurrency and handles retries and sentence reuse."
+          },
+          {
+            "path": "ai/with-vision.ts",
+            "what": "This bounds the wait for picture analysis."
+          },
+          {
+            "path": "ai/live.ts",
+            "what": "This combines updates to a video transcript."
+          },
+          {
+            "path": "extension/src/background.ts",
+            "what": "This holds post results and batches log writes."
+          }
+        ],
+        "limits": [
+          "Three seconds is a per-attempt limit. Queuing, other sentences or a retry can add to the time for a post.",
+          "The code sets waiting limits. Those limits establish neither typical latency on a real feed nor the effect on scrolling frame rate."
+        ]
+      },
+      {
+        "id": "clean-design",
+        "question": "How does the post stay in place and keep its controls?",
+        "short": "The chip needs no space between two posts. Contra measures the post and draws at the corresponding spot on a layer of its own. Even when you expand the chip, the original text stays where the site put it.",
+        "steps": [
+          "An absolutely positioned element named fedo-layer attaches to the root of the page. It has zero width and height, so its per-post chips, covers and picture badges occupy no space in the page layout.",
+          "The page reader labels relevant elements with invisible data attributes. The interface measures their edges and places the chip at the bottom without adding a visible child to the post or changing its font and spacing.",
+          "Controls keep their styles in a shadow DOM, a boundary the browser provides inside an element. The fixed control at the top right uses one too, but has its own home outside the per-post layer.",
+          "For words in the post, Contra uses the browser’s highlighting feature. The colour lies over an existing text range, preserving the original line breaks.",
+          "The empty area of the layer lets clicks through, while the chip and the button to reveal a covered post take input. If a site menu overlaps, Contra can hide the chip or clip a cover to the exposed area.",
+          "When positions change, the next scheduled update reads the measurements before writing new positions. The chip briefly fades into its expanded line.",
+          "The system’s reduced-motion setting turns off the moving entrance and the pulse of the waiting chip, among other effects. You can still open the details."
+        ],
+        "files": [
+          {
+            "path": "ui/layer.ts",
+            "what": "This positions the layer’s contents and checks for overlap."
+          },
+          {
+            "path": "ui/index.ts",
+            "what": "This creates controls with their own shadow DOM."
+          },
+          {
+            "path": "ui/mark.ts",
+            "what": "This finds and colours text ranges using browser features."
+          },
+          {
+            "path": "ui/styles.ts",
+            "what": "This defines click targets, transitions and reduced motion."
+          },
+          {
+            "path": "ui/top-pill.ts",
+            "what": "This places the separate top control."
+          },
+          {
+            "path": "scraper/platforms/x.ts",
+            "what": "This labels the post’s text for the page reader."
+          }
+        ],
+        "limits": [
+          "When the browser lacks the required text highlights, the chip can still give the evidence in its details.",
+          "A cover you enable deliberately conceals a post until you reveal it. Source code alone cannot establish that every click target stays clear on every version of a site."
+        ]
+      },
+      {
+        "id": "data",
+        "question": "What leaves your browser in Local and Cloud mode?",
+        "short": "Local is the default. Content checks then need no external service. In Cloud mode each feature sends different material to its configured service.",
+        "steps": [
+          "In Local mode, wording cues, evidence, candidate claims and picture-origin information stay in the browser. Web search and audio uploads are off, while a link you open from the tools visits the destination as a new tab normally would.",
+          "The decision model receives the platform, author handle with any known verification flag, post text and, where available, headline, hashtags, image descriptions, words read from pictures, captions, speech and on-screen video text. A separate sentence request carries only its sentence as input.",
+          "The separately captured quoted post is omitted from decision requests. If a chat service is configured instead, its input can include that quote and the media types.",
+          "Topics, advertising and context use the post analysis. The available filters and the local repeat counter make no separate service request.",
+          "For a fact-check, the search service receives the claim, answer language and any supplied context and page address (without anything after a “?” or “#”). For a reader-started picture check, the picture service gets a reduced preview or its address and a language instruction, while the original file and post evidence stay inside the extension.",
+          "The page script’s automatic single-picture checks and AI-origin checks of video stills are off. A separate cloud path can send feed pictures or video posters to a vision service to read text and look for visual clues, and consult a configured extra detector for eligible pictures.",
+          "Web articles skip that feed path, and nothing of a video on a news page leaves the browser by itself. On X and the other feeds, for a playing video in Cloud mode, audio pieces can go to speech recognition and selected stills to a picture service for on-screen text.",
+          "On TikTok the reader can fetch captions from the media host. If captions are missing and a companion service is available on your computer, it can fetch the video and send its audio to that service."
+        ],
+        "files": [
+          {
+            "path": "extension/src/background.ts",
+            "what": "This checks the mode before sending."
+          },
+          {
+            "path": "ai/state.ts",
+            "what": "This shows the text fields for both model paths."
+          },
+          {
+            "path": "ai/with-vision.ts",
+            "what": "This separates the feed image path from web articles."
+          },
+          {
+            "path": "extension/src/content.ts",
+            "what": "This routes audio and stills and skips automatic picture checks."
+          },
+          {
+            "path": "extension/src/picture-gate.ts",
+            "what": "This switches off the automatic single-picture check."
+          },
+          {
+            "path": "scraper/transcript/controller.ts",
+            "what": "This handles caption fetching and companion transcription."
+          },
+          {
+            "path": "ui/log.ts",
+            "what": "This stores excerpts and evidence in the browser for the dashboard."
+          }
+        ],
+        "limits": [
+          "Dashboard excerpts, account details and evidence stay in local storage in both modes. You initiate any export.",
+          "Switching to Local blocks new service requests. It cannot recall data already sent. The extension code does not establish what an external service retains after receipt."
+        ]
+      }
+    ]
+  }
+}

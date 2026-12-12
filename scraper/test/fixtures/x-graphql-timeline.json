@@ -1,5 +1,5 @@
 {
-  "_note": "SYNTHETIC. Shaped after X's GraphQL timeline entities (public type definitions, the-convocation/twitter-scraper timeline-v1/v2) because the logged-in HomeTimeline response could not be captured in the research session. Replace with a real capture from scraper/research/console-probes/x-graphql-capture.js once a logged-in profile is available.",
+  "_note": "SYNTHETIC. Round 2: tweets 1004 and 1005 carry the GUESSED key made_with_ai (X's public API uses that name when a post is created; the read side is UNVERIFIED), once as a boolean and once as a string. Shaped after X's GraphQL timeline entities (public type definitions, the-convocation/twitter-scraper timeline-v1/v2) because the logged-in HomeTimeline response could not be captured in the research session. Replace with a real capture from scraper/research/console-probes/x-graphql-capture.js once a logged-in profile is available.",
   "data": {
     "home": {
       "home_timeline_urt": {
@@ -170,6 +170,60 @@
                           }
                         },
                         "tweetInterstitial": null
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "entryId": "tweet-1004",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "1004",
+                        "core": { "user_results": { "result": { "__typename": "User", "rest_id": "104", "legacy": { "screen_name": "dawn_maker", "name": "Dawn Maker" } } } },
+                        "made_with_ai": true,
+                        "legacy": {
+                          "id_str": "1004",
+                          "full_text": "A harbour at dawn, drawn for the calendar. https://t.co/p1004",
+                          "created_at": "Tue Dec 01 09:00:00 +0000 2026",
+                          "lang": "en",
+                          "entities": { "hashtags": [], "urls": [], "user_mentions": [], "media": [{ "url": "https://t.co/p1004" }] },
+                          "extended_entities": {
+                            "media": [{ "type": "photo", "media_url_https": "https://pbs.twimg.com/media/dawn1004.jpg", "url": "https://t.co/p1004", "ext_alt_text": "yes" }]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "entryId": "tweet-1005",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "1005",
+                        "core": { "user_results": { "result": { "__typename": "User", "rest_id": "105", "legacy": { "screen_name": "dusk_maker", "name": "Dusk Maker" } } } },
+                        "made_with_ai": "true",
+                        "legacy": {
+                          "id_str": "1005",
+                          "full_text": "A harbour at dusk, drawn for the calendar. https://t.co/p1005",
+                          "created_at": "Tue Dec 01 09:00:00 +0000 2026",
+                          "lang": "en",
+                          "entities": { "hashtags": [], "urls": [], "user_mentions": [], "media": [{ "url": "https://t.co/p1005" }] },
+                          "extended_entities": {
+                            "media": [{ "type": "photo", "media_url_https": "https://pbs.twimg.com/media/dawn1005.jpg", "url": "https://t.co/p1005", "ai_generated": "yes" }]
+                          }
+                        }
                       }
                     }
                   }

@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Hand-written after the layout map of round 2 (scout2/x-layout.md), NOT a capture. Two posts as X wraps them:
+     (a) the logged-in shape (from memory of X's markup, UNVERIFIED): a list cell around an article with testids;
+         its anchors carry role="link" (react-native-web) and the photo sits in its /photo/1 link: an anchor with that
+         role is NOT a quote box (only the div[role=link] below is);
+     (b) the logged-out shape (measured on x.com on 2026-12-08): li > div[role=link] > article, no testids, no <time>.
+     Invented accounts, ids and texts. -->
+<html lang="en"><body>
+  <main>
+    <div data-testid="cellInnerDiv">
+      <div>
+        <div>
+          <article id="cell-in" data-testid="tweet" role="article" tabindex="0">
+            <div>
+              <div>
+                <div data-testid="User-Name"><a href="/harbour_news" role="link"><span>Harbour News</span></a><a href="/harbour_news/status/5001" role="link"><time datetime="2026-12-01T09:00:00.000Z">Dec 1</time></a></div>
+                <div data-testid="tweetText" lang="en" dir="auto"><span>The ferry is back from Monday</span><img alt="" draggable="false" src="https://abs-0.twimg.com/emoji/v2/svg/26f4.svg"></div>
+                <a href="/harbour_news/status/5001/photo/1" role="link"><div data-testid="tweetPhoto"><img alt="The ferry at the pier" draggable="true" src="https://pbs.twimg.com/media/AAA?format=jpg&amp;name=small"></div></a>
+                <div role="link" tabindex="0">
+                  <div data-testid="User-Name"><span>Pier Office</span></div>
+                  <div data-testid="tweetText" lang="en" dir="auto"><span>Timetable changes on Monday.</span></div>
+                </div>
+                <div role="group" aria-label="3 replies, 12 likes"><button data-testid="reply"><span>3</span></button><button data-testid="like"><span>12</span></button></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <ul>
+      <li>
+        <div role="link" tabindex="0">
+          <article id="cell-out" class="flex flex-col gap-1">
+            <div class="flex items-center"><a href="/pier_cafe"><img src="https://pbs.twimg.com/profile_images/91/cafe_normal.jpg" alt=""></a><a href="/pier_cafe"><span>Pier Cafe</span></a><a href="/pier_cafe/status/5002"><span>21h</span></a></div>
+            <div lang="en" dir="auto"><span>Fresh rolls from six.</span></div>
+            <a href="/pier_cafe/status/5002/photo/1"><img src="https://pbs.twimg.com/media/BBB?format=jpg&amp;name=small" alt="Rolls on a tray"></a>
+          </article>
+        </div>
+      </li>
+    </ul>
+  </main>
+</body></html>

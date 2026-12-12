@@ -14,14 +14,49 @@
  */
 import type { TranscriptChunk } from "@contracts";
 
-const ENDS_SENTENCE = /[.!?…]["'”’)\]]*\s*$/u;
+export const ENDS_SENTENCE = /[.!?…]["'”’)\]]*\s*$/u;
 /** Without punctuation: close after this many words (caption cues), or at the latest after MAX_WORDS. */
 const CUE_WORDS = 12;
-const MAX_WORDS = 40;
+export const MAX_WORDS = 40;
 /** A pause this long between caption cues ends the sentence too. */
 const PAUSE_SEC = 4;
 
 export function toSentences(raw: TranscriptChunk[]): TranscriptChunk[] {
+  const speech = speechSentences(raw.filter((c) => c.source !== "screen"));
+  const shown = screenLines(raw.filter((c) => c.source === "screen"), speech);
+  if (!shown.length) return speech;
+  // One list in video order; at the same second the spoken sentence comes first.
+  return [...speech.map((c, i) => ({ c, order: i })), ...shown.map((c, i) => ({ c, order: speech.length + i }))]
+    .sort((a, b) => a.c.t - b.c.t || a.order - b.order)
+    .map(({ c }) => c);
+}
+
+/**
+ * 3. TEXT SHOWN IN THE VIDEO (source "screen", read from still frames). Every line is a statement of its own and
+ *    never part of a spoken sentence. Burned-in subtitles only repeat the speech: a shown line whose words were
+ *    (nearly) all spoken is dropped, otherwise every sentence would be scored and listed twice. This is decided
+ *    anew on every update, so a line that came before its audio was transcribed disappears once the speech is in.
+ */
+const SPOKEN_SHARE = 0.7;
+const words = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);
+
+function screenLines(shown: TranscriptChunk[], speech: TranscriptChunk[]): TranscriptChunk[] {
+  if (!shown.length) return [];
+  const spoken = new Set(speech.flatMap((c) => words(c.text)));
+  const seen = new Set<string>();
+  return [...shown]
+    .sort((a, b) => a.t - b.t)
+    .filter((c) => {
+      const w = words(c.text);
+      const id = w.join(" ");
+      if (!w.length || seen.has(id)) return false;
+      seen.add(id);
+      return w.filter((x) => spoken.has(x)).length / w.length < SPOKEN_SHARE;
+    })
+    .map((c) => ({ ...c, text: c.text.trim(), isFinal: true }));
+}
+
+function speechSentences(raw: TranscriptChunk[]): TranscriptChunk[] {
   const transcript = cleanSources(raw);
   const allFinal = transcript.every((c) => c.isFinal);
   const out: TranscriptChunk[] = [];
@@ -66,5 +101,6 @@ function cleanSources(transcript: TranscriptChunk[]): TranscriptChunk[] {
   });
 }
 
-/** Did the platform's caption file feed this transcript? Then `item.captions` is the same text again. */
-export const hasCaptionChunks = (transcript: TranscriptChunk[]) => transcript.some((c) => c.source === "captions");
+/** Only what was SAID (captions or speech-to-text), and only what was SHOWN, as plain text. */
+export const spokenText = (transcript: TranscriptChunk[]) => transcript.filter((c) => c.source !== "screen").map((c) => c.text).join(" ");
+export const shownText = (transcript: TranscriptChunk[]) => transcript.filter((c) => c.source === "screen").map((c) => c.text).join(" / ");

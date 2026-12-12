@@ -1,0 +1,144 @@
+{
+  "topic": "How Contra's design is built into the page without changing it (page layer, shadow DOM, R1, pill, Details, themes, language, accessibility, popup, dashboard, content filter cover)",
+  "one_sentence": "Contra draws every per-post mark as a small box inside one invisible layer on the page, outside the post, so the post never changes its look or position; the pill, Details panel, popup and dashboard sit on top of that layer and let the reader see and switch things.",
+  "example_flow": "A post on X is found and the glue shows a pending state, then the analysis result arrives. ui/index.ts creates one host element (fedo-overlay) with a shadow root and hands it to the page layer (ui/layer.ts) with the post as target. The layer is a zero-size element under the page's html element, so the box is never a child of the post. When the layer syncs, it reads the post's rectangle and writes the box's position, so the small resting chip sits 2 px onto the lower edge of the post and below it. While the page scrolls, the layer only re-checks whether a page popup lies over the chip, and does one full re-measure when the scroll comes to rest. The reader hovers or presses the chip and the full line unfolds. A press on \"Details\" opens the panel with techniques, quotes and what each does. Posts far from the screen cost nothing, because their boxes are display none. The post's own HTML stays unchanged; only data-fedo-* attributes are added to it.",
+  "steps": [
+    {
+      "what": "Ground rule R1: the page is never changed. Per-post things are boxes in the page layer, not children of a post. No inline style or class is written on a page element, only data-fedo-* attributes. The fixed panels (hud, buddy, focus, fact-check card) are children of body.",
+      "why": "So no page flex row or grid can lay our element out, no post changes size, and a click on our box never bubbles through a post.",
+      "evidence": "ui/index.ts:1-13 (header), ui/layer.ts:1-9 (header: a post is only READ). The anchor gets only anchor.dataset.fedoId (ui/index.ts:~571, not re-checked). The label R1 appears in ui/top-pill.ts:6, extension/src/picture-hand.ts:12 and ui/test/untouched.test.ts:2 (post innerHTML byte-identical; only data-fedo-* attributes differ). The body-child claim for the fixed panels was not re-checked line by line."
+    },
+    {
+      "what": "One page layer: a single host element <fedo-layer>, a child of <html>, 0 x 0, position absolute, overflow visible, pointer-events none (all set with !important), contain 'layout style', z-index 2147482000. It is created once; attach() re-appends it to <html> if the page has removed it. Box kinds: tab, cover, veil, badge.",
+      "why": "One place for all per-post drawing. pointer-events none means the layer itself takes no click from the page. contain: layout makes the host the containing block, so nothing inside may use position: fixed.",
+      "evidence": "ui/layer.ts:104-111 (createLayer host styles, attach), ui/layer.ts:~42 (BoxKind), ui/layer.ts:1-16 (header text on contain and position: fixed)."
+    },
+    {
+      "what": "Shadow DOM per element: each tab (fedo-overlay), cover (fedo-block), hud, buddy, focus and the top pill host an open shadow root with the style sheet inside. Hosts stop click, mousedown, pointerdown, touchstart (and wheel on the fixed panels hud/focus-type hosts) from bubbling. The tab never calls preventDefault on those presses, because the fact-check card holds real source links (some inner hud keydown handlers for non-button controls do call preventDefault on Enter/Space for their own element).",
+      "why": "Page CSS cannot leak in and ours cannot leak out. A tap on our box never reaches the page.",
+      "evidence": "ui/index.ts:560-562 (fedo-overlay, comment 'Never preventDefault here'), :843 (fedo-block), :270 (fedo-hud, includes wheel), :890 (another fixed host, includes wheel), :381 (preventDefault on Enter/Space for non-button controls), ui/top-pill.ts:260-262."
+    },
+    {
+      "what": "The mark follows the post: on a sync the layer reads the post rectangle (getBoundingClientRect) and positions the tab in document coordinates. The tab is TAB.inside = 2 px on the post and the rest below; inset 12 px each side (4 px for narrow cards); width = post width minus twice the inset. All reads of a sync come first, then all writes, at most one sync per animation frame. A scroll of the document runs only a light sync (occlusion probes only, at most one per 120 ms), and ONE full sync 150 ms after the last scroll event (so fixed or sticky targets are re-measured). A scroll inside an inner scroller runs a full sync at once. A full sync also follows resize of the observed body or tracked posts, intersection changes, click and key (one more 300 ms later).",
+      "why": "Keeps the chip attached to the post while scrolling at low cost. The page is only read, never written.",
+      "evidence": "ui/layer.ts:25 and :80-90 (TAB constants, boxRect), :72-77 (LIGHT_EVERY 120, LIGHT_AFTER 150, AGAIN_AFTER 300), :169-180 (onScroll: ev.target !== doc gives a full sync; light book(1); trailing book(2)), :157 (ResizeObserver), ui/layer.ts:6-8 (read-then-write, one sync per frame), :369 (light sync comment)."
+    },
+    {
+      "what": "Posts away from the screen cost nothing: an IntersectionObserver with rootMargin 300px 0px marks which posts are near. A box of a post that is not near is display: none without any layout read. Before the observer's first answer a post counts as on screen. A ResizeObserver (on body) triggers a sync when the page layout changes size.",
+      "why": "Performance and quietness on long feeds.",
+      "evidence": "ui/layer.ts:144-158 (observers, rootMargin '300px 0px'; isOn defaults to true), ui/layer.ts:7-8 (header budget)."
+    },
+    {
+      "what": "Occlusion probe: with elementsFromPoint the layer checks whether something of the page (popup, dialog, photo viewer) lies over the tab, cover or badge. If so, the tab hides. Covers and veils are clipped to the part the page leaves free (clip-path inset). Our own elements are skipped in the hit test. If elementsFromPoint is missing, nothing is hidden.",
+      "why": "Contra never lies on top of a page popup or menu.",
+      "evidence": "ui/layer.ts:263 (hit test with ours() skipped), :282-316 (probe, doc comment 'a page popup over its middle must hide it too', clip inset), :286 (no elementsFromPoint gives free), :332-334 (write clip-path)."
+    },
+    {
+      "what": "What takes no click from the page: the host and the box are pointer-events none. Only the chip and the unfolded line's children take events (pointer-events: auto on .qc, .view > *, .prog), so everything else of the box lets clicks through. The tab box is as wide as the post but passes clicks except on the chip. On coarse pointers the chip gets a bigger hit area (::after inset 0 -8px).",
+      "why": "The reader's clicks on the post go to the post.",
+      "evidence": "ui/styles.ts:225-229 (.qc pointer-events auto), :253-259 (pointer: coarse, :host pointer-events none, .view > * auto), ui/layer.ts:107 (host pointer-events none), ui/layer.ts:19-20 (header text). Exact styles.ts line numbers not re-checked."
+    },
+    {
+      "what": "Hover without a listener on a post: ONE passive document listener (pointerover / pointerout) asks whether the pointer is on one of our own fedo-overlay hosts (idAt via closest). A hover settles after HOVER_INTENT_MS = 150 ms. Touch has no hover: a tap on the chip opens the details. The chip shows at rest, and the full line shows on pointer on the chip, keyboard focus, press, or open details. Default is the resting chip; 'Always show the full result line' is an opt-in (UiPrefs.fullLine, default false).",
+      "why": "Quiet by default; no listener on the post.",
+      "evidence": "ui/index.ts:158 (HOVER_INTENT_MS = 150), :654 (restingNow: strip layout and fullLine !== true), :697-725 (idAt, onPoint, settleHover timer at :723), ui/prefs.ts:48,:69 (fullLine false), ui/layer.ts:14-17 (rest chip height 14, restMax 182, compact 140)."
+    },
+    {
+      "what": "Marks in the post text use the CSS Custom Highlight API: a mark is a Range in a named Highlight (prefix fedo-). Zero nodes are changed, no attribute and no style written to the post text. The page-level ::highlight rules are put in an adopted style sheet (inline style fallback). Three looks: filled marker, wavy line (claim that can be checked), dotted line (ad/bait). Colour-blind themes use different line styles (DECO). The code never calls CSS.highlights.clear().",
+      "why": "Highlighting words without touching the post's DOM.",
+      "evidence": "ui/mark.ts:1-19 (header; :19 'CSS.highlights.clear() is never called'), :155-160 (adoptedStyleSheets), ui/marks.ts:1-14. ui/mark.ts:15-16 says the strict-CSP fallback and Firefox/Safari behaviour are 'UNVERIFIED in a browser'. The three looks and DECO were not re-checked."
+    },
+    {
+      "what": "The pill at the top right: ONE small fixed pill 'Contra', a dot and a count, that shows the resting chip of the post in view. A press, or Alt+Shift+C (matched on key position KeyC; no Ctrl or Meta; no key repeat; not while the reader types in a field), pins the card right under it. Because the layer host has contain: layout, the pill and card are direct children of body. It starts hidden at top 64 px (below X's 53 px search bar), places itself below the page's fields and header/nav controls (4 tries, 8 px steps), and hides in fullscreen, under a page dialog, under a fixed layer covering 60 % or more of the window, in windows under 500 px, and when no free place is left. Its page listeners (resize, scroll, click, keydown, popstate, fullscreenchange) are all passive, and nothing of the page is cancelled. It looks only after the page did something (settle 400 ms after a scroll, resize 200 ms, recheck 250 and 900 ms after a click, 250 ms after Enter/Escape/Space and popstate).",
+      "why": "A presence that finds a free corner and moves aside instead of covering page controls.",
+      "evidence": "ui/top-pill.ts:1-37 (header and TOP constants), :107-108 (isChord with !ev.repeat), :221-250 (hide reasons; :233 narrow), :260-262 (host, aria-expanded, aria-keyshortcuts), :321 and :385-397 (passive listeners)."
+    },
+    {
+      "what": "The pinned card and Details panel. The pill carries aria-expanded and an accessible name from the resting chip plus a hint. The card is the hud card of ui/index.ts, with fold button (aria-expanded, aria-label) and a close button. A one-time tip inside the card can be dismissed (topTipSeen). Under the pill at most one of: the panel ('Details'), a chip's box, the fact-check card. Details lists each technique as a button with rank, label, value, meter, quote, 'what it does to the reader' and, on a tap, the description and a research line. The picture estimate (synthetic_media) shows the word 'estimate', not a number or bar. If a quote is not marked in the post, the panel says why (notShown / inPicture / spoken / notInText). The context line (election etc.) appears only in Details and is worded as an estimate.",
+      "why": "Transparency: the reader sees which technique, which words, and how sure the system is.",
+      "evidence": "ui/top-pill.ts:335-345 (aria-expanded, aria-label), ui/index.ts:268-304 (hud card), :224-227 and :277 (topTipSeen, tip dismiss), :1800 (one box under the pill), :2020-2047 (row()), :2049 MISSING_KEY, ui/CLAUDE.md ('The context line', synthetic_media). Details-panel specifics were taken from the grep-located sections and not all re-read."
+    },
+    {
+      "what": "Themes and tokens: four themes (light, dark, light-cb, dark-cb) with Okabe-Ito-style colour-blind twins. Theme tokens are CSS custom properties generated by themeCss(':host' or ':root'), set via the data-theme attribute on the shadow host, and everything else reads var(--...). Colour = technique category (political, rhetoric, credibility, synthetic, plus neutral 'other'), fill weight = strength, red is only LIVE. In colour-blind themes a glyph is shown beside the colour. The reader's preference is system / light / dark plus a colour-blind switch. For 'system', the theme follows the HOST PAGE (hostIsDark: the page's background colour, per element via darkBehind), not the OS; a page without a background counts as white, and the OS is only asked if the page's color-scheme offers both.",
+      "why": "The mark stays readable on a dark or light page, and colour is never the only signal.",
+      "evidence": "ui/theme.ts:1-4, :9 (ThemeId: light, dark, light-cb, dark-cb), :16-48 CAT, :71 GLYPH, :131-135 themeCss, :137 resolveTheme, :147-187 (canvasIsDark / darkBehind, :157 matchMedia prefers-color-scheme only when the page allows both, :185 hostIsDark), ui/index.ts:214 (theme()), ui/prefs.ts:12-15, :67-70 (defaults), ui/CLAUDE.md last section. 'Okabe-Ito' naming and the 'red only LIVE' rule not re-checked."
+    },
+    {
+      "what": "Language: English and German. contracts/locales.ts LANGS = ['en','de']; langOf takes the base of the browser tag (de, de-AT, en_GB), anything else gives English; resolveLang: an explicit choice wins, 'auto' follows navigator.language. The overlay computes lang at creation and re-computes it when prefs change (syncLang), which rebuilds hud, buddy and focus panels. One dictionary file per language (en.ts as source, de.ts). t() falls back to English for a missing key. The popup has a language select; the dashboard sets document.documentElement.lang and runs applyI18n on static HTML. Posts and quotes stay in their own language.",
+      "why": "The reader sees Contra in the language of the browser by default.",
+      "evidence": "contracts/locales.ts:17-37 (LANGS at :17, langOf at :29), ui/i18n/index.ts:1-4,15-27, ui/index.ts:176-190 (lang, syncLang), ui/prefs.ts:24-25, ui/dashboard/dashboard.ts:38-48, ui/popup/popup.html:127 (select id lang). Dictionary file layout and the German percent spacing were not re-checked."
+    },
+    {
+      "what": "Accessibility: visible focus rings (outline 2 px var(--focus)) on chips, close buttons, orb, links, and in the popup and dashboard. The chip is one real button kept for the life of the tab so it keeps keyboard focus across renders. Keyboard focus anywhere in the tab shows the full line (focusin/focusout). The strip has role=button, tabindex=0, aria-expanded and an aria-label that replaces the content with 'which post' + LIVE + the result sentence. Decorative marks are aria-hidden. The announcer is an aria-live=polite, role=status element. Toggle controls carry aria-expanded. Reduced motion: under prefers-reduced-motion the slide, spin, drain, pulse and unfold animations are turned off or reduced to a fade, and counts/orb transitions are none. The popup and dashboard also turn off their loading animation and switch transitions. The chip's hit area is widened on coarse pointers.",
+      "why": "Keyboard and screen-reader users can reach and read the result; motion is respected.",
+      "evidence": "ui/index.ts:572-584 (chip, focusin/out), :924-925 (aria-live polite, role status), :1754 (strip role button, tabindex 0, aria-expanded), :995,:1016 (orb), ui/styles.ts:189,:254,:308,:339,:446 (prefers-reduced-motion blocks), ui/popup/popup.html:120 and ui/dashboard/dashboard.html:56 (reduced motion), ui/top-pill.ts:262 (aria-keyshortcuts). Focus-visible line numbers in styles.ts were not re-checked."
+    },
+    {
+      "what": "Only a real reader click does anything with a side effect: buttons that start a fact check, retry, or uncover a post check ev.isTrusted, because the shadow roots are open and the page could click from script.",
+      "why": "A page script cannot trigger a paid check or uncover a post on the reader's behalf.",
+      "evidence": "ui/index.ts:407-409 (comment and fc-check, fc-retry), :435, :860 (Show button), :1065, :1167; extension/src/picture-hand.ts:9-10."
+    },
+    {
+      "what": "The content filter cover (present in code, CONTENT_FILTER = true): the reader's own filter. decideFilter (pure) decides per post whether the EXISTING cover box ('fedo-block', layer key cover:<id>) shows 'Covered by your filter: ...'. It reads result.filter or the pending state's filter, never topics, and the reader's switches through filtersOf(prefs). Rule: a matching post in a place where a cover may lie (id starts 'x:' or 'web:c'; never a whole page), not yet opened by the reader, and not under a scam-link cover, is covered on its first render, within FILTER_GRACE_MS = 400 ms, while off screen, or after the reader changes the switches. A match that arrives later for a post the reader is looking at is spared (never covered). One cover per post: scam link first, then filter, then slop. The Show button uncovers (isTrusted only). Categories in code: politics, conflict, sexual, violence; the reader can switch on only FILTER_KEYS_LIVE = politics and conflict in this build. The switches live in the dashboard's 'Content filter' card (ui/dashboard/filter-card.ts). The scam-link switch (hideScam) is in the popup. Default: not stored = all off.",
+      "why": "The reader's own filter for their own screen; a bar dropping onto a post being read is worse than a miss.",
+      "evidence": "ui/filter-cover.ts:1-19 (header), :28 (FILTER_GRACE_MS = 400), :30 (filterPlace), :50-64 (decideFilter, spared at :64), contracts/types.ts:1155 (CONTENT_FILTER = true), :1163 (FILTER_KEYS), :1170 (FILTER_KEYS_LIVE), ui/index.ts:816-870 (syncBlock, trusted Show at :860), ui/dashboard/filter-card.ts, ui/popup/popup.html:195 (hideScam), ui/prefs.ts:28-29. 'Switch order scam, filter, slop', per-row match counts and the all-off default were not re-checked."
+    },
+    {
+      "what": "Popup (what the reader can switch): language, enabled, settings, and links to page check, fact-check a link or sentence, check a picture for AI, open dashboard. Settings include appearance (system/light/dark), show results (under each post / buddy / focus), the pill, colour-blind safe colours, analysis mode (Local or Cloud), calm mode, marks in the post text (select id marks), mass-produced posts mode (select id slopMode), cover posts with a possible scam link, always show the full result line. Feature switches for fact-check claims, picture banner, Reddit, Facebook and Instagram (marked experimental), page checks and news sites. A sensitivity slider (0.3 to 0.9, step 0.05) and Totals with Reset.",
+      "why": "Transparency and control: every behaviour that touches the page has a switch.",
+      "evidence": "ui/popup/popup.html:124-233 (ids lang :127, enabled :129, calm :178, marks :180, slopMode :188, hideScam :195, minScore :215), ui/popup/popup.ts:366-369 (enabled sends fedo/setSettings), ui/prefs.ts:67-70 (DEFAULT_PREFS). The exact option lists and the experimental labels were not all re-read."
+    },
+    {
+      "what": "Dashboard (analysis dashboard, an extension page): tiles for analyzed, with signals, heavy, slop, scam link, hidden ads; the reader's Content filter card; advertising shown by account or site; topic history by month; technique distribution and ranking; sources; a filterable post list; Export JSON; Reset (with a confirm). The data is the UI-owned log in chrome.storage.local: one entry per analysed post, newest first, capped at CAP = 500 entries; the advertising record keeps at most ADS_CAP = 300. Each entry holds the first 160 characters of the post text. Without chrome storage (opened as a file) it shows demo data. It reads the same theme and language prefs as the overlay.",
+      "why": "Transparency: the reader can see, export and wipe everything that was analysed.",
+      "evidence": "ui/dashboard/dashboard.html:216-314, ui/dashboard/dashboard.ts:1-4,:20,:385-389, ui/log.ts:18 (comment 'first ~160 chars'), :51 (CAP = 500), :54 (ADS_CAP = 300), :80-81 (slice), :390 (text slice 0,160)."
+    },
+    {
+      "what": "Adaptability rule: labels come from contracts/signals.ts; a new signal group renders as neutral 'other' until a colour is added in ui/theme.ts; new fields on AnalysisResult are read optionally. The checker ui/dev/contract-coverage.ts lists what the UI does not read.",
+      "why": "The UI keeps working when contracts change.",
+      "evidence": "ui/CLAUDE.md ('Adaptability (contracts change)'), ui/theme.ts:11-12, :115-116. Not re-checked in this pass."
+    }
+  ],
+  "numbers": [
+    { "name": "TAB.height (full line)", "value": "20 px", "kind": "constant-in-code", "evidence": "ui/layer.ts:25 TAB" },
+    { "name": "TAB.inside (how much of the chip lies on the post)", "value": "2 px (was 5; changed after a look at logged-out X)", "kind": "constant-in-code", "evidence": "ui/layer.ts:25 and comment lines 17-23" },
+    { "name": "TAB.inset (left/right distance from the post edge)", "value": "12 px (4 px on narrow cards)", "kind": "constant-in-code", "evidence": "ui/layer.ts:25 (inset, insetCompact)" },
+    { "name": "TAB.rest / restMax / restMaxCompact (resting chip)", "value": "14 px high / 182 px wide max / 140 px on narrow cards", "kind": "constant-in-code", "evidence": "ui/layer.ts:25; comment says restMax 140 -> 182 on 2026-12-09" },
+    { "name": "Light sync interval while scrolling / trailing full sync / sync after click or key", "value": "120 ms / 150 ms / 300 ms", "kind": "constant-in-code", "evidence": "ui/layer.ts:73-77 LIGHT_EVERY, LIGHT_AFTER, AGAIN_AFTER" },
+    { "name": "Near-screen margin for a post's boxes", "value": "300 px above and below the viewport", "kind": "constant-in-code", "evidence": "ui/layer.ts:154 IntersectionObserver rootMargin '300px 0px'" },
+    { "name": "Hover intent delay", "value": "150 ms", "kind": "constant-in-code", "evidence": "ui/index.ts:158 HOVER_INTENT_MS" },
+    { "name": "Layer z-index", "value": "2147482000 (fixed panels use 2147483000 and 2147483001)", "kind": "constant-in-code", "evidence": "ui/layer.ts:107 area; the fixed-panel values are from ui/styles.ts and ui/top-pill.ts and were not re-checked" },
+    { "name": "Top pill: start top / first top / right / gap", "value": "64 / 12 / 16 / 6 px", "kind": "constant-in-code", "evidence": "ui/top-pill.ts:36-37 TOP" },
+    { "name": "Top pill: hide under window width / cover share", "value": "500 px / 60 % of the window", "kind": "constant-in-code", "evidence": "ui/top-pill.ts:37 TOP.minWidth 500, TOP.cover 0.6" },
+    { "name": "Top pill: settle after scroll / after resize / recheck after click", "value": "400 ms / 200 ms / 250 and 900 ms", "kind": "constant-in-code", "evidence": "ui/top-pill.ts:37 TOP.settle, resizeMs, recheck" },
+    { "name": "Keyboard chord", "value": "Alt+Shift+C", "kind": "constant-in-code", "evidence": "ui/top-pill.ts:107-108 isChord; aria-keyshortcuts on line 262" },
+    { "name": "Filter cover grace time", "value": "400 ms", "kind": "constant-in-code", "evidence": "ui/filter-cover.ts:28 FILTER_GRACE_MS" },
+    { "name": "Filter categories in code / live in this build", "value": "4 (politics, conflict, sexual, violence) / 2 (politics, conflict)", "kind": "constant-in-code", "evidence": "contracts/types.ts:1163,1170" },
+    { "name": "Log capacity / advertising record capacity / stored text length", "value": "500 entries / 300 entries / 160 characters", "kind": "constant-in-code", "evidence": "ui/log.ts:51 CAP, :54 ADS_CAP, :390 slice(0, 160)" },
+    { "name": "Sensitivity slider range", "value": "0.3 to 0.9, step 0.05", "kind": "constant-in-code", "evidence": "ui/popup/popup.html:215 (minScore input)" },
+    { "name": "Number of themes / languages", "value": "4 (light, dark, light-cb, dark-cb) / 2 (en, de)", "kind": "constant-in-code", "evidence": "ui/theme.ts:9; contracts/locales.ts:17" },
+    { "name": "Performance or speed of the layer (frame time, reads per sync)", "value": "not measured in the code; the layer only counts reads (lastReads) and logs one debug line", "kind": "design-target", "evidence": "ui/layer.ts:62 lastReads, :365 console.debug '[fedo:ui] layer'; header says 'Budget' (read first then write, one sync per frame)" }
+  ],
+  "limits": [
+    "The chip's 2 px / 12 px geometry on X is justified in a comment 'from knowledge of X's markup, NOT measured in a browser for this change' (ui/layer.ts:19-22). It is a design choice, not a measured result.",
+    "R1 is proven by a test in a fake DOM (linkedom) with two shapes of an X post (ui/test/untouched.test.ts); nobody ran it for this review. Data attributes (data-fedo-id and others) are written to posts, so 'nothing is written' means no content, style or class, not zero attributes.",
+    "The text marks use the CSS Highlight API; ui/mark.ts says a strict page CSP may refuse the inline style fallback, and that Firefox and Safari behaviour is UNVERIFIED in a browser. The ::highlight rules are page-level style rules (in an adopted style sheet), though they target only named highlights, not page elements.",
+    "The filter cover is only visual: its Show button is at the end of the page's tab order and a screen reader still reads the post (ui/filter-cover.ts header). It works only for X posts and news teaser cards (ids x: and web:c), never a whole page.",
+    "The filter cover for 'sexual' and 'violence' is built but not switchable in this build; only politics and conflict are live.",
+    "The pill and card are children of body and are hidden by page overlays, fullscreen and windows under 500 px; there it simply does not show.",
+    "A page can hide or restyle things at the html level; the layer re-appends itself only when a sync/attach runs, and no defence against a page that removes custom elements repeatedly was found.",
+    "Language support is limited to English and German. Any other browser language gives English. Posts, quotes and fact-check source titles stay in their own language.",
+    "The log stores the first 160 characters of each analysed post in chrome.storage.local (a copy of page text on the reader's machine, capped at 500 entries). It is visible and wipeable (Reset) in the dashboard; where else the text goes (cloud mode) is covered in the AI-part documents.",
+    "Accessibility is partial: focus rings, aria labels, reduced motion exist, but no automated accessibility audit was found, and the filter cover has the screen-reader limit above. Colour contrast values were not verified.",
+    "Several line numbers in this dossier are approximate (marked with ~ or 'not re-checked'); the reviewer verified the layer, top-pill constants, filter-cover, log, locales, popup slider, isTrusted and reduced-motion points, but not every styles.ts, theme.ts and index.ts detail."
+  ],
+  "not_found": [
+    "R1 does NOT appear in ui/CLAUDE.md, START_HERE.md or CLAUDE.md (grep confirmed). It appears in ui/top-pill.ts:6, extension/src/picture-hand.ts:12 and ui/test/untouched.test.ts:2 (and, per the first author, ui/test/rest-chip.test.ts). The same rule is described without the label in ui/index.ts:1-13 and ui/layer.ts:1-9. START_HERE.md still describes the old 'Fedo Shield' hackathon design and was not found to state a rule about not changing posts.",
+    "A written list of the 'similar rules' R2, R3 ... with their text: not found.",
+    "A measured result for layout shift, frame time, or CPU cost of the layer: not found (only a design budget and a debug read counter).",
+    "Any in-code claim that a screen reader reads the Contra mark in post order: not found. The tabs 'sit at the end of the tab order' (ui/index.ts:~1749 comment), and the strip's aria-label names the post to compensate.",
+    "A high-contrast / forced-colors / prefers-contrast mode: not found (grep in ui/styles.ts, dashboard.html, popup.html). The dashboard follows the OS dark setting via matchMedia (ui/dashboard/dashboard.ts:48); the overlay on a page follows the host page's background.",
+    "Any language other than English and German in the UI: not found.",
+    "Not read by either author: docs/FEATURES.md, docs/AENDERUNGEN-CONTRA.md, ui/dev, ui/playground, ui/tip.ts, ui/media-banner.ts, ui/scan.ts, and most of the 2147-line ui/index.ts."
+  ]
+}

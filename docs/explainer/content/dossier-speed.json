@@ -1,0 +1,140 @@
+{
+  "topic": "Why Contra feels instant: the speed and cost controls while the reader scrolls",
+  "one_sentence": "Contra keeps the page fast by doing nothing for posts nobody stops at, answering from a free offline engine by default, sending each cloud post as one batched request with strict caps and short timeouts, falling back to the offline result when the cloud is slow, and drawing everything in one hidden page layer that never touches the post. Every wait has a hard limit, so the page never waits for the model.",
+  "example_flow": "A post scrolls into view on X. In the default Local mode (DEFAULT_SETTINGS.mode = \"local\", contracts/types.ts:960), content.ts starts it at once. The background runs the offline engine with no network and a small mark appears. In Cloud mode the post first waits in the seen gate (extension/src/seen-gate.ts). It is sent only after it has stayed within 300 px of the screen for 350 ms, so posts the reader flicks past cost nothing. While it waits or is analysed it shows a \"pending\" state and the page is never blocked. The background first checks its per-post cache (background.ts:153, 203-205). On a miss, ai/jev.ts sends ONE Decisions request with all the post's questions (3 s timeout, at most 8 in flight). Up to 6 per-sentence requests run in parallel, and an identical sentence is shared and not paid twice. If the cloud call fails or times out, the post gets the offline engine's result (jev.ts 134-136), and a result from the local fallback is not cached under \"cloud\" (background.ts:208-209). The ui then draws a small chip in the single fedo-layer element, placed from the post's rectangle, with pointer-events none. Text marks use the CSS Highlight API, so the post's DOM is not changed. If X recycles the row, the finished result is shown again from the post memory (150 posts) with no new request.",
+  "steps": [
+    {
+      "what": "Default mode is Local: the offline engine answers with no network and no cost. Cloud is opt-in. In Local mode a post is analysed at once.",
+      "why": "The free path is the default, so first paint never depends on a provider. Note: the code shows Local OR Cloud per post, NOT local-first-then-cloud-upgrade. The offline engine also answers in cloud mode only as the fallback when the cloud call fails (or when the build has no key).",
+      "evidence": "contracts/types.ts:960 DEFAULT_SETTINGS mode 'local'; extension/src/background.ts:~110-114 (analyzers.local = createAnalyzer({mode:'mock'}), comment 'local never talks to the network'); background.ts:198 mode choice; seen-gate.ts:148-151 startPlan: if !cloud -> 'now'"
+    },
+    {
+      "what": "Seen gate: in Cloud mode on a feed, a post is analysed only after it has been within 300 px below/on the screen for 350 ms (IntersectionObserver + timer). A post flicked past never runs. News pages ('web' platform) start at once because the scraper already waits for them to be near the screen.",
+      "why": "No request, no cost and no queueing behind posts the reader scrolled past.",
+      "evidence": "extension/src/seen-gate.ts:10 SEEN_DWELL_MS=350, :12 SEEN_MARGIN='0px 0px 300px 0px', :148-151 startPlan; extension/src/content.ts:187 (gate), :321 (startPlan call); scraper/platforms/web.ts rootMargin '200px 0px' (not re-checked in this review)"
+    },
+    {
+      "what": "Analysing ahead (X, Cloud mode, only when a cloud-only content-filter category is switched on): a second gate asks for posts up to 2000 px below the screen (about two screens) after 150 ms, so the answer or cover is ready before the reader arrives. A kill switch exists (AHEAD_ON). In this build no cloud-only category can be switched on: FILTER_CLOUD_KEYS are sexual and violence, but filtersOf reads only FILTER_KEYS_LIVE (politics, conflict). So aheadWanted is never true, and the two available filters use the normal seen gate.",
+      "why": "So a filter cover can be there in time. The comment itself says it is UNVERIFIED whether 2000 px is early enough, because a request can take up to 3 s.",
+      "evidence": "extension/src/filter-gate.ts:19 AHEAD_ON=true, :21 AHEAD_DWELL_MS=150, :24 UNVERIFIED comment, :26 AHEAD_MARGIN='0px 0px 2000px 0px', :36-37 aheadWanted (cloud && platform==='x' && a cloud-only filter key); content.ts:187; contracts/types.ts:1170 (FILTER_KEYS_LIVE = politics, conflict), 1172 (FILTER_CLOUD_KEYS = sexual, violence), 1182-1189 (filtersOf keeps live keys only)"
+    },
+    {
+      "what": "A post with an early link/filter hit is shown as 'pending' at once ('wait-shown'); the request still waits for the gate. A post that starts at once also shows 'pending' immediately. A 1 s ticker updates the 'still analyzing Ns' text without re-rendering.",
+      "why": "The page never waits for the answer, and the pending state is drawn right away.",
+      "evidence": "extension/src/seen-gate.ts:148 startPlan 'wait-shown'; content.ts:321-332; ui/index.ts:471-472 setInterval(tick, 1000), :494 seconds counter"
+    },
+    {
+      "what": "One batched request per post: the whole-post request carries ALL the questions in a single Decisions call (signals, tone, topics, ad, kind, plus situation, filter and article questions when they apply), not one model call per signal.",
+      "why": "One round trip returns a probability for every question.",
+      "evidence": "ai/jev.ts:271-280 wholeQuestions, :390-414 callJev ('One request, all questions'); ai/jev.ts:1-8 header"
+    },
+    {
+      "what": "Per-sentence requests (to locate a technique) run in parallel with the whole-post request, with at most 6 sentences per post (headline first, rest by local score). A one-sentence post skips its sentence request entirely.",
+      "why": "Sentence scores add no latency, and the cost is bounded.",
+      "evidence": "ai/jev.ts:224 MAX_SENTENCES=6, :254-264 pickSentences, :128-130 single-sentence skip and Promise.allSettled in parallel"
+    },
+    {
+      "what": "Cap on parallel requests: at most MAX_IN_FLIGHT=8 requests to the decisions provider per analyzer (a queue limiter). The fact check has its own cap of 2 checks on the wire, with the rest waiting in order.",
+      "why": "A burst of posts would otherwise hit the provider's rate limit and silently fall back to local.",
+      "evidence": "ai/jev.ts:58 MAX_IN_FLIGHT=8, :92 createLimiter(MAX_IN_FLIGHT); ai/factcheck.ts:39 MAX_IN_FLIGHT=2, :173 createSlots; ai/rate-limit.ts"
+    },
+    {
+      "what": "Timeouts and deadlines: Decisions request 3 s per attempt (AbortSignal.timeout); one retry on HTTP 429 after Retry-After, capped at 2 s (default 1 s). The fact check has a 14 s hard deadline (the code comment says an outer timer races the work). The reader-visible card budget and the user-facing timeout text say 15 s; the factcheck.ts comment says the background adds its own bookkeeping inside the 15 s budget.",
+      "why": "A hanging provider falls back to the local result after 3 s, not 8 s. The fact check always ends with an honest 'timeout' answer.",
+      "evidence": "ai/jev.ts:56 TIMEOUT_MS=3000 (comment 'falls back to the local engine after 3 s, not 8'), :59-61 RETRY_DEFAULT_MS=1000 RETRY_MAX_MS=2000, :412 signal, :415-432 429 retry; ai/factcheck.ts:37 DEADLINE_MS=14000, :16 comment; ui/factcheck-card.ts:12 FC_BUDGET_MS=15000"
+    },
+    {
+      "what": "Fact-check retry rule against the provider's per-minute limit: at most 4 tries (MAX_TRIES), wait = provider's retry-after or 800 ms plus up to 250 ms spread; no try starts with less than 4 s of the deadline left; a 429 naming a wait over 60 s is not retried (ends as 'error'); a 503 is retried once. On OpenAI the Responses path (text model + web search tool) goes first; the chat search model answers once as the fallback inside the same deadline. Two non-rate-limit hand-overs in a row rest the Responses path for 10 minutes.",
+      "why": "Keeps the check inside its deadline and stops it from burning the shared per-minute token budget.",
+      "evidence": "ai/rate-limit.ts:12 MAX_TRIES=4, :17 MIN_LEFT_MS=4000, :19 LONG_WAIT_MS=60000, :21 DEFAULT_WAIT_MS=800, :23 SPREAD_MS=250; ai/factcheck.ts:235-243 retried503, :303-304 MAX_MISSES=2, REST_MS=10 min; ai/CLAUDE.md:32"
+    },
+    {
+      "what": "Caches and de-duplication (a) per post: raw analyzer results are cached by key mode:lang:itemId, and a result that came from the local fallback is never cached as 'cloud'; a cloud result whose picture look got no answer is not cached for up to MAX_LOOK_MISSES=2 tries (the miss counter map is capped at 2000). Transcripts are always re-analysed. (b) per sentence: memo per video (max 30) and a shared promise per post (max 50), so a second pass of the same post does not pay a sentence twice. (c) page side: finished posts whose element left the page are kept (max 150) and re-shown on re-mount with no request.",
+      "why": "Posts are immutable, so the same post is never paid for twice. X recycles list rows and would otherwise re-trigger analysis.",
+      "evidence": "extension/src/background.ts:153 cache, :155-165 lookMisses MAX_LOOK_MISSES=2, :203-215; ai/jev.ts:66-90 memos, :225-226 MAX_MEMO_VIDEOS=30 MAX_MEMO_POSTS=50; extension/src/post-memory.ts:46 POST_MEMORY_MAX=150; content.ts:558-565 re-mount"
+    },
+    {
+      "what": "Per claim (fact check): a finished 'web' result that names at least one source is kept 6 hours (newest 200); a 'web' answer without a source, and offline, timeout or error results, are never kept; a check on its way is SHARED (a second Enter or click gets the same promise). Per picture: the vision look is cached (max 300), picture-answer keeps raw looks (max 100), media-check keeps 300 frame and 300 picture results, and the detector keeps 500. The hand run (picture-hand) keeps 50.",
+      "why": "No finished claim or picture answer is paid twice. Exception: a failed vision look is retried once, and that retry is a second paid request that takes from the picture budget again.",
+      "evidence": "extension/src/fact-cache.ts:4-9 (header), 34-54 (flying map, ttl check; only status 'web' with sources is kept, line 49); ai/vision.ts:329-333 (one quick retry, mayTake 'look-retry'); background.ts:485 ttlMs 6*3600_000, max 200; ai/vision.ts:135 MAX_CACHE=300; ai/picture-answer.ts:40 MAX_KEPT=100; ai/media-check.ts:49-50; ai/detector.ts:29 MAX_CACHE=500; extension/src/picture-hand.ts:35 MAX_KEPT=50"
+    },
+    {
+      "what": "Budgets: ONE ceiling for every automatic paid picture request: 20 per minute (burst 10) and 600 per day, day count kept in chrome.storage.local. A reader-started picture check uses its OWN per-minute bucket (also 20/burst 10, not stored, not counted in the day). Paid speech-to-text has 3600 s per day. The Decisions requests themselves have no per-minute budget in Contra's code, only the cap of 8 in flight.",
+      "why": "Cost and rate-limit protection so paid image calls cannot run away while scrolling.",
+      "evidence": "extension/src/background.ts:104-109 createPictureBudget perMinute 20, burst 10, perDay 600; :131-132 handPictureBudget; extension/src/speech-budget.ts:40 SPEECH_SEC_PER_DAY=3600"
+    },
+    {
+      "what": "Slow or failed answers: (1) Decisions failure or timeout returns the offline engine result immediately. (2) Pictures: a post with text waits at most 4 s for its picture look, then the text-only result is shown, and the late look still lands in the vision cache. A picture-only post waits at most 8 s. The paid detector is skipped when less than 1 s is left. (3) Picture hand run: 10 s deadline, no request starts with under 1.5 s left (after a 400 ms margin). (4) Page check: ends at 15 s from the click at the latest, with at most 12 posts. (5) Fact check: honest 'timeout' text after 14 s. (6) Live video: one request in flight per video, at least 750 ms apart.",
+      "why": "Every wait ends at a fixed time with a defined result, so the page never waits.",
+      "evidence": "ai/jev.ts:132-136; ai/with-vision.ts:51 VISION_WAIT_MS=4000, :56 IMAGE_ONLY_CAP_MS=8000, :58 MIN_DETECTOR_WINDOW_MS=1000; ai/picture-answer.ts:34 HAND_DEADLINE_MS=10000, :36 MARGIN_MS=400, :38 MIN_WINDOW_MS=1500, :170-171; extension/src/picture-hand.ts:25 PICTURE_DEADLINE_MS=10000; extension/src/page-check.ts:14 PAGE_CHECK_DEADLINE_MS=15000, :16 PAGE_CHECK_CAP=12, :23 PAGE_CHECK_JOIN_MS=2000; ai/live.ts:23 MIN_INTERVAL_MS=750"
+    },
+    {
+      "what": "Other per-request timeouts in ai/: vision feed look 8 s; video frames 7 s; single-picture check 15 s (outer 16 s); detector 6 s; media-check budget 8 s for frames; generic LLM analyzer path 12 s; max 2 images per post and max 4 frames.",
+      "why": "Every network call has an upper bound.",
+      "evidence": "ai/vision.ts:116 TIMEOUT_MS=8000, :124 FRAMES_TIMEOUT_MS=7000, :126 PICTURE_TIMEOUT_MS=15000, :127 MAX_IMAGES=2, :132 MAX_FRAMES=4; ai/media-check.ts:44 BUDGET_MS=8000, :52 PICTURE_BUDGET_MS=16000; ai/detector.ts:28 TIMEOUT_MS=6000; ai/llm.ts:26 TIMEOUT_MS=12000"
+    },
+    {
+      "what": "Render cost: ONE host element <fedo-layer>, 0x0, pointer-events none, contain layout style. Boxes are positioned in document coordinates from the post's rectangle, and the post is only read, never written to, so no post changes size. All reads of a sync run before all writes, at most one sync per animation frame. A post not within 300 px of the screen has its boxes display:none. While scrolling, a light sync runs at most every 120 ms plus one full sync 150 ms after the last scroll event. Listeners are passive. Text marks use the CSS Highlight API.",
+      "why": "Drawing costs a few rect reads per frame for near posts only, and the page's layout is untouched.",
+      "evidence": "ui/layer.ts:7-11 header, :72-76 LIGHT_EVERY=120 LIGHT_AFTER=150 AGAIN_AFTER=300, :108 host style (pointer-events none, contain layout style), :130 requestAnimationFrame, :148-154 IntersectionObserver rootMargin '300px 0px', :187 passive listeners, :213 display none; ui/mark.ts CSS Custom Highlight API"
+    },
+    {
+      "what": "Animation: the post's chip has no entrance animation (data-layer tab: animation none); only the line that unfolds next to a used chip animates (0.12 s). But infinite animations DO exist in some states: spinner (.fc-spin 0.8 s), busy ring (1 s spin), live orb and dot pulses (1 s), .qd.busy pulse, skeleton shimmer (1.4 s) and the animated '...' of pending text (1.5 s). Most are switched off under prefers-reduced-motion, but not verified for every one. So 'no looping animation' is NOT true in general. It holds for a resting finished mark.",
+      "why": "Honest limit: loops run only in busy/live/pending states.",
+      "evidence": "ui/styles.ts:52 .fc-spin, :114 busy ring, :186 live orb, :241 .qd.busy, :334 .skel shimmer, :337 pending ellipsis, :344/:355 live dots, :257 tab animation none, :238 unfold .12s; reduced-motion blocks at :189, :254, :308, :339"
+    }
+  ],
+  "numbers": [
+    {"name": "Seen-gate dwell (Cloud mode)", "value": "350 ms within 300 px", "kind": "constant-in-code", "evidence": "extension/src/seen-gate.ts:10,12"},
+    {"name": "Analyse-ahead gate (X, Cloud, cloud-only filter on)", "value": "150 ms within 2000 px", "kind": "constant-in-code", "evidence": "extension/src/filter-gate.ts:21,26 (comment: UNVERIFIED that this is early enough)"},
+    {"name": "Decisions request timeout", "value": "3000 ms per attempt", "kind": "constant-in-code", "evidence": "ai/jev.ts:56"},
+    {"name": "Decisions request in-flight cap", "value": "8", "kind": "constant-in-code", "evidence": "ai/jev.ts:58"},
+    {"name": "Decisions 429 retry", "value": "1 retry, wait Retry-After (default 1000 ms, max 2000 ms)", "kind": "constant-in-code", "evidence": "ai/jev.ts:60-61"},
+    {"name": "Slowest Decisions request quoted in a source comment", "value": "1.2 s", "kind": "measured", "evidence": "ai/jev.ts:55 comment; no sample size or raw data in the code, cannot be re-checked"},
+    {"name": "Sentences scored per post", "value": "max 6", "kind": "constant-in-code", "evidence": "ai/jev.ts:224"},
+    {"name": "Sentence memo sizes", "value": "30 videos / 50 posts", "kind": "constant-in-code", "evidence": "ai/jev.ts:225-226"},
+    {"name": "Per-post result cache", "value": "key mode:lang:itemId; plain Map with no size cap (no delete or size check found in background.ts)", "kind": "constant-in-code", "evidence": "extension/src/background.ts:153,203"},
+    {"name": "Post memory on the page side", "value": "150 posts", "kind": "constant-in-code", "evidence": "extension/src/post-memory.ts:46"},
+    {"name": "Fact-check deadline", "value": "14000 ms (card budget and user-facing text say 15 s)", "kind": "constant-in-code", "evidence": "ai/factcheck.ts:37, :55; ui/factcheck-card.ts:12 FC_BUDGET_MS=15000"},
+    {"name": "Fact-check in-flight cap", "value": "2", "kind": "constant-in-code", "evidence": "ai/factcheck.ts:39"},
+    {"name": "Fact-check tries / min time left / spread / default wait", "value": "4 / 4000 ms / 250 ms / 800 ms", "kind": "constant-in-code", "evidence": "ai/rate-limit.ts:12,17,23,21"},
+    {"name": "Fact-check cache", "value": "6 h, newest 200", "kind": "constant-in-code", "evidence": "extension/src/background.ts:485"},
+    {"name": "Fact-check claim length limit", "value": "600 chars (longer: no request)", "kind": "constant-in-code", "evidence": "ai/factcheck.ts:45 MAX_CLAIM, :57 tooLong text"},
+    {"name": "Fact-check measured sample", "value": "12 claims (4 supported, 4 unsupported, 4 unverifiable; EN and DE): 12 of 12 answered from web sources, 12 of 12 verdicts as expected, mean 4.6 s per claim; before the change 5 of 12 answered. Run over all 48 gold claims still in progress, no result stated.", "kind": "measured", "evidence": "Given by the maker's assistant 2026-12-09/10 (task text). Not re-measurable from code."},
+    {"name": "Token cost of one fact check and per-minute limit", "value": "ai/rate-limit.ts header: about 11,000 tokens of 45,000 per minute (about 4 checks per minute). ai/CLAUDE.md:32: chat way about 16,500 tokens of 45,000 (about 3 per minute); Responses way about 8,700 tokens on 2,000,000 per minute (one request measured).", "kind": "measured", "evidence": "ai/rate-limit.ts:2-4; ai/CLAUDE.md:32. The two files disagree on the chat way (11,000 vs 16,500); both dated 2026-12-10, one account. Report both."},
+    {"name": "Search duration quoted in a code comment", "value": "2.1 s on average in 'the measured run'", "kind": "measured", "evidence": "ai/rate-limit.ts:14-16 comment; no sample size (different from the maker's 4.6 s end-to-end mean)"},
+    {"name": "Picture budget (automatic paid picture calls)", "value": "20 per minute, burst 10, 600 per day; reader-started check has its own 20/10 bucket", "kind": "constant-in-code", "evidence": "extension/src/background.ts:105-107,132"},
+    {"name": "Vision wait for a post with text / picture-only post", "value": "4000 ms / 8000 ms", "kind": "constant-in-code", "evidence": "ai/with-vision.ts:51,56"},
+    {"name": "Vision latency quoted in comments", "value": "gemini-3.1-flash-lite 0.9-1.9 s, gemini-2.5-flash 2.4-4.2 s (4 runs each); 'usually about 1 s, measured up to 14 s'", "kind": "measured", "evidence": "ai/vision.ts:111-112; ai/with-vision.ts:46-50 (comments only)"},
+    {"name": "Picture check hand deadline / min window / margin", "value": "10000 ms / 1500 ms / 400 ms", "kind": "constant-in-code", "evidence": "ai/picture-answer.ts:34,38,36; extension/src/picture-hand.ts:25"},
+    {"name": "Picture check dwell / runs per page", "value": "600 ms / 60", "kind": "constant-in-code", "evidence": "extension/src/picture-hand.ts:26,29"},
+    {"name": "Picture check accuracy sample", "value": "50 AI-made: 3 yes, 5 probably, 42 cannot tell; 50 real: 0 flagged; 20 unusual real: 1 flagged", "kind": "measured", "evidence": "Given by the maker's assistant (task text). This is accuracy, not speed."},
+    {"name": "Page check", "value": "15000 ms deadline, 12 posts, 2000 ms join window", "kind": "constant-in-code", "evidence": "extension/src/page-check.ts:14,16,23"},
+    {"name": "Live video throttle", "value": "1 in flight per video, 750 ms apart", "kind": "constant-in-code", "evidence": "ai/live.ts:9,23"},
+    {"name": "Layer sync", "value": "1 per animation frame; light sync every 120 ms while scrolling, full sync 150 ms after the last scroll event, another at 300 ms; owner observer margin 300 px", "kind": "constant-in-code", "evidence": "ui/layer.ts:73-76,154"},
+    {"name": "Local engine latency", "value": "no figure anywhere in the code", "kind": "design-target", "evidence": "content.ts:314 and seen-gate.ts:141 say Local mode 'the answer is instant and free'; page-check.ts:21 says 'well under a second'. Comments, not measurements."},
+    {"name": "Cloud latency per post", "value": "no end-to-end measured figure in the code; design bound is the 3 s timeout, then local fallback", "kind": "design-target", "evidence": "ai/jev.ts:56; extension/src/filter-gate.ts:24 ('a request takes up to 3 s')"}
+  ],
+  "limits": [
+    "Contra is NOT 'local first, then upgraded by the cloud'. A post is analysed either in Local mode (offline engine only) or in Cloud mode (one cloud analysis, with the offline engine only as the failure fallback). Cloud mode is not the default.",
+    "In Cloud mode a reader who stops on a post waits for the cloud request (up to 3 s for text, up to 4 s more for a picture look; 8 s for picture-only posts) while the pending state shows. 'Instant' there is a design goal: no end-to-end per-post latency is recorded in the code.",
+    "The 1.2 s slowest-request figure, the vision 0.9-1.9 s ranges and the 2.1 s search average exist only as comments in the source, with no raw data. They could not be re-measured.",
+    "The only figures given with a sample size are the maker's: fact check 12 claims, 4.6 s mean, 12 of 12 answered (5 of 12 before), and the picture check 50/50/20. The 48-claim run is not finished and has no result here.",
+    "There is no per-minute budget on the Decisions requests, only the cap of 8 in flight and one retry on a 429. A burst beyond the provider's limit falls back to the offline engine for those posts. The 20-per-minute budget applies to paid pictures only; the fact check handles the limit by retry rules and its cap of 2.",
+    "Analysing ahead (2000 px) is only on for X, in Cloud mode, with a cloud-only filter category on, and no such category can be switched on in this build. Its comment calls the margin UNVERIFIED. A post already on screen when its answer arrives is not covered by a filter.",
+    "One Cloud post can issue up to 7 Decisions requests (1 whole-post + up to 6 sentences); the 8-in-flight cap is per analyzer and shared by all posts.",
+    "The per-post result cache (background.ts:153) is an unbounded Map that lives as long as the service worker; the fact cache (200), post memory (150), vision (300), detector (500) are bounded.",
+    "Resting marks have no looping animation, but busy, live, loading and pending-ellipsis states do. The layer syncs on scroll and via observers, so it is not zero cost while scrolling; it is bounded (one sync per frame, light sync at most every 120 ms).",
+    "The fact-check timeout text and card countdown say 15 s while the factcheck.ts deadline is 14 s; a comment in factcheck.ts says the background adds its own bookkeeping inside the 15 s budget.",
+    "Render cost and layout shift were NOT measured in a real browser (see ui comments). Nothing here was executed; all statements are from reading the uncommitted working tree, which other agents are editing, so line numbers may drift."
+  ],
+  "not_found": [
+    "A measured local-engine latency in ms (only the comment 'instant').",
+    "An end-to-end measured Cloud per-post latency distribution (p50/p95) for the Decisions path.",
+    "A per-minute request budget for the Decisions (Jev) calls, beyond the in-flight cap of 8 and the one retry.",
+    "A 'local result first, cloud upgrade later' mechanism.",
+    "Any speed result for the 48-claim gold run (not finished).",
+    "A measurement of layout shift or frame cost in a real browser.",
+    "A size cap for the background's per-post analysis cache Map."
+  ]
+}

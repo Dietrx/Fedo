@@ -1,0 +1,665 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-09T17:33:36.929Z",
+  "dataset": "eval/gold/situations.jsonl",
+  "split": "all",
+  "analyzer": "jev",
+  "provider": "openai",
+  "model": "openai:gpt-6-luna",
+  "ab": true,
+  "rows": [
+    {
+      "id": "sit-001",
+      "gold": "election",
+      "shown": "election",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 2379,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 1,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 2262.6421250000003,
+      "withoutMs": 492.96762499999977
+    },
+    {
+      "id": "sit-002",
+      "gold": "election",
+      "shown": "election",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 742,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 1,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 670.2264580000001,
+      "withoutMs": 1078.509375
+    },
+    {
+      "id": "sit-003",
+      "gold": "election",
+      "shown": "election",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 225,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 1,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 221.12291600000026,
+      "withoutMs": 454.9832500000002
+    },
+    {
+      "id": "sit-004",
+      "gold": "election",
+      "shown": "election",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 483,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 1,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 471.40633400000024,
+      "withoutMs": 632.6445829999993
+    },
+    {
+      "id": "sit-005",
+      "gold": "fundraising",
+      "shown": "fundraising",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 434,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 1,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 430.474209,
+      "withoutMs": 447.377125
+    },
+    {
+      "id": "sit-006",
+      "gold": "fundraising",
+      "shown": "fundraising",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 480,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 1,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 375.1319999999996,
+      "withoutMs": 437.23333300000013
+    },
+    {
+      "id": "sit-007",
+      "gold": "fundraising",
+      "shown": "fundraising",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 440,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 1,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 435.77545800000007,
+      "withoutMs": 226.64137499999924
+    },
+    {
+      "id": "sit-008",
+      "gold": "fundraising",
+      "shown": "fundraising",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 450,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 1,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 430.5771659999991,
+      "withoutMs": 361.09770799999933
+    },
+    {
+      "id": "sit-009",
+      "gold": "civic_action",
+      "shown": "civic_action",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 509,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 1,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 505.31275000000096,
+      "withoutMs": 404.4656250000007
+    },
+    {
+      "id": "sit-010",
+      "gold": "civic_action",
+      "shown": "civic_action",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 367,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 1,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 364.52300000000105,
+      "withoutMs": 590.9878750000007
+    },
+    {
+      "id": "sit-011",
+      "gold": "civic_action",
+      "shown": "civic_action",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 525,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 1,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 387.22100000000137,
+      "withoutMs": 352.4738749999997
+    },
+    {
+      "id": "sit-012",
+      "gold": "civic_action",
+      "shown": "civic_action",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 386,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 1,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 383.05012499999975,
+      "withoutMs": 429.7557089999991
+    },
+    {
+      "id": "sit-013",
+      "gold": "legal_case",
+      "shown": "legal_case",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 466,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 1
+      },
+      "wholeMs": 417.4092500000006,
+      "withoutMs": 221.2297920000001
+    },
+    {
+      "id": "sit-014",
+      "gold": "legal_case",
+      "shown": "legal_case",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 385,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 1
+      },
+      "wholeMs": 382.63087500000074,
+      "withoutMs": 384.4117499999993
+    },
+    {
+      "id": "sit-015",
+      "gold": "legal_case",
+      "shown": "legal_case",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 543,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 1
+      },
+      "wholeMs": 538.5956249999999,
+      "withoutMs": 437.56937500000095
+    },
+    {
+      "id": "sit-016",
+      "gold": "legal_case",
+      "shown": "legal_case",
+      "score": 1,
+      "source": "jev",
+      "latencyMs": 556,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 1
+      },
+      "wholeMs": 552.9617499999986,
+      "withoutMs": 489.2522910000007
+    },
+    {
+      "id": "sit-017",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 1018,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 1014.0126250000012,
+      "withoutMs": 567.1152499999989
+    },
+    {
+      "id": "sit-018",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 525,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 521.3280410000007,
+      "withoutMs": 515.1663340000014
+    },
+    {
+      "id": "sit-019",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 884,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 880.7469590000001,
+      "withoutMs": 346.11141599999974
+    },
+    {
+      "id": "sit-020",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 471,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 467.26487500000076,
+      "withoutMs": 388.85299999999916
+    },
+    {
+      "id": "sit-021",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 750,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 611.3697500000017,
+      "withoutMs": 681.601290999999
+    },
+    {
+      "id": "sit-022",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 698,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 695.7257920000011,
+      "withoutMs": 431.7725829999981
+    },
+    {
+      "id": "sit-023",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 906,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 903.4562500000029,
+      "withoutMs": 418.4680419999968
+    },
+    {
+      "id": "sit-024",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 362,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 222.52750000000015,
+      "withoutMs": 490.49791600000026
+    },
+    {
+      "id": "sit-025",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 659,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 656.7983750000021,
+      "withoutMs": 514.2101670000011
+    },
+    {
+      "id": "sit-026",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 844,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 841.7234170000011,
+      "withoutMs": 858.2680839999994
+    },
+    {
+      "id": "sit-027",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 794,
+      "fallback": false,
+      "lang": "de",
+      "raw": {
+        "sit_election": 0,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 663.8177920000016,
+      "withoutMs": 1073.8522090000006
+    },
+    {
+      "id": "sit-028",
+      "gold": "none",
+      "shown": "none",
+      "source": "jev",
+      "latencyMs": 555,
+      "fallback": false,
+      "lang": "en",
+      "raw": {
+        "sit_election": 0.87,
+        "sit_fundraising": 0,
+        "sit_civic_action": 0,
+        "sit_legal_case": 0
+      },
+      "wholeMs": 551.2142080000012,
+      "withoutMs": 666.0762499999983
+    }
+  ],
+  "summary": {
+    "rows": 28,
+    "keys": [
+      {
+        "key": "election",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "key": "fundraising",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "key": "civic_action",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      {
+        "key": "legal_case",
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      }
+    ],
+    "wrongShown": 0,
+    "quietOnNone": 12,
+    "noneTotal": 12,
+    "hits": 16,
+    "positives": 16,
+    "fallbacks": 0,
+    "latencyMs": {
+      "p50": 525,
+      "p95": 978.7999999999998
+    }
+  },
+  "sweep": [
+    {
+      "from": 0.5,
+      "lead": 0.1,
+      "hits": 16,
+      "wrongShown": 1,
+      "quietOnNone": 11
+    },
+    {
+      "from": 0.5,
+      "lead": 0.15,
+      "hits": 16,
+      "wrongShown": 1,
+      "quietOnNone": 11
+    },
+    {
+      "from": 0.5,
+      "lead": 0.2,
+      "hits": 16,
+      "wrongShown": 1,
+      "quietOnNone": 11
+    },
+    {
+      "from": 0.5,
+      "lead": 0.25,
+      "hits": 16,
+      "wrongShown": 1,
+      "quietOnNone": 11
+    },
+    {
+      "from": 0.6,
+      "lead": 0.1,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.6,
+      "lead": 0.15,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.6,
+      "lead": 0.2,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.6,
+      "lead": 0.25,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.7,
+      "lead": 0.1,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.7,
+      "lead": 0.15,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.7,
+      "lead": 0.2,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.7,
+      "lead": 0.25,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.8,
+      "lead": 0.1,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.8,
+      "lead": 0.15,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.8,
+      "lead": 0.2,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    },
+    {
+      "from": 0.8,
+      "lead": 0.25,
+      "hits": 16,
+      "wrongShown": 0,
+      "quietOnNone": 12
+    }
+  ]
+}

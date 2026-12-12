@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
-    <title>Fedo Shield</title>
+    <title>Contra</title>
     <style>
       /* Theme variables are injected by popup.js (ui/theme.ts) so this file only uses tokens. */
       * { box-sizing: border-box; }
@@ -67,58 +67,171 @@
       .btn.ghost { height: 24px; padding: 0; background: none; color: var(--ink-muted); font-size: 12px; }
       .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
       .foot { text-align: center; }
+
+      /* v0.3: the layouts (full-width segmented row; three since 2026-12-09, "Top right" became the pill), feature switches, "Check this page" */
+      .stack { display: grid; gap: 8px; font-weight: 500; }
+      .seg.wide { display: grid; grid-template-columns: repeat(3, 1fr); }
+      .seg.wide label { justify-content: center; padding: 0 4px; font-size: 12px; white-space: nowrap; }
+      .card h2 { margin: 0; }
+      .exp { margin-left: 4px; font: 400 11px/14px var(--font-sans); color: var(--ink-muted); }
+      .btn.secondary { width: 100%; height: 40px; background: var(--surface); color: var(--ink); border: 1px solid var(--ink); }
+      .btn.secondary:hover { box-shadow: var(--glow-action); }
+      .btn:disabled { opacity: .6; cursor: default; box-shadow: none; }
+      #checkMsg { margin: 0; min-height: 0; }
+      select.pick { font: 600 13px/18px var(--font-sans); color: var(--ink); background: var(--surface-sunken); border: 1px solid var(--hairline); border-radius: var(--radius-pill); padding: 4px 10px; cursor: pointer; }
+      select.pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      #checkMsg:empty { display: none; }
+      /* "Check this page" as a run: the ticking line (never announced) and the result (several short lines) */
+      #checkMsg { white-space: pre-line; }
+      #checkMsg.result { color: var(--ink); }
+      #checkCount { margin: 0; font: 600 13px/18px var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+      #checkCount:empty { display: none; }
+      /* Contra: two views in one page. MAIN = header, live line for this page, four actions. SETTINGS = everything else, behind the gear. */
+      [hidden] { display: none !important; }
+      #viewMain, #viewSettings { display: grid; gap: 12px; }
+      /* header row: name · language (shrinks first) · gear · on/off, all in 288px */
+      .hd { gap: 6px; }
+      .hd h1 { flex: none; margin-right: auto; font-size: 20px; line-height: 28px; white-space: nowrap; }
+      .hd select.pick { flex: 0 1 120px; min-width: 56px; padding: 4px 6px; font-size: 12px; text-overflow: ellipsis; }
+      .icon { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; color: var(--ink-muted); cursor: pointer; }
+      .icon svg { width: 18px; height: 18px; }
+      .icon:hover { background: var(--surface-sunken); color: var(--ink); }
+      .icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      #pageLine { margin: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-card); font-weight: 600; white-space: pre-line; }
+      #pageLine:empty { display: none; }
+      /* the content filter's quiet line under the page line: no paragraph margins in the grid, the muted ink of .sub for its link */
+      #filterLine { margin: -4px 0 0; padding: 0 12px; }
+      #filterLink { color: inherit; text-underline-offset: 2px; }
+      #filterLink:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+      .acts { display: grid; gap: 8px; }
+      .back { justify-self: start; height: 32px; padding: 0 12px 0 8px; background: none; color: var(--ink); font-size: 13px; }
+      .back::before { content: "‹ "; }
+      .note { margin: -4px 0 0; font-weight: 400; }
+      /* Contra round 2: marks, slop mode, the experimental "AI?" badge, pictures checked today */
+      .stack > label { font-weight: 500; }
+      .stack select.pick { width: 100%; }
+      .stack .note { margin: 0; }
+      /* the legend keeps its room when marks are off: no layout jump */
+      #marksLegend { font-weight: 400; }
+      #marksLegend.away { visibility: hidden; }
+      .line.needs-cloud > span, .line.needs-strip > span { opacity: .55; }
+      .sw input:disabled { cursor: default; }
+      .sw input:disabled + span { opacity: .55; }
+      #picturesToday:empty, #speechToday:empty { display: none; }
+      /* "How to use Contra": three quiet lines under the actions, no button */
+      .how { margin: 0; padding-left: 18px; display: grid; gap: 4px; font: 400 12px/17px var(--font-sans); color: var(--ink-muted); }
+      #howTitle { margin: 4px 0 0; }
+      @media (prefers-reduced-motion: reduce) { .sw span, .sw span::after, .btn { transition: none; } body.loading .readout { animation: none; } }
     </style>
   </head>
   <body class="loading">
-    <div class="hd">
-      <h1>Fedo Shield</h1>
-      <label class="sw" title="Enabled"><input id="enabled" type="checkbox" /><span></span></label>
-    </div>
-
-    <section class="card">
-      <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
-      <div class="stats">
-        <div><h2 class="micro">Analyzed</h2><div class="readout" id="analyzed">0</div><div class="sub">posts so far</div></div>
-        <div><h2 class="micro">With signals</h2><div class="readout" id="withSignals">0</div><div class="sub" id="ratio">0% of feed</div></div>
+    <main id="viewMain">
+      <div class="hd">
+        <h1>Contra</h1>
+        <select id="lang" class="pick" aria-label="Language" data-i18n-aria="lang.label" title="Contra speaks this language. Posts and quotes stay in their own language." data-i18n-title="lang.help"></select>
+        <button type="button" class="icon" id="openSettings" aria-label="Settings" data-i18n-aria="popup.settings" title="Settings" data-i18n-title="popup.settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.5 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.5 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.5z"/></svg></button>
+        <label class="sw" title="Enabled" data-i18n-title="popup.enabled"><input id="enabled" type="checkbox" aria-label="Enabled" data-i18n-aria="popup.enabled" /><span></span></label>
       </div>
-      <div class="dist" id="dist"></div>
-      <div class="leg" id="legend"></div>
-      <div class="line"><span class="sub" style="font-weight:400">Counts, never a score for your feed.</span><button class="btn ghost" id="reset">Reset</button></div>
-    </section>
 
-    <section class="card">
-      <div class="line"><span>Appearance</span>
-        <div class="seg" role="radiogroup" aria-label="Appearance">
-          <label><input type="radio" name="theme" value="system" />System</label>
-          <label><input type="radio" name="theme" value="light" />Light</label>
-          <label><input type="radio" name="theme" value="dark" />Dark</label>
+      <p id="pageLine" role="status"></p>
+      <p class="sub" id="filterLine" hidden><a id="filterLink" href="#"></a></p>
+
+      <div class="acts">
+        <button type="button" class="btn secondary" id="checkPage" data-i18n="popup.checkPage">Check this page</button>
+        <p id="checkCount" aria-live="off"></p>
+        <p class="sub" id="checkMsg" role="status" aria-live="polite"></p>
+        <button type="button" class="btn secondary" id="toolLink" data-i18n="popup.factLink">Fact-check a link or a sentence</button>
+        <button type="button" class="btn secondary" id="toolPicture" data-i18n="popup.checkPicture">Check a picture for AI</button>
+        <button type="button" class="btn primary" id="open" data-i18n="popup.openDashboard">Open dashboard</button>
+      </div>
+
+      <h2 class="micro" id="howTitle" data-i18n="popup.how.title">How to use Contra</h2><ol class="how" aria-labelledby="howTitle"><li data-i18n="popup.how.scroll">Scroll as usual: under every post a dot shows what Contra found, with the name of the strongest technique. Point at the dot for the line, press it for Details.</li><li data-i18n="popup.how.top">Contra at the top right shows the post in view. Press it (or Alt+Shift+C) and its card stays open while you scroll.</li><!-- seam: the picture plan adds its <li> (data-i18n popup.how.picture) here; written without ="…" so the key check of ui/test/i18n.test.ts skips it until the key exists --><li data-i18n="popup.how.point">Anything else: mark a sentence and right-click “Check with Contra”, or press “Check this page”.</li></ol>
+
+      <div class="foot micro" data-i18n="common.tagline">Techniques, not opinions</div>
+    </main>
+
+    <section id="viewSettings" aria-labelledby="settingsTitle" hidden>
+      <div class="hd">
+        <button type="button" class="btn back" id="closeSettings" data-i18n="popup.back">Back</button>
+        <h2 class="micro" id="settingsTitle" data-i18n="popup.settings" style="margin:0">Settings</h2>
+      </div>
+
+      <section class="card">
+        <div class="line"><span data-i18n="popup.appearance">Appearance</span>
+          <div class="seg" role="radiogroup" aria-label="Appearance" data-i18n-aria="popup.appearance">
+            <label><input type="radio" name="theme" value="system" /><span data-i18n="popup.theme.system">System</span></label>
+            <label><input type="radio" name="theme" value="light" /><span data-i18n="popup.theme.light">Light</span></label>
+            <label><input type="radio" name="theme" value="dark" /><span data-i18n="popup.theme.dark">Dark</span></label>
+          </div>
         </div>
-      </div>
-      <div class="line"><span>Show results</span>
-        <div class="seg" role="radiogroup" aria-label="Layout">
-          <label><input type="radio" name="layout" value="hud" />Top right</label>
-          <label><input type="radio" name="layout" value="strip" />Under post</label>
+        <div class="stack"><span id="layoutLabel" data-i18n="popup.showResults">Show results</span>
+          <div class="seg wide" role="radiogroup" aria-labelledby="layoutLabel">
+            <label><input type="radio" name="layout" value="strip" /><span data-i18n="popup.layout.strip">Under each post</span></label>
+            <label><input type="radio" name="layout" value="buddy" /><span data-i18n="popup.layout.buddy">Buddy</span></label>
+            <label><input type="radio" name="layout" value="focus" /><span data-i18n="popup.layout.focus">Focus</span></label>
+          </div>
         </div>
-      </div>
-      <div class="line"><span>Colour-blind safe colours</span><label class="sw"><input id="colorBlind" type="checkbox" /><span></span></label></div>
-      <div class="line"><span>Analysis <span class="sub" style="font-weight:400">(cloud = Jev)</span></span>
-        <div class="seg" role="radiogroup" aria-label="Analysis mode">
-          <label><input type="radio" name="mode" value="local" />Local</label>
-          <label><input type="radio" name="mode" value="cloud" />Cloud</label>
+        <div class="line" id="topPillLine"><span><span id="l-topPill" data-i18n="popup.topPill">Contra at the top right</span> <span class="sub" id="topPillHint" style="font-weight:400" data-i18n="popup.topPillHint">(only with “Under each post”)</span></span><label class="sw"><input id="topPill" type="checkbox" aria-labelledby="l-topPill" aria-describedby="topPillHint" /><span></span></label></div>
+        <div class="line"><span id="l-colorBlind" data-i18n="popup.colorBlind">Colour-blind safe colours</span><label class="sw"><input id="colorBlind" type="checkbox" aria-labelledby="l-colorBlind" /><span></span></label></div>
+        <div class="line"><span><span data-i18n="popup.analysis">Analysis</span> <span class="sub" style="font-weight:400" data-i18n="popup.cloudHint">(Cloud = AI service on the internet)</span></span>
+          <div class="seg" role="radiogroup" aria-label="Analysis mode" data-i18n-aria="popup.analysisMode">
+            <label><input type="radio" name="mode" value="local" /><span data-i18n="popup.mode.local">Local</span></label>
+            <label><input type="radio" name="mode" value="cloud" /><span data-i18n="popup.mode.cloud">Cloud</span></label>
+          </div>
         </div>
-      </div>
-      <div class="line"><span>Calm mode <span class="sub" style="font-weight:400">(dim heavy posts)</span></span><label class="sw"><input id="calmMode" type="checkbox" /><span></span></label></div>
-      <div class="line"><span>Cover AI slop posts <span class="sub" style="font-weight:400">(≥ 85%)</span></span><label class="sw"><input id="slopCover" type="checkbox" /><span></span></label></div>
-    </section>
+        <div class="line"><span><span id="l-calm" data-i18n="popup.calm">Calm mode</span> <span class="sub" style="font-weight:400" data-i18n="popup.calmHint">(dim heavy posts)</span></span><label class="sw"><input id="calmMode" type="checkbox" aria-labelledby="l-calm" /><span></span></label></div>
+        <div class="stack"><label for="marks" data-i18n="popup.marks">Marks in the post text</label>
+          <select id="marks" class="pick">
+            <option value="always" data-i18n="popup.marks.always">Always</option>
+            <option value="open" data-i18n="popup.marks.open">Only when I open a result</option>
+            <option value="off" data-i18n="popup.marks.off">Off</option>
+          </select>
+          <div id="marksLegend" class="sub"></div>
+        </div>
+        <div class="stack"><label for="slopMode" data-i18n="popup.slopMode">Mass-produced posts (possible AI slop)</label>
+          <select id="slopMode" class="pick" aria-describedby="slopModeSub">
+            <option value="off" data-i18n="popup.slopMode.off">Off</option>
+            <option value="label" data-i18n="popup.slopMode.label">Label</option>
+            <option value="collapse" data-i18n="popup.slopMode.cover">Label and cover link pushers</option>
+          </select>
+          <p class="sub note" id="slopModeSub" data-i18n="popup.slopModeSub">A match on the form of a post. It says nothing about who wrote it.</p>
+        </div>
+        <div class="line"><span id="l-hideScam" data-i18n="popup.hideScam">Cover posts with a possible scam link (X)</span><label class="sw"><input id="hideScam" type="checkbox" aria-labelledby="l-hideScam" /><span></span></label></div>
+        <div class="line"><span id="l-fullLine" data-i18n="popup.fullLine">Always show the full result line</span><label class="sw"><input id="fullLine" type="checkbox" aria-labelledby="l-fullLine" /><span></span></label></div>
+      </section>
 
-    <section class="card">
-      <div class="line"><span>Sensitivity</span><span class="sub" id="threshold">shows ≥ 50%</span></div>
-      <input id="minScore" type="range" min="0.3" max="0.9" step="0.05" aria-label="Sensitivity" />
-      <div class="ends"><span class="micro">Fewer</span><span class="micro">More</span></div>
-    </section>
+      <section class="card" aria-labelledby="featuresTitle">
+        <h2 class="micro" id="featuresTitle" data-i18n="popup.features">Features</h2>
+        <div class="line"><span id="f-factCheck" data-i18n="popup.f.factCheck">Fact-check claims</span><label class="sw"><input type="checkbox" data-feature="factCheck" aria-labelledby="f-factCheck" /><span></span></label></div>
+        <div class="line"><span id="f-mediaCheck" data-i18n="popup.f.mediaCheck">AI banner on pictures</span><label class="sw"><input type="checkbox" data-feature="mediaCheck" aria-labelledby="f-mediaCheck" /><span></span></label></div>
+        <p class="sub note" id="picturesToday" role="status"></p>
+        <p class="sub note" id="speechToday" role="status"></p>
+        <div class="line"><span id="f-reddit" data-i18n="popup.f.reddit">Reddit</span><label class="sw"><input type="checkbox" data-feature="reddit" aria-labelledby="f-reddit" /><span></span></label></div>
+        <div class="line"><span><span id="f-facebook" data-i18n="popup.f.facebook">Facebook</span><span class="exp" data-i18n="popup.experimental">experimental</span></span><label class="sw"><input type="checkbox" data-feature="facebook" aria-labelledby="f-facebook" /><span></span></label></div>
+        <div class="line"><span><span id="f-instagram" data-i18n="popup.f.instagram">Instagram</span><span class="exp" data-i18n="popup.experimental">experimental</span></span><label class="sw"><input type="checkbox" data-feature="instagram" aria-labelledby="f-instagram" /><span></span></label></div>
+        <div class="line"><span id="f-webPages" data-i18n="popup.f.webPages">Page checks</span><label class="sw"><input type="checkbox" data-feature="webPages" aria-labelledby="f-webPages" /><span></span></label></div>
+        <div class="line"><span id="f-newsSites" data-i18n="popup.f.newsSites">News sites, automatically</span><label class="sw"><input type="checkbox" data-feature="newsSites" aria-labelledby="f-newsSites" aria-describedby="newsSitesSub" /><span></span></label></div>
+        <p class="sub note" id="newsSitesSub"></p>
+      </section>
 
-    <button class="btn primary" id="open">Open dashboard</button>
-    <div class="foot micro">Techniques, not opinions</div>
+      <section class="card">
+        <div class="line"><span data-i18n="popup.sensitivity">Sensitivity</span><span class="sub" id="threshold">shows ≥ 50%</span></div>
+        <input id="minScore" type="range" min="0.3" max="0.9" step="0.05" aria-label="Sensitivity" data-i18n-aria="popup.sensitivity" />
+        <div class="ends"><span class="micro" data-i18n="popup.fewer">Fewer</span><span class="micro" data-i18n="popup.more">More</span></div>
+      </section>
+
+      <section class="card" aria-labelledby="totalsTitle">
+        <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+        <h2 class="micro" id="totalsTitle" data-i18n="popup.totals">Totals</h2>
+        <div class="stats">
+          <div><h2 class="micro" data-i18n="popup.analyzed">Analyzed</h2><div class="readout" id="analyzed">0</div><div class="sub" data-i18n="popup.postsSoFar">posts so far</div></div>
+          <div><h2 class="micro" data-i18n="popup.withSignals">With signals</h2><div class="readout" id="withSignals">0</div><div class="sub" id="ratio">0% of feed</div></div>
+        </div>
+        <div class="dist" id="dist"></div>
+        <div class="leg" id="legend"></div>
+        <div class="line"><span class="sub" style="font-weight:400" data-i18n="popup.countsNote">Counts, never a score for your feed.</span><button class="btn ghost" id="reset" data-i18n="common.reset">Reset</button></div>
+      </section>
+    </section>
     <script src="popup.js"></script>
   </body>
 </html>

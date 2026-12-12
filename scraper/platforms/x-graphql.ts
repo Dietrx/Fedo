@@ -8,8 +8,8 @@
  * (test profile logged out) — see RESEARCH.md "X" and the console probe in scraper/research/console-probes/.
  * Everything is optional; unknown shapes map to null instead of throwing.
  */
-import type { FeedItem, MediaRef } from "@contracts";
-import { extractHashtags, uniq } from "../observe";
+import type { FeedItem, LinkRef, MediaRef } from "@contracts";
+import { debug, extractHashtags, uniq } from "../observe";
 
 interface EntitySet {
   hashtags?: { text?: string }[];
@@ -24,6 +24,9 @@ interface MediaRaw {
   url?: string;
   ext_alt_text?: string;
   video_info?: { variants?: { bitrate?: number; content_type?: string; url?: string }[] };
+  /** Contra round 2: guessed names of X's "Made with AI" flag per media entry (see `madeWithAi`). */
+  ai_generated?: unknown;
+  made_with_ai?: unknown;
 }
 
 export interface UserResultRaw {
@@ -51,6 +54,7 @@ export interface LegacyTweetRaw {
   entities?: EntitySet;
   extended_entities?: { media?: MediaRaw[] };
   retweeted_status_result?: { result?: TweetResultRaw };
+  made_with_ai?: unknown;
 }
 
 export interface TweetResultRaw {
@@ -63,7 +67,13 @@ export interface TweetResultRaw {
   note_tweet?: { note_tweet_results?: { result?: { text?: string; entity_set?: EntitySet } } };
   quoted_status_result?: { result?: TweetResultRaw };
   views?: { count?: string };
+  promoted?: boolean;
+  promotedMetadata?: object;
   birdwatch_pivot?: { title?: string; subtitle?: { text?: string }; note?: { rest_id?: string } };
+  /** Contra round 2: guessed names of X's "Made with AI" flag on the read side (see `madeWithAi`). */
+  made_with_ai?: unknown;
+  is_ai_generated?: unknown;
+  ai_generated?: unknown;
 }
 
 /** Data X provides that has no FeedItem field (yet). Documented as contract proposals in RESEARCH.md. */
@@ -85,8 +95,47 @@ export interface MappedTweet {
   rawId: string;
 }
 
+/** Contra: the most links one post reports (a post with more is a list, and the first ones say enough). */
+const MAX_LINKS = 8;
+
 /** Timeline responses nest tweets ~10 levels deep; the cap only guards against pathological payloads. */
 const MAX_WALK_DEPTH = 30;
+
+/**
+ * Contra round 2: X's own "Made with AI" flag. `made_with_ai` is the field of X's public API for CREATING a post; whether
+ * the timeline data carries it, and under which name, is UNVERIFIED. So: only these names, only the boolean `true`, no
+ * guess from the post's source or from Grok. A flag in X's own data is the platform's statement (`labels.aiGenerated`).
+ * It belongs to the post ("contains AI-generated media"), also when it stands on one media entry.
+ */
+function madeWithAi(tweet: TweetResultRaw): boolean {
+  if (tweet.made_with_ai === true || tweet.legacy?.made_with_ai === true || tweet.is_ai_generated === true || tweet.ai_generated === true) return true;
+  return (tweet.legacy?.extended_entities?.media ?? []).some((m) => m?.ai_generated === true || m?.made_with_ai === true);
+}
+
+/** Key names that could be X's AI disclosure. Only names are ever printed, never a value and never text of a post. */
+const AI_KEY = /(^|_)ai(_|$)|made_with|disclos|synthetic|grok/i;
+/** Names already printed in this session: each name is printed once (X sends keys like `grok_…` with most posts). */
+const printedKeys = new Set<string>();
+let pivotPrinted = false;
+
+/** The probe for the orchestrator and the owner: which key of the raw post could carry the AI label. Debug line "X raw AI keys". */
+function probeAiKeys(tweet: TweetResultRaw): void {
+  const found: string[] = [];
+  const look = (node: unknown, prefix: string) => {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return;
+    for (const key of Object.keys(node)) {
+      const name = prefix + key;
+      if (AI_KEY.test(key) && !printedKeys.has(name) && !found.includes(name)) found.push(name);
+    }
+  };
+  look(tweet, "");
+  look(tweet.legacy, "legacy.");
+  const media = tweet.legacy?.extended_entities?.media;
+  if (Array.isArray(media)) for (const entry of media) look(entry, "media.");
+  if (!found.length) return;
+  for (const name of found) printedKeys.add(name);
+  debug("X raw AI keys", found);
+}
 
 /** Walks any GraphQL response and returns every Tweet entity it contains, in document order. */
 export function collectTweetResults(json: unknown): TweetResultRaw[] {
@@ -97,10 +146,19 @@ export function collectTweetResults(json: unknown): TweetResultRaw[] {
       for (const child of node) walk(child, depth + 1);
       return;
     }
-    const o = node as Record<string, unknown>;
-    if (isTweetResult(o)) {
-      out.push(o);
+    if (isTweetResult(node)) {
+      out.push(node);
       return; // nested quoted/retweeted tweets are handled by the mapper
+    }
+    const o = node as Record<string, unknown>;
+    // Promotion belongs to the timeline placement. Retain the flag without forwarding advertiser metadata.
+    const result = (o.tweet_results as { result?: unknown } | undefined)?.result;
+    if (o.promotedMetadata && typeof o.promotedMetadata === "object" && isTweetResult(result)) {
+      out.push({ ...result, promoted: true });
+      for (const [key, child] of Object.entries(o)) {
+        if (key !== "tweet_results" && key !== "promotedMetadata") walk(child, depth + 1);
+      }
+      return;
     }
     for (const child of Object.values(o)) walk(child, depth + 1);
   };
@@ -139,6 +197,17 @@ export function mapTweetResult(input: TweetResultRaw, now: number = Date.now()):
 
   const hashtags = uniq((entities.hashtags ?? []).map((h) => (h.text ?? "").toLowerCase()).filter(Boolean));
 
+  const pivot = tweet.birdwatch_pivot ?? (isRepost ? undefined : input.birdwatch_pivot);
+  const communityNote = [pivot?.subtitle?.text, pivot?.title].find((text) => typeof text === "string" && text.trim())?.trim();
+  if (pivot && !pivotPrinted) {
+    pivotPrinted = true;
+    // UNVERIFIED whether the pivot also arrives for a note that is only proposed: its title tells the two apart.
+    debug("X note pivot", typeof pivot.title === "string" ? pivot.title.slice(0, 80) : typeof pivot.title);
+  }
+  const sponsored = [input, outer].some((r) => r.promoted === true || !!r.promotedMetadata);
+  probeAiKeys(tweet);
+  const aiGenerated = madeWithAi(tweet);
+  const links = linksOf(entities, legacy.entities, quotedId);
   const item: FeedItem = {
     id: `x:${rawId}`,
     platform: "x",
@@ -151,6 +220,11 @@ export function mapTweetResult(input: TweetResultRaw, now: number = Date.now()):
     isRepost: isRepost || undefined,
     createdAt: parseCreatedAt(legacy.created_at),
     scrapedAt: now,
+    ...(links.length ? { links } : {}),
+    // `sponsoredLabel` stays unset here: the badge words are on the page, not in this record.
+    ...(sponsored || communityNote || aiGenerated
+      ? { labels: { ...(sponsored && { sponsored }), ...(communityNote && { note: communityNote }), ...(aiGenerated && { aiGenerated }) } }
+      : {}),
   };
 
   const extras: XExtras = {
@@ -201,6 +275,23 @@ function expandText(text: string, entities: EntitySet, legacyEntities: EntitySet
     out = out.split(u.url).join(isQuoteLink ? "" : u.expanded_url ?? u.display_url ?? u.url);
   }
   return decodeEntities(out).replace(/[ \t]+\n/g, "\n").trim();
+}
+
+/**
+ * Contra: the links the post carries, as X reports them (never opened or resolved): where each one leads and what
+ * the reader sees of it. The link to the quoted post and the links that stand for the media are not among them.
+ */
+function linksOf(entities: EntitySet, legacyEntities: EntitySet | undefined, quotedId: string | undefined): LinkRef[] {
+  const mediaLinks = new Set([...(entities.media ?? []), ...(legacyEntities?.media ?? [])].map((m) => m.url).filter(Boolean));
+  const links = new Map<string, LinkRef>();
+  for (const u of entities.urls ?? []) {
+    const url = u.expanded_url ?? u.url;
+    if (!url || links.has(url) || (u.url && mediaLinks.has(u.url))) continue;
+    if (quotedId && url.endsWith(`/status/${quotedId}`)) continue;
+    links.set(url, { url, ...(u.display_url ? { display: u.display_url } : {}), from: "text" });
+    if (links.size >= MAX_LINKS) break;
+  }
+  return [...links.values()];
 }
 
 function decodeEntities(s: string): string {

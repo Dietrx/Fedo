@@ -3,6 +3,7 @@
  * Hue = category, fill weight = strength (low / mid / high). Red only for LIVE and the pending pulse.
  */
 import { GROUPS, themeCss } from "./theme";
+import { TAB } from "./layer";
 
 /** The meter track: one quiet mark at the threshold (`--th`, set by the panel) instead of a ruler. */
 const TRACK = `linear-gradient(var(--ink-muted),var(--ink-muted)) var(--th, 50%) 0/1px 100% no-repeat, var(--surface-sunken)`;
@@ -13,8 +14,292 @@ const groupCss = [...GROUPS, "other" as const].map(
   .lab[data-group="${g}"] .glyph { color: var(--cat-${g}-ink); }
   .row[data-group="${g}"] .fill { background: var(--cat-${g}); }
   .row[data-group="${g}"] .val, .row[data-group="${g}"] .glyph, .log [data-group="${g}"] .glyph { color: var(--cat-${g}-ink); }
-  .log [data-group="${g}"] .k   { background: var(--cat-${g}); }`,
+  .log [data-group="${g}"] .k   { background: var(--cat-${g}); }
+  /* the quote in the panel carries the same tint and underline as its mark in the post (ui/mark.ts), so the two can be matched */
+  .row[data-group="${g}"]:not(.weak) .ev q, .row.ws[data-group="${g}"] .ev q { background: var(--cat-${g}-tint); color: var(--ink); text-decoration: underline 2px var(--cat-${g}); text-underline-offset: 2px; }
+  .chip.ad.hidden[data-group="${g}"] { background: var(--cat-${g}); color: var(--cat-${g}-on); }
+  .block .mk[data-group="${g}"] { background: var(--cat-${g}); }
+  :host([data-theme$="-cb"]) .block .mk[data-group="${g}"] { color: var(--cat-${g}-ink); }`,
 ).join("");
+
+/**
+ * v0.3: topics, claims + fact-check card, the buddy (bottom right), the focus panel (right side), the floating card.
+ * Appended after the existing rules, so the hud / strip rules above keep their meaning.
+ */
+const ringCss = [...GROUPS, "other" as const].map((g) => `.orb[data-ring="speak"][data-group="${g}"] { --ring: var(--cat-${g}); }`).join("");
+const V03_CSS = /* css */ `
+  .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--space-2); }
+  .tags .ab { font: 500 11px/16px var(--font-sans); color: var(--ink-muted); }
+  .rline { margin: 0 0 0 24px; font: 400 11px/15px var(--font-sans); color: var(--ink-muted); }
+
+  /* claims + the fact-check card */
+  .claims { display: grid; gap: 10px; }
+  .claim { display: grid; gap: 6px; padding-top: var(--space-2); border-top: 1px solid var(--hairline); }
+  .claim > q { font: 400 13px/18px var(--font-sans); font-style: italic; quotes: "“" "”"; }
+  .btn.bb, .btn.fcbtn { height: 28px; padding: 0 12px; font: 600 12px/16px var(--font-sans); letter-spacing: 0; text-transform: none; background: var(--surface-sunken); color: var(--ink); justify-self: start; }
+  .btn.bb:hover, .btn.fcbtn:hover { background: var(--action); color: var(--on-action); }
+  .btn.bb[aria-expanded="true"] { background: var(--action); color: var(--on-action); }
+  .fc { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface); white-space: normal; }
+  .fc-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .fc-title { font: 600 11px/16px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+  .fc-x, .bx { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; color: var(--ink-muted); cursor: pointer; }
+  .fc-x svg, .bx svg { width: 12px; height: 12px; }
+  .fc-x:hover, .bx:hover { background: var(--surface-sunken); color: var(--ink); }
+  .fc-x:focus-visible, .bx:focus-visible, .fc-src a:focus-visible, .fbody:focus-visible, .fcwrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .fc-claim { font: 400 13px/18px var(--font-sans); font-style: italic; quotes: "“" "”"; }
+  .fc-pending { display: flex; align-items: center; gap: var(--space-2); font: 500 13px/18px var(--font-sans); }
+  .fc-pending .t { margin-left: auto; font: 600 11px/16px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .fc-spin { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid var(--hairline); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .fc-bar { height: 3px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+  .fc-bar i { display: block; height: 100%; background: var(--ink-muted); transform-origin: left; animation: drain 15s linear forwards; }
+  @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  .fc-verdict { display: flex; align-items: center; gap: var(--space-2); font: 700 16px/22px var(--font-display); letter-spacing: -.01em; }
+  .fc-mark { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--surface-sunken); color: var(--ink); font: 700 13px/1 var(--font-sans); }
+  .fc[data-verdict="supported"] .fc-mark { background: var(--clean-tint); color: var(--clean); }
+  .fc[data-verdict="disputed"] .fc-mark { background: var(--cat-credibility-tint); color: var(--cat-credibility-ink); }
+  .fc p { margin: 0; }
+  .fc-conf { font: 600 11px/16px var(--font-mono); color: var(--ink-muted); }
+  .fc-status { font: 400 12px/17px var(--font-sans); color: var(--ink-muted); }
+  .fc-sum { font: 400 13px/18px var(--font-sans); color: var(--ink); }
+  .fc-sec { font: 600 12px/16px var(--font-sans); color: var(--ink-muted); margin-top: 2px; }
+  .fc-src { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 400 13px/18px var(--font-sans); }
+  .fc-src a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; border-radius: 4px; }
+  .fc-src .host { margin-left: 6px; font-size: 11px; color: var(--ink-muted); }
+  .fc-note { font: 400 11px/15px var(--font-sans); color: var(--ink-muted); }
+
+  /* focus: everything about the post in view, in a full-height panel on the right */
+  :host(.focus) { position: fixed; top: 0; right: 0; bottom: 0; z-index: 2147483000; width: 420px; max-width: 100vw; margin: 0; animation: slide .2s ease-out; }
+  @keyframes slide { from { opacity: 0; transform: translateX(16px); } }
+  .focus { display: flex; flex-direction: column; height: 100%; background: var(--surface); border-left: 1px solid var(--hairline); box-shadow: var(--shadow-card); }
+  .focus .prog { border-radius: 0; height: 3px; flex: none; }
+  .focus .top { display: flex; align-items: center; gap: var(--space-2); padding: 12px 12px 0 var(--space-4); }
+  .focus .eye svg { display: block; width: 24px; height: 24px; color: var(--ink); }
+  .focus .brand { margin-right: auto; font: 600 13px/18px var(--font-sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .focus .brand span { color: var(--ink-muted); font-weight: 400; }
+  .focus .fold { display: grid; place-items: center; width: 32px; height: 32px; flex: none; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); cursor: pointer; }
+  .focus .fold svg { width: 14px; height: 14px; }
+  .focus .fold:hover { background: var(--action); color: var(--on-action); }
+  .focus .fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .focus .who { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-height: 24px; padding: var(--space-1) var(--space-4) 0; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+  .focus .who .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .focus .who b { color: var(--ink); font-weight: 600; }
+  .fbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .focus .idle { padding: 14px var(--space-4); color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }
+  .focus .strip { padding: 6px var(--space-4); }
+  .focus .panel { margin: 10px 0 0; padding: 14px var(--space-4) var(--space-6); border: 0; border-top: 1px solid var(--hairline); border-radius: 0; animation: none; box-shadow: none; }
+  .focus .panel .c { display: none; }
+  .focus .log { max-height: none; }
+  .media { display: grid; gap: var(--space-2); }
+  .mline { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; font: 400 13px/18px var(--font-sans); }
+  .mline .mk { width: 8px; height: 8px; border-radius: 50%; background: var(--hairline); }
+  .mline[data-kind="fact"] .mk { background: var(--cat-synthetic); }
+  .mline[data-kind="estimate"] .mk { background: transparent; box-shadow: inset 0 0 0 2px var(--cat-synthetic); }
+  /* "said": someone states it. An outlined marker: neither the platform's fact (filled) nor our estimate (ring) */
+  .mline[data-kind="said"] .mk { background: var(--surface); box-shadow: inset 0 0 0 1px var(--cat-synthetic); outline: 1px solid var(--cat-synthetic); outline-offset: 1px; }
+  :host([data-theme$="-cb"]) .mline .mk { width: auto; height: auto; background: none; box-shadow: none; color: var(--cat-synthetic-ink); font-size: 9px; }
+  .mline .ev { grid-column: 2 / -1; margin: 0; }
+
+  /* buddy: a round companion bottom-right; the bubble sits above it */
+  :host(.buddy) { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; margin: 0; }
+  .bwrap { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .orbwrap { display: flex; align-items: center; gap: var(--space-2); }
+  .orb { --ring: var(--hairline); position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+         background: var(--surface); color: var(--ink); box-shadow: 0 0 0 3px var(--ring), var(--shadow-card); transition: box-shadow .2s ease; }
+  .orb svg { width: 30px; height: 30px; }
+  .orb:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
+  .orb[data-ring="quiet"] { --ring: var(--clean); }
+  .orb[data-ring="speak"] { --ring: var(--ink); }
+  ${ringCss}
+  .orb[data-ring="busy"]::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--ink-muted); animation: spin 1s linear infinite; }
+  .orb[data-ring="speak"]::before { content: ""; position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ring); box-shadow: 0 0 0 2px var(--surface); }
+  .count { padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--hairline); box-shadow: var(--shadow-card);
+           font: 600 12px/16px var(--font-mono); color: var(--ink); white-space: nowrap; opacity: 0; transform: translateX(4px); transition: opacity .15s ease, transform .15s ease; pointer-events: none; }
+  .orbwrap:hover .count, .orbwrap:focus-within .count { opacity: 1; transform: none; }
+  .bubble { position: relative; width: min(340px, calc(100vw - 32px)); padding: 12px 10px 12px var(--space-4); border-radius: var(--radius-lg); background: var(--surface);
+            border: 1px solid var(--hairline); box-shadow: var(--shadow-card); transition: opacity .16s ease, transform .16s ease; }
+  .bubble::after { content: ""; position: absolute; right: 20px; bottom: -7px; width: 12px; height: 12px; background: var(--surface); border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); transform: rotate(45deg); }
+  .bubble.out { opacity: 0; transform: translateY(4px); }
+  .bhd { display: flex; align-items: flex-start; gap: var(--space-2); }
+  .say { flex: 1; margin: 4px 0 0; font: 600 14px/20px var(--font-sans); color: var(--ink); }
+  .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 10px; }
+  .bview { margin-top: 10px; max-height: min(50vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+  .bview .panel { margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; animation: none; box-shadow: none; }
+  .bview .panel .c { display: none; }
+
+  /* the floating card for marked text: bottom-right, above the buddy when it is there */
+  :host(.fcfloat) { position: fixed; right: 16px; bottom: 16px; z-index: 2147483001; width: min(360px, calc(100vw - 32px)); margin: 0; }
+  :host(.fcfloat.above) { bottom: 92px; }
+  .fcwrap { border-radius: var(--radius-md); }
+  .fcwrap:focus { outline: none; }
+  .fcwrap .fc { box-shadow: var(--shadow-card); }
+
+  /* ── Contra ───────────────────────────────────────────────────────────────────────── */
+  /* what the technique does to the reader: under the quote, always visible · the quiet "not in the text" line */
+  .fx { margin: 0 0 0 24px; font: 400 12px/17px var(--font-sans); color: var(--ink); }
+  .fx b { font-weight: 600; color: var(--ink-muted); }
+  .nit { margin: 0 0 0 24px; font: 400 11px/15px var(--font-sans); color: var(--ink-muted); }
+  .ev q { padding: 0 2px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .cap.wk { margin-top: var(--space-1); }
+
+  /* the bar of a post's tab: the chips, the summary line, the fact-check button (hud / buddy / focus: only chips and button) */
+  .bar { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
+  .bar .strip { flex: 1; min-width: 0; }
+  .bar .fcbtn { flex: none; }
+  .under { margin-top: 6px; }
+  :host([data-only]) .prog { display: none; }
+  /* narrow posts (teaser cards under 360 px): still ONE line: the strongest label only, no "+N", no "Details" */
+  :host([data-compact]) .labs .lab ~ .lab, :host([data-compact]) .labs .sep, :host([data-compact]) .more, :host([data-compact]) .details { display: none; }
+
+  /* chips: advertising (hidden = filled in the colour of the commercial technique, labelled = quiet outline), kind of post, article estimate */
+  .chip { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink-muted); font: 500 11px/16px var(--font-sans); white-space: nowrap; }
+  .chip.ad { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
+  .chip.ad.hidden { box-shadow: none; font-weight: 600; }
+  .chip .glyph { margin: 0; line-height: 16px; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 var(--space-3); }
+  .chips .knote { font: 400 11px/16px var(--font-sans); color: var(--ink-muted); }
+  .adbox, .art { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); padding: var(--space-2) 10px; border-radius: var(--radius-sm); background: var(--surface-sunken); font: 400 12px/17px var(--font-sans); color: var(--ink); }
+  .adbox p, .art p { margin: 0; }
+  .adbox q { font-style: italic; quotes: "“" "”"; color: var(--ink-muted); }
+  .adbox .cap { font-size: 11px; line-height: 15px; }
+  .art .arth { font-weight: 600; }
+  .art .fx { margin-left: 0; }
+
+  /* the video state is a sentence, not a word: it may shrink in the one-line strip and wrap next to the author in the fixed cards */
+  .strip .topic.vid { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .hud .who, .focus .who { flex-wrap: wrap; row-gap: var(--space-1); }
+  .who .topic.vid { white-space: normal; }
+
+  /* possible scam link / slop with a link push: the cover over the post (a box in the page layer; the post keeps its size) */
+  .block { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: var(--space-2); row-gap: 2px; align-items: center; margin: 4px 0; padding: 6px 8px 6px 12px;
+           background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-lg); animation: fade .16s ease-out; white-space: normal; }
+  .block .mk { width: 8px; height: 8px; border-radius: 50%; }
+  :host([data-theme$="-cb"]) .block .mk { width: auto; height: auto; background: none !important; font-size: 9px; line-height: 16px; }
+  .block .bt { font: 600 12px/16px var(--font-sans); color: var(--ink); }
+  .block .btn { grid-column: 3; grid-row: 1; background: var(--surface-sunken); color: var(--ink); }
+  .block .btn:hover { background: var(--action); color: var(--on-action); }
+  .block .bp, .block .bn { grid-column: 2 / -1; margin: 0; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+  .block .bn { font-size: 11px; line-height: 15px; }
+
+  /* buddy: a ring while Contra listens to the video of the post in view · the video note as a quiet second line */
+  .orb[data-ring="live"] { --ring: var(--live); }
+  .orb[data-ring="live"]::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--live); animation: pulse 1s infinite ease-in-out; }
+  .vnote { margin: 6px 0 0; font: 400 12px/17px var(--font-sans); color: var(--ink-muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :host(.focus) { animation: fade .16s ease-out; }
+    .block { animation: none; }
+    .orb[data-ring="live"]::after { animation: none; }
+    .fc-spin, .orb[data-ring="busy"]::after { animation: none; }
+    .fc-bar i { animation: none; }
+    .count, .bubble, .orb { transition: none; }
+    .count { transform: none; }
+  }
+`;
+
+/**
+ * Contra round 2: what lives in the page layer (ui/layer.ts). The tab = the per-post result line as a 20 px pill on the post's bottom
+ * edge; the cover of a possible scam link. Both sit over ANY page (a white feed, a dark teaser picture), so the pill, the chips, the
+ * boxes under it and the cover carry their OWN opaque background and text colour from the theme tokens; nothing shows through.
+ * The layer writes position, size and display inline; these rules never do.
+ */
+const chipCss = [...GROUPS, "other" as const].map((g) => `
+  .chip[data-group="${g}"] .mk { background: var(--cat-${g}); }
+  :host([data-theme$="-cb"]) .chip[data-group="${g}"] .mk { color: var(--cat-${g}-ink); }
+  .qc[data-group="${g}"] .qd.on { background: var(--cat-${g}); }
+  .qc[data-group="${g}"] .glyph { color: var(--cat-${g}-ink); }`).join("");
+/**
+ * The resting chip of a result line (layout "strip"; size from ui/layer.ts TAB.rest / TAB.restMax). A quiet mark, not a button bar:
+ * muted ink on the theme's surface, a hairline, no shadow, slightly see-through. It sits at the left end of the tab's box; the box is
+ * as wide as the post and lets clicks through, only the chip takes them. `data-rest` on the host (written by ui/index.ts) says which
+ * form shows: with it the chip alone, without it the chip and, to its right, the full line.
+ * The chip never moves and never hides while it is in use: the line unfolds NEXT to it. So nothing else slides under a pointer that
+ * rests on the chip (the line starts with buttons, one of them starts a paid check), and a focused chip stays visible.
+ * It floats; the view is its own formatting context (`container-type`), so the line and what opens under it take the room beside it.
+ * Only the one word may shrink (`.qw`); the chip itself clips nothing, so the larger touch target below is not cut off.
+ * +30 % (2026-12-09) inside the same 14 px box: dot 8, text 13/14 (the word 16, so no descender is clipped), cap 182 (compact 140),
+ * the hairline is an inset outline.
+ * `direction: ltr` (`all` never resets it): the layer hangs on <html>, so on a right-to-left page the chip would mirror its order and
+ * cut an English or German name at its start ("…ctual claim"); its words are always left-to-right.
+ */
+const REST_CSS = /* css */ `
+  .qc { display: none; }
+  :host([data-layer="tab"]) .qc {
+    all: unset; direction: ltr; box-sizing: border-box; position: relative; float: left; display: flex; align-items: center; gap: 5px; margin: 0 5px 0 0;
+    height: ${TAB.rest}px; max-width: ${TAB.restMax}px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--surface); outline: 1px solid var(--hairline); outline-offset: -1px;
+    color: var(--ink-muted); font: 500 13px/14px var(--font-sans); white-space: nowrap; cursor: pointer; opacity: .82; pointer-events: auto; }
+  :host([data-layer="tab"]) .qc[hidden] { display: none; }
+  :host([data-layer="tab"][data-compact]) .qc { max-width: ${TAB.restMaxCompact}px; }
+  :host([data-layer="tab"]) .qc:hover, :host([data-layer="tab"]) .qc:focus-visible, :host([data-layer="tab"]:not([data-rest])) .qc { opacity: 1; }
+  :host([data-layer="tab"]) .qc:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  :host([data-layer="tab"][data-rest]) .view { display: none; }
+  /* with the chip in use the 2 px progress line is not drawn: the chip's dot and the ear say the same, and the line would cross the chip */
+  :host([data-layer="tab"][data-chip]) .prog { display: none; }
+  /* the full line comes out of the chip (the view is one element for the life of the tab: a re-render does not replay this).
+     Only while the chip is in use: with the full line always on, and in the other layouts, the pill has no animation, as before. */
+  :host([data-layer="tab"][data-chip]) .view { animation: unfold .12s ease-out; }
+  @keyframes unfold { from { opacity: 0; transform: translateX(-6px); } }
+  .qd { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ink-muted); }
+  .qd.busy { animation: pulse 1s infinite ease-in-out; }
+  .qd.none { background: transparent; box-shadow: inset 0 0 0 2px var(--ink-muted); }
+  .qc .glyph { flex: none; margin: 0; font-size: 10px; line-height: 14px; }
+  .qn { flex: none; font: 600 13px/14px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+  .qw { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
+  .qe { flex: none; font-size: 13px; line-height: 14px; }
+  /* the video note in front of the summary: it may shrink, the must-read chips before it never do */
+  :host([data-layer="tab"]) .bar > .vq { display: inline-flex; align-items: center; gap: 6px; flex: 0 2 auto; min-width: 0; overflow: hidden; }
+  .vq .topic.vid { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vq .t { flex: none; }
+  /* a finger needs more than the chip's width: the target grows sideways only. Not downwards: the chip ends where the next post's
+     top padding is assumed to end (ui/layer.ts TAB), below it a tap must reach that post. Never further onto the post either. */
+  @media (pointer: coarse) { :host([data-layer="tab"][data-rest]) .qc::after { content: ""; position: absolute; inset: 0 -8px 0 -8px; } }
+  @media (prefers-reduced-motion: reduce) { :host([data-layer="tab"][data-chip]) .view { animation: none; } .qd.busy { animation: none; } }
+`;
+const LAYER_CSS = /* css */ `
+  :host([data-layer="tab"]) { margin: 0; pointer-events: none; animation: none; }
+  :host([data-layer="tab"]) .view { container-type: inline-size; }
+  :host([data-layer="tab"]) .view > *, :host([data-layer="tab"]) .prog { pointer-events: auto; }
+  :host([data-layer="tab"]) .prog { position: absolute; left: 10px; top: 0; width: 60px; height: 2px; }
+  :host([data-layer="tab"]) .view > .strip, :host([data-layer="tab"]) .view > .bar {
+    display: inline-flex; width: max-content; max-width: 100%; height: 20px; min-height: 20px; padding: 0 8px; gap: 6px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--hairline); border-radius: var(--radius-pill); box-shadow: 0 1px 2px rgba(0,0,0,.18);
+    font: 500 11px/18px var(--font-sans); white-space: nowrap; overflow: hidden; }
+  :host([data-layer="tab"]) .view > .strip.muted { color: var(--ink-muted); }
+  :host([data-layer="tab"]) .bar > .keep { flex: none; }
+  :host([data-layer="tab"]) .bar > .strip { height: 18px; min-height: 18px; padding: 0; border: 0; background: none; box-shadow: none; flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; }
+  :host([data-layer="tab"]) .bar > .chip { flex: none; }
+  :host([data-layer="tab"]) .bar > .btn { height: 18px; padding: 0 8px; font: 600 11px/18px var(--font-sans); letter-spacing: 0; text-transform: none; }
+  /* the pill clips (overflow: hidden): a focus ring outside an 18 px control in a 20 px pill would lose its top and bottom */
+  :host([data-layer="tab"]) .bar > .strip:focus-visible, :host([data-layer="tab"]) .bar > .btn:focus-visible { outline-offset: -2px; }
+  :host([data-layer="tab"]) .low { display: inline-flex; gap: 6px; flex: none; }
+  @container (max-width: 420px) { .view .low { display: none; } }
+  :host([data-layer="tab"][data-compact]) .low { display: none; }
+  :host([data-layer="tab"]) .panel, :host([data-layer="tab"]) .under, :host([data-layer="tab"]) .chipbox {
+    margin-top: 6px; max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-card); }
+  :host([data-layer="tab"]) .under { border-radius: var(--radius-md); }
+
+  /* chips that are buttons (the link chip, the slop chip): their own surface and ink, a dot in the colour of their group */
+  button.chip { border: 0; margin: 0; cursor: pointer; color: var(--ink); font-weight: 600; }
+  button.chip:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  button.chip[aria-expanded="true"] { background: var(--action); color: var(--on-action); }
+  .chip .mk { width: 6px; height: 6px; flex: none; border-radius: 50%; }
+  :host([data-theme$="-cb"]) .chip .mk { width: auto; height: auto; background: none !important; font-size: 9px; line-height: 16px; }
+  ${chipCss}
+  .chipbox { display: grid; gap: 6px; max-width: 440px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-md); font: 400 12px/17px var(--font-sans); white-space: normal; }
+  .chipbox p { margin: 0; }
+  .chipbox .ch { font: 600 13px/18px var(--font-sans); }
+  .chipbox .cn { font-size: 11px; line-height: 15px; color: var(--ink-muted); }
+  .chipbox .cq { display: grid; gap: 4px; }
+  .chipbox q { font-style: italic; quotes: "“" "”"; color: var(--ink-muted); overflow-wrap: anywhere; }
+  .chipbox .cacts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .chipbox .btn { background: var(--surface-sunken); color: var(--ink); }
+  .chipbox .btn:hover { background: var(--action); color: var(--on-action); }
+  .legend { margin: var(--space-2) 0 0 24px; }
+
+  /* the cover: exactly the post's rectangle, opaque, its words at the top. No entrance animation: a covered post must never show through. */
+  :host([data-layer="cover"]) { margin: 0; animation: none; overflow: hidden; }
+  :host([data-layer="cover"]) .block { height: 100%; min-height: 64px; margin: 0; border-radius: 0; align-content: start; background: var(--surface); color: var(--ink); animation: none; overflow: hidden; }
+`;
 
 export const OVERLAY_CSS = /* css */ `
   ${themeCss(":host")}
@@ -55,6 +340,7 @@ export const OVERLAY_CSS = /* css */ `
   @keyframes ell { to { width: 1.1em; } }
   @media (prefers-reduced-motion: reduce) { .skel { animation: none; } .pending [data-elapsed]::after { width: 1.1em; animation: none; } .prog.loading i { animation: fill .2s forwards; } }
   .topic { flex: none; margin-left: 0; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink-muted); font: 500 11px/16px var(--font-sans); }
+  .tags.sit .topic { flex: 0 1 auto; min-width: 0; white-space: normal; }
   .sec .topic { margin-left: 8px; }
   .swap { animation: fade .18s ease-out; }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--live); animation: pulse 1s infinite ease-in-out; flex: none; }
@@ -90,6 +376,8 @@ export const OVERLAY_CSS = /* css */ `
   .level svg { width: 16px; height: 16px; color: var(--clean); flex: none; }
   .score { font: 600 15px/20px var(--font-mono); font-variant-numeric: tabular-nums; }
   .cap { margin: 0; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+  /* no overall bar (the level rests on the picture estimate alone): keep the caption off the title */
+  .lv + .cap { margin-top: 6px; }
   .explain { margin: 0 0 var(--space-3); font: 400 13px/19px var(--font-sans); }
   .sec { font: 600 12px/16px var(--font-sans); color: var(--ink-muted); margin: var(--space-2) 0 var(--space-1); }
   .foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); font: 400 11px/14px var(--font-sans); color: var(--ink-muted); }
@@ -134,6 +422,21 @@ export const OVERLAY_CSS = /* css */ `
   .log .t { min-width: 40px; }
   .log .k { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
   .log q { color: var(--ink-muted); font-style: italic; quotes: "“" "”"; }
+  /* Details: "Video and text" (ui/index.ts videoPostSection): the look of .sec / .log / .cap, at most three lines per group, so no scroll box; no animation */
+  .vp { margin-bottom: var(--space-3); }
+  .vpr { margin: 0 0 var(--space-1); font: 400 13px/19px var(--font-sans); }
+  .vph { margin: var(--space-1) 0 0; font: 600 11px/15px var(--font-sans); color: var(--ink-muted); }
+  .log.vpl { max-height: none; overflow: visible; }
+  .vp > .cap { margin-top: var(--space-1); }
+  /* Details: "In the video" (ui/index.ts videoSummarySection): the look of .vp / .log / .cap. Live: at most six entries, no scroll box.
+     Final: every entry in a box with its own scrolling that never hands the wheel on to the page. No animation, tokens only */
+  .vs { margin-bottom: var(--space-3); }
+  .vsa { margin: 0 0 var(--space-1); font: 400 13px/19px var(--font-sans); overflow-wrap: anywhere; }
+  .log.vsl { max-height: none; overflow: visible; }
+  .vs .log.vsall { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+  .vst, .vsb { min-width: 0; overflow-wrap: anywhere; }
+  .vsw { display: block; margin-top: 2px; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+  .vs > .cap { margin-top: var(--space-1); }
   /* HUD: one fixed panel top-right that follows the post in view */
   :host(.hud) { position: fixed; top: 12px; right: 12px; z-index: 2147483000; width: 340px; max-width: calc(100vw - 24px); margin: 0; }
   .hud { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-xl); box-shadow: var(--shadow-card); overflow: hidden; }
@@ -153,7 +456,7 @@ export const OVERLAY_CSS = /* css */ `
   .hud .who b { color: var(--ink); font-weight: 600; }
   .hud .strip { padding: 2px var(--space-4) 10px; min-height: 30px; border-radius: 0; }
   .hud .idle { padding: 10px var(--space-4) 14px; color: var(--ink-muted); font: 400 12px/16px var(--font-sans); }
-  .hud .body { max-height: min(70vh, 640px); overflow-y: auto; }
+  .hud .body { max-height: min(70vh, 640px); overflow-y: auto; overscroll-behavior: contain; }
   .hud .panel { margin: 10px 0 0; padding: 14px var(--space-4) var(--space-3); border: 0; border-top: 1px solid var(--hairline); border-radius: 0; animation: none; }
   .hud .strip + .panel { margin-top: 0; }
   .hud .panel .c { display: none; }
@@ -167,17 +470,9 @@ export const OVERLAY_CSS = /* css */ `
   .row.weak[data-group] .fill { background: var(--ink-muted); }
   .row.weak[data-group] .val, .row.weak[data-group] .glyph { color: var(--ink-muted); }
 
-  /* AI slop cover: over the whole post, until the reader dismisses it */
-  .cover { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
-           padding: var(--space-4); background: var(--ground); border-radius: var(--radius-lg); border: 1px solid var(--hairline); text-align: center; animation: fade .16s ease-out; }
-  .cover .tag { font: 700 22px/26px var(--font-display); letter-spacing: -.02em; color: var(--ink); }
-  .cover .tag::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--cat-synthetic); margin-right: 8px; vertical-align: 2px; }
-  .cover .why { font: 500 12px/16px var(--font-sans); color: var(--ink-muted); max-width: 420px; white-space: normal; }
-  .cover .why b { font: 600 11px/16px var(--font-mono); color: var(--ink); }
-  .cover .why q { font-style: italic; quotes: "“" "”"; }
-  .cover .x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-muted); font: 400 22px/32px var(--font-sans); cursor: pointer; }
-  .cover .x:hover { background: var(--surface-sunken); color: var(--ink); }
-  .cover .show { margin-top: var(--space-2); }
   .btn.secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--ink); height: 36px; padding: 0 16px; }
   ${groupCss}
+  ${V03_CSS}
+  ${LAYER_CSS}
+  ${REST_CSS}
 `;

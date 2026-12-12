@@ -91,6 +91,17 @@ export const groupOf = (key: SignalKey): AnyGroup => {
   return (KNOWN.has(g) ? g : "other") as AnyGroup;
 };
 
+/**
+ * Literal colours for effects OUTSIDE our shadow roots (the outline on a post, the marks in its text): the CSS variables
+ * only exist inside the shadow roots, so light-DOM effects need the value itself.
+ */
+export const catColor = (theme: ThemeId, g: AnyGroup): string =>
+  g === "other" ? (theme.startsWith("dark") ? NEUTRAL_DARK : NEUTRAL_LIGHT)["ink-muted"]! : CAT[theme][g][0];
+/** The "nothing found" green of a theme. */
+export const cleanColor = (theme: ThemeId): string => CAT[theme].clean[0];
+/** The quiet grey of a theme (the "analysing now" pulse). */
+export const mutedColor = (theme: ThemeId): string => (theme.startsWith("dark") ? NEUTRAL_DARK : NEUTRAL_LIGHT)["ink-muted"]!;
+
 const SCALE = {
   "font-sans": `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif`,
   "font-display": `-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif`,
@@ -128,15 +139,49 @@ export function resolveTheme(pref: ThemePref, colorBlind: boolean, systemDark: b
   return `${dark ? "dark" : "light"}${colorBlind ? "-cb" : ""}` as ThemeId;
 }
 
-/** Is the host page (x.com / tiktok.com) in a dark colour scheme? Reads the body background, falls back to prefers-color-scheme. */
-export function hostIsDark(doc: Document = document): boolean {
+/** Brightness (0 = black, 1 = white) of a computed background colour; undefined = transparent (alpha 0.5 or less) or not an rgb() value. */
+function lumOf(bg: string | undefined | null): number | undefined {
+  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(bg ?? "");
+  if (!m || (m[4] !== undefined && Number(m[4]) <= 0.5)) return undefined;
+  return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+}
+/**
+ * No element up to <html> paints a background: the browser's canvas shows. It is white unless the page opted into a dark canvas
+ * (`color-scheme` holds "dark"); only for a page that offers both is the reader's OS asked. A page without any background is a
+ * WHITE page also for a reader with a dark OS.
+ */
+function canvasIsDark(doc: Document): boolean {
   try {
-    const bg = getComputedStyle(doc.body).backgroundColor;
-    const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(bg);
-    if (m && (m[4] === undefined || Number(m[4]) > 0.5)) {
-      const lum = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
-      return lum < 0.5;
+    const cs = String((getComputedStyle(doc.documentElement) as CSSStyleDeclaration & { colorScheme?: string }).colorScheme ?? "");
+    if (!/\bdark\b/.test(cs)) return false;
+    return !/\blight\b/.test(cs) || (typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
+  } catch { return false; }
+}
+/** how far up the walk goes (a page nested deeper than this is treated like one without a background) */
+const BEHIND_DEPTH = 64;
+/**
+ * Is what lies BEHIND this element dark? Walks up to the first ancestor (the element itself included) with a non-transparent
+ * background colour; none up to <html> → the canvas. Read-only (`getComputedStyle`), nothing is written. A news page can have a
+ * dark header on a light body: the answer is per element, not per page.
+ * A picture or gradient on the way up (`background-image`) has no colour to read: then the element's own TEXT colour tells
+ * (light text is set on something dark).
+ */
+export function darkBehind(el: Element | null | undefined, doc: Document = document): boolean {
+  try {
+    let n: Element | null | undefined = el;
+    for (let i = 0; n && n.nodeType === 1 && i < BEHIND_DEPTH; i++, n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      const lum = lumOf(cs.backgroundColor);
+      if (lum !== undefined) return lum < 0.5;
+      if (cs.backgroundImage && cs.backgroundImage !== "none" && el) {
+        const ink = lumOf(getComputedStyle(el).color);
+        if (ink !== undefined) return ink > 0.5;
+      }
     }
-  } catch {}
-  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
+  } catch { /* an element that cannot be asked */ }
+  return canvasIsDark(doc);
+}
+/** Is the host page (x.com / tiktok.com) dark? The body's background, else the one of <html>, else the canvas (see `canvasIsDark`). */
+export function hostIsDark(doc: Document = document): boolean {
+  return darkBehind(doc.body ?? doc.documentElement, doc);
 }

@@ -1,4 +1,4 @@
-import type { SignalKey } from "./types";
+import type { ArticleSignalKey, SignalKey } from "./types";
 
 /**
  * Human-readable meaning of each signal.
@@ -50,4 +50,19 @@ export const SIGNALS: Record<SignalKey, { label: string; description: string; qu
   commercial_persuasion: { group: "credibility", label: "Commercial persuasion", description: "Advertises or sells something, maybe undisclosed.", question: "Does this content promote a product or service?" },
   possible_ai_slop: { group: "synthetic", label: "Possible AI-generated text", description: "Text shows typical patterns of generated content.", question: "Does this text look mass-produced or AI-generated?" },
   synthetic_media: { group: "synthetic", label: "Synthetic media signals", description: "Image/video shows signs of generation or manipulation.", question: "Does the media show signs of being AI-generated or manipulated?" },
+};
+
+/**
+ * Contra: article-only signals (ARTICLE_SIGNAL_KEYS in contracts/types.ts), same shape as SIGNALS.
+ * - AI path: `question` is the yes/no question, asked ONCE for the whole article (Cloud mode, whole article read); criteria live in ai/questions.ts.
+ * - UI path: `label` / `description` for the one line it shows. The description is worded as an estimate on purpose (unmeasured).
+ * Other languages: ARTICLE_SIGNAL_TEXTS in contracts/locales.ts.
+ */
+export const ARTICLE_SIGNALS: Record<ArticleSignalKey, { label: string; description: string; question: string; group: SignalGroup }> = {
+  one_sided_framing: {
+    group: "credibility",
+    label: "One-sided framing",
+    description: "An AI model's estimate: this article gives one side of a disputed matter. No reply from the other side was found in the text that was read.",
+    question: "Does this article present a disputed matter from one side only?",
+  },
 };

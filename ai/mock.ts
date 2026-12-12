@@ -5,7 +5,7 @@
  */
 import type { AnalysisInput, AnalysisResult, Analyzer } from "@contracts";
 import { scoreSignals } from "./engine";
-import { buildExplanation } from "./explain";
+import { buildExplanation, buildExplanations } from "./explain";
 import { overall } from "./assess";
 
 export function analyzeLocally(input: AnalysisInput, t0 = Date.now()): AnalysisResult {
@@ -15,6 +15,7 @@ export function analyzeLocally(input: AnalysisInput, t0 = Date.now()): AnalysisR
     signals,
     overall: overall(signals),
     explanation: buildExplanation(signals, input.kind === "transcript"),
+    explanations: buildExplanations(signals, input.kind === "transcript"),
     partial: isPartial(input),
     source: "local",
     latencyMs: Date.now() - t0,

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>X cells for the "post is never changed" tests (ui/test/untouched.test.ts)</title></head>
+<body>
+<!--
+  Two shapes of one post on x.com, reduced to what matters for layout. Data only: nothing in here is loaded or run.
+  (a) logged in: the <article> is a flex ROW with ONE child; an element appended to it becomes a second column (the bug of round 1).
+  (b) logged out (measured 2026-12-08): the post sits in <div role="link"> AROUND its <article>; no test ids, no <time>.
+-->
+<div id="logged-in">
+  <div data-testid="cellInnerDiv" style="transform: translateY(1234px); position: absolute; width: 100%;">
+    <div class="css-175oi2r r-1igl3o0"><div class="css-175oi2r">
+      <article data-testid="tweet" role="article" tabindex="0" class="css-175oi2r r-18u37iz r-1udh08x" aria-labelledby="id__a id__b"><div class="css-175oi2r r-eqz5dr r-16y2uox">
+        <div data-testid="User-Name" id="id__a"><a href="/example" role="link"><span>Example User</span></a>
+<a href="/example" role="link" tabindex="-1"><span>@example</span></a><a href="/example/status/1" role="link"><time datetime="2026-12-08T10:00:00.000Z">2h</time></a></div>
+        <div data-testid="tweetText" id="id__b" lang="en" dir="auto" style="-webkit-line-clamp: 10; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;"><span>They are destroying our country, wake up </span><img alt="🔥" draggable="false" src="https://abs-0.twimg.com/emoji/v2/svg/1f525.svg" class="r-4qtqp9 r-dflpy8"><span> before it is too late. </span><a href="/hashtag/WakeUp?src=hashtag_click" role="link" dir="ltr">#WakeUp</a></div>
+        <a href="/example/status/1/photo/1" role="link"><div data-testid="tweetPhoto" class="css-175oi2r r-1adg3ll"><img alt="Image" draggable="true" src="https://pbs.twimg.com/media/AAA?format=jpg&amp;name=small" class="css-9pa8cd"></div></a>
+        <div data-testid="videoPlayer" class="css-175oi2r"><video playsinline preload="none" poster="https://pbs.twimg.com/amplify_video_thumb/1/img/x.jpg" src="blob:https://x.com/1"></video></div>
+        <div role="link" tabindex="0" class="css-175oi2r r-adacv"><div data-testid="User-Name"><span>Quoted User</span>
+<span>@quoted</span></div><div data-testid="tweetText" lang="en" dir="auto"><span>The quoted post says something else.</span></div></div>
+        <div role="group" aria-label="3 replies, 5 reposts, 20 likes" class="css-175oi2r r-1kbdv8c"><button data-testid="reply" type="button">3</button><button data-testid="retweet" type="button">5</button><button data-testid="like" type="button">20</button></div>
+      </div></article>
+    </div></div>
+  </div>
+</div>
+<ul id="logged-out">
+  <li class="list-none">
+    <div role="link" tabindex="0" class="outline-focus cursor-pointer border-b p-3">
+      <article class="flex flex-col gap-1">
+        <div class="flex items-center gap-1"><a href="/example"><span>Example User</span></a><span>@example</span></div>
+        <div lang="en" dir="auto"><span>They are destroying our country, wake up before it is too late. Link in bio.</span></div>
+        <div class="grid gap-1"><img alt="" src="https://pbs.twimg.com/media/BBB?format=jpg&amp;name=small"><video playsinline src="blob:https://x.com/2"></video></div>
+        <a href="/example/status/2"><span>10:00 AM · Dec 8, 2026</span></a>
+      </article>
+    </div>
+  </li>
+</ul>
+</body>
+</html>

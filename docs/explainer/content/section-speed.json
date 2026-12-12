@@ -1,0 +1,186 @@
+{
+  "key": "speed",
+  "image": "marks.png",
+  "de": {
+    "title": "Warum es sich beim Scrollen sofort anfühlt",
+    "question": "Wie bleibt alles so schnell?",
+    "one_liner": "Standardmäßig arbeitet Contra in deinem Browser, ganz ohne Netz. In der Cloud-Variante schickt es nur Posts los, bei denen du anhältst, stellt alle Fragen in einer Anfrage und gibt jedem Versuch eine feste Zeitgrenze. So kann ein langsames Modell die Seite nicht aufhalten. Ein Versuch beim Sprachmodell hat dort 3 Sekunden. Warteschlange, Satzanfragen, ein zweiter Versuch oder ein Bild können das Warten auf einen Post verlängern. Dass Contra die Seite nicht bremst, ist ein Designziel und nicht gemessen.",
+    "story": [
+      "Du scrollst durch X, und Contra steht auf der Grundeinstellung „Lokal“. Ein neuer Post erscheint. Contra prüft ihn direkt in deinem Browser und schickt nichts ins Internet. Die Prüfung startet, sobald Contra den Post findet. Findet Contra eine Technik, steht danach unter dem Post ein kleiner Chip: ein Punkt, der Name der stärksten Technik und „+N“ für die weiteren. Im Post sind die gefundenen Wörter markiert. Eine Messung in Millisekunden gibt es für diesen Weg nicht. Im Code heißt er „sofort und kostenlos“.",
+      "Jetzt stellst du im Popup auf „Cloud“ um. Du wischst schnell an drei Posts vorbei. Für sie passiert nichts: keine Anfrage, keine Kosten. Beim vierten hältst du an. Sobald er 350 Millisekunden lang auf dem Bildschirm oder knapp darunter war, also etwa eine Drittelsekunde, schickt Contra ihn los. Contra zeigt dir mit „Analysiere“, dass es noch arbeitet, und du liest ganz normal weiter.",
+      "Contra schaut zuerst nach, ob es diesen Post schon kennt. Wenn nicht, geht eine einzige Anfrage an das Sprachmodell in der Cloud, mit allen Fragen zu diesem Post auf einmal. Gleichzeitig laufen bis zu 6 kleine Anfragen für einzelne Sätze. Jede Frage kommt mit einer eigenen Wahrscheinlichkeit zurück. Der Chip erscheint in Contras eigener Ebene über der Seite. Der Post selbst wird nicht verändert und springt nicht.",
+      "Wäre das Sprachmodell nach 3 Sekunden noch still gewesen, hätte Contra aufgehört zu warten und das Ergebnis der lokalen Prüfung gezeigt. Scrollst du später zurück und X baut den Post neu auf, zeigt Contra das fertige Ergebnis wieder aus seinem Gedächtnis. Eine neue Anfrage gibt es dafür nicht.",
+      "Einen Faktencheck startest du selbst. Er dauert länger, weil Contra dafür im Netz nach Quellen sucht. Gemessen wurde: Bei 48 vorbereiteten Testaussagen kam jede Antwort innerhalb von 15 Sekunden, im Mittel nach 3,8 Sekunden. Drei echte Checks im Browser auf dem fertigen Build brauchten 3,9, 4,4 und 4,6 Sekunden. Ein früherer einzelner Check, noch vor dem Umbau der Behauptungen, brauchte 6,2 Sekunden."
+    ],
+    "steps": [
+      {
+        "title": "Standard: eine Antwort ohne Internet",
+        "text": "Ab Werk steht Contra auf „Lokal“. Dann prüft ein Programm direkt in deinem Browser den Post und schickt nichts ins Netz. Die Prüfung startet, sobald Contra den Post findet. Die Cloud-Variante schaltest du selbst im Popup ein.",
+        "why": "Der kostenlose Weg ist der Standard. So hängt das Ergebnis nie von einem fremden Server ab. Wichtig: Contra zeigt pro Post entweder das lokale oder das Cloud-Ergebnis. Ein „erst lokal, dann von der Cloud verbessert“ gibt es nicht."
+      },
+      {
+        "title": "Nur Posts, bei denen du anhältst",
+        "text": "In der Cloud-Variante wartet jeder Post im Feed an einer Schranke. Er wird erst losgeschickt, wenn er 350 Millisekunden lang auf dem Bildschirm oder bis zu 300 Pixel darunter war. Für Filter, die nur die Cloud beantworten kann, ist auf X ein Vorlauf eingebaut: Contra würde schon nach 150 Millisekunden für Posts bis 2000 Pixel unter dem Bildschirm fragen, etwa zwei Bildschirmhöhen. Solche Filter lassen sich in dieser Version aber noch nicht einschalten. Die beiden verfügbaren Filter, „Politik“ und „Krieg und Konflikte“, nutzen die normale Schranke.",
+        "why": "Ein Post, an dem du vorbeiwischst, kostet so keine Anfrage und kein Geld und hält keine Warteschlange auf. Der Vorlauf bei Filtern soll die Abdeckung fertig haben, bevor du dort ankommst. Ob 2000 Pixel dafür reichen, ist laut einem Kommentar im Code nicht geprüft."
+      },
+      {
+        "title": "Du liest weiter, während Contra wartet",
+        "text": "Während ein Post geprüft wird, zeigt Contra einen Wartezustand mit dem Wort „Analysiere“. Dauert es länger, zählt Contra einmal pro Sekunde die Zeit hoch, zum Beispiel „Analysiere noch · 4 s“. Du kannst währenddessen weiterlesen und weiterscrollen.",
+        "why": "Das Warten passiert neben der Seite, nicht in ihr. Der Zähler ändert nur den Text und zeichnet sonst nichts neu."
+      },
+      {
+        "title": "Eine Anfrage für viele Fragen",
+        "text": "Für einen Post schickt Contra eine einzige Anfrage an das Sprachmodell. Darin stehen alle Fragen zu diesem Post auf einmal: nach Signalen für Beeinflussung, Ton, Themen, Werbung und Art des Posts, und wenn es passt auch Fragen zur Lage, zu deinen Filtern und zu Artikeln. Jede Frage kommt mit einer eigenen Wahrscheinlichkeit zurück. Im Code heißt diese Anfrage Decisions-Anfrage. Gleichzeitig prüft Contra bis zu 6 einzelne Sätze, um zu zeigen, wo eine Technik steht. Bei einem Post aus nur einem Satz fällt das weg, und ein Satz, der schon geprüft wurde, wird nicht noch einmal bezahlt.",
+        "why": "Ein Hin und Zurück liefert alle Antworten. Die Satzanfragen laufen gleichzeitig mit der großen Anfrage. Contra wartet aber auf alle, bevor es das Ergebnis zeigt, und die Grenze von 6 Sätzen hält die Kosten klein."
+      },
+      {
+        "title": "Nicht zu viele Anfragen auf einmal",
+        "text": "Höchstens 8 Anfragen sind gleichzeitig zum Sprachmodell unterwegs. Weitere warten in einer Schlange. Faktenchecks haben eine eigene Grenze: 2 gleichzeitig, der Rest wartet der Reihe nach.",
+        "why": "Sonst würde ein Schwung neuer Posts die Mengengrenze des Anbieters reißen, und viele Posts bekämen ohne Hinweis nur das lokale Ergebnis."
+      },
+      {
+        "title": "Jeder Versuch hat ein festes Ende",
+        "text": "Antwortet das Sprachmodell bei einem Versuch nicht innerhalb von 3 Sekunden, bricht Contra ab und zeigt das Ergebnis der lokalen Prüfung. Die Zeit in der Warteschlange zählt dabei nicht mit, und auf die Satzanfragen wartet Contra auch. Meldet der Anbieter „zu viele Anfragen“, versucht Contra es genau einmal neu, nach höchstens 2 Sekunden Pause. Hat ein Post Text und Bild, wartet er höchstens 4 Sekunden auf den Blick aufs Bild und zeigt sonst das Ergebnis ohne Bild. Ein Post nur mit Bild wartet höchstens 8 Sekunden. Ein Faktencheck endet nach spätestens 14 Sekunden. Kommt bis dahin nichts, zeigt die Karte „Keine Antwort innerhalb von 15 s.“ und darunter als Zusammenfassung „Keine Antwort innerhalb von 15 Sekunden. Die Aussage konnte nicht geprüft werden.“",
+        "why": "So bleibt kein Post ewig im Wartezustand. Ein hängender Server kostet pro Versuch höchstens 3 Sekunden, dann gibt es trotzdem ein Ergebnis. Ein Blick aufs Bild, der zu spät kommt, wird trotzdem gespeichert und hilft beim nächsten Mal."
+      },
+      {
+        "title": "Fertige Ergebnisse werden nicht zweimal bezahlt",
+        "text": "Contra merkt sich fertige Ergebnisse. Im Hintergrund liegt jedes Ergebnis unter Modus, Sprache und Post-Nummer. Ein Ergebnis aus der lokalen Ersatzprüfung wird nicht als Cloud-Ergebnis gespeichert. Auf der Seite behält Contra die letzten 150 fertigen Posts. Ein fertiger Faktencheck mit mindestens einer Quelle bleibt 6 Stunden gespeichert (die neuesten 200), und ein Check, der schon läuft, wird geteilt: Ein zweiter Klick bekommt dieselbe Antwort. Auch Bildprüfungen haben eigene Speicher. Scheitert ein bezahlter Blick aufs Bild, versucht Contra es einmal neu, und dieser zweite Versuch kostet noch einmal.",
+        "why": "Ein veröffentlichter Post ändert sich nicht, also muss er nicht zweimal geprüft werden. X verwendet Zeilen beim Scrollen wieder und würde sonst ständig neue Prüfungen auslösen."
+      },
+      {
+        "title": "Feste Budgets für bezahlte Bildprüfungen",
+        "text": "Alle automatischen, bezahlten Bildprüfungen teilen sich eine Obergrenze: 20 pro Minute, bis zu 10 direkt hintereinander, und 600 pro Tag. Den Tageszähler speichert Contra im Browser. Prüfst du selbst ein Bild, gilt dafür ein eigener Topf von 20 pro Minute, damit dein Klick nicht an den automatischen Prüfungen scheitert. Für Sprache aus Videos gilt eine Stunde (3600 Sekunden) pro Tag. Für die Text-Anfragen gibt es kein Minutenbudget, nur die Grenze von 8 gleichzeitig.",
+        "why": "So können bezahlte Bildanfragen beim schnellen Scrollen nicht aus dem Ruder laufen."
+      },
+      {
+        "title": "Zeichnen, ohne den Post anzufassen",
+        "text": "Contra legt eine einzige, unsichtbare Ebene über die Seite. Darin sitzen die Chips unter den Posts, jeder ausgerichtet an der Position seines Posts. Den Post selbst liest Contra nur und schreibt nichts hinein, deshalb ändert er seine Größe nicht. Markierte Wörter färbt der Browser mit seiner eigenen Funktion für Hervorhebungen (CSS Highlight API), ebenfalls ohne Eingriff in den Post. Contra rückt die Markierungen höchstens einmal pro Bild des Bildschirms nach. Beim Scrollen gibt es höchstens alle 120 Millisekunden eine kurze Runde und 150 Millisekunden nach dem Scrollen eine vollständige. Markierungen von Posts, die mehr als 300 Pixel vom Bildschirm entfernt sind, werden ausgeblendet.",
+        "why": "Die Seite muss nichts neu anordnen, und Contra misst nur Posts in der Nähe des Bildschirms. Fertige Markierungen haben keine Dauer-Animation. Nur Warte-, Lade- und Live-Zustände bewegen sich."
+      }
+    ],
+    "numbers": [
+      { "name": "Schranke für Posts (Cloud-Variante)", "value": "350 ms auf dem Bildschirm oder bis 300 px darunter", "kind": "in the code" },
+      { "name": "Zeitlimit für eine Anfrage ans Sprachmodell", "value": "3 s pro Versuch, danach das lokale Ergebnis; ein neuer Versuch nach höchstens 2 s bei „zu viele Anfragen“", "kind": "in the code" },
+      { "name": "Anfragen gleichzeitig unterwegs", "value": "höchstens 8 (Faktencheck: 2)", "kind": "in the code" },
+      { "name": "Wartezeit auf den Blick aufs Bild", "value": "höchstens 4 s bei einem Post mit Text, 8 s bei einem Post nur mit Bild", "kind": "in the code" },
+      { "name": "Gedächtnis auf der Seite", "value": "150 fertige Posts", "kind": "in the code" },
+      { "name": "Budget für automatische, bezahlte Bildprüfungen", "value": "20 pro Minute (bis zu 10 direkt hintereinander), 600 pro Tag", "kind": "in the code" },
+      { "name": "Nachrücken der Markierungen beim Scrollen", "value": "höchstens 1 Mal pro Bild; kurze Runde höchstens alle 120 ms, volle Runde 150 ms nach dem Scrollen", "kind": "in the code" },
+      { "name": "Faktencheck, Testlauf mit 48 Aussagen", "value": "48 von 48 innerhalb von 15 s, im Mittel 3,8 s", "kind": "measured" },
+      { "name": "Faktencheck, echte Checks im Browser", "value": "3,9 s, 4,4 s und 4,6 s auf dem fertigen Build, dreimal derselbe Satz; ein früherer Check vor dem Umbau der Behauptungen: 6,2 s", "kind": "measured" },
+      { "name": "Dauer der lokalen Prüfung", "value": "nicht gemessen; der Code nennt sie „sofort“", "kind": "design target" },
+      { "name": "Dauer pro Post in der Cloud-Variante", "value": "nicht gemessen; 3 s pro Versuch, danach das lokale Ergebnis; Warteschlange, Satzanfragen und ein zweiter Versuch kommen dazu", "kind": "design target" }
+    ],
+    "limits": [
+      "„Sofort“ ist ein Ziel, keine Messung. Für die lokale Prüfung gibt es keine Zeit in Millisekunden. Für die Cloud-Variante gibt es keine gemessene Zeit pro Post, nur Grenzen pro Versuch. Wer dort an einem Post anhält, wartet bis zu 3 Sekunden pro Versuch auf den Text, dazu kommen Warteschlange, Satzanfragen und vielleicht ein zweiter Versuch. Für ein Bild sind es bis zu 4 Sekunden mehr, bei reinen Bild-Posts bis zu 8 Sekunden. So lange steht „Analysiere“ da.",
+      "Contra ist nicht „erst lokal, dann von der Cloud verbessert“. Pro Post gilt entweder die lokale Prüfung oder die Cloud. In der Cloud-Variante springt die lokale Prüfung nur ein, wenn die Cloud ausfällt oder zu langsam ist. Die Cloud-Variante ist nicht der Standard.",
+      "Für die Text-Anfragen gibt es kein Minutenbudget, nur die Grenze von 8 gleichzeitig und einen neuen Versuch. Ein Post kann bis zu 7 Anfragen auslösen (1 für den ganzen Post, bis zu 6 für Sätze), und alle Posts teilen sich die 8 Plätze. Ist der Anbieter überlastet, bekommen die betroffenen Posts nur das lokale Ergebnis.",
+      "Einige Zeiten stehen nur als Kommentar im Code, ohne Rohdaten: die langsamste Text-Anfrage mit 1,2 Sekunden, ein Bildmodell mit 0,9 bis 1,9 Sekunden bei 4 Läufen, die Websuche mit 2,1 Sekunden im Schnitt. Sie ließen sich nicht nachprüfen. Die 48 Testaussagen des Faktenchecks sind saubere Lehrbuchsätze. Echte Posts sind unordentlicher und wurden nicht gemessen.",
+      "Wie viel Rechenzeit das Zeichnen kostet, wurde nicht Bild für Bild in einem echten Browser gemessen. Auf Offline-Testseiten in Chromium hat sich kein Post verschoben, und es lief keine Animation. Ein echter, eingeloggter X-Feed wurde nicht getestet. Warte-, Lade- und Live-Zustände haben Animationen, die sich wiederholen.",
+      "Der Vorlauf von 2000 Pixeln gilt nur auf X, in der Cloud-Variante und mit einem Cloud-Filter, der sich in dieser Version noch nicht einschalten lässt. Ob er früh genug kommt, ist nicht geprüft. Der Ergebnisspeicher im Hintergrund hat keine feste Größengrenze. Er lebt, solange der Hintergrunddienst der Erweiterung läuft."
+    ],
+    "image_caption": "Der Feed mit Contras Zeichen, ohne einen Klick: markierte Wörter im Post, darunter der Chip „● Sündenbock +3“ mit dem Namen der stärksten Technik und drei weiteren, oben rechts die Pille „Contra ● 4“. Alles liegt über der Seite, nicht in den Posts, und die Posts selbst bleiben unverändert.",
+    "code_pointers": [
+      { "what": "Grundeinstellung „Lokal“ und die lokale Prüfung ohne Netz", "where": "contracts/types.ts: DEFAULT_SETTINGS (mode 'local'); extension/src/background.ts: analyzers.local" },
+      { "what": "Schranke für Posts und Vorlauf bei Cloud-Filtern", "where": "extension/src/seen-gate.ts: SEEN_DWELL_MS, SEEN_MARGIN, startPlan; extension/src/filter-gate.ts: AHEAD_ON, AHEAD_DWELL_MS, AHEAD_MARGIN, aheadWanted" },
+      { "what": "Eine Anfrage mit allen Fragen, Zeitlimit, 8 gleichzeitig, Sätze, Rückfall auf lokal", "where": "ai/jev.ts: wholeQuestions, callJev, TIMEOUT_MS, MAX_IN_FLIGHT, createLimiter, RETRY_MAX_MS, MAX_SENTENCES, pickSentences" },
+      { "what": "Faktencheck: Frist, 2 gleichzeitig, Regeln für neue Versuche", "where": "ai/factcheck.ts: DEADLINE_MS, MAX_IN_FLIGHT, createSlots; ai/rate-limit.ts: MAX_TRIES, MIN_LEFT_MS, LONG_WAIT_MS" },
+      { "what": "Wartezeit auf den Blick aufs Bild", "where": "ai/with-vision.ts: VISION_WAIT_MS, IMAGE_ONLY_CAP_MS, MIN_DETECTOR_WINDOW_MS" },
+      { "what": "Speicher für Posts, Sätze und Faktenchecks", "where": "extension/src/background.ts: Ergebnis-Cache (Schlüssel mode:lang:itemId), MAX_LOOK_MISSES; ai/jev.ts: MAX_MEMO_VIDEOS, MAX_MEMO_POSTS; extension/src/post-memory.ts: POST_MEMORY_MAX; extension/src/fact-cache.ts" },
+      { "what": "Budgets für Bilder und Sprache", "where": "extension/src/background.ts: createPictureBudget, handPictureBudget; extension/src/speech-budget.ts: SPEECH_SEC_PER_DAY" },
+      { "what": "Zeichnen in einer Ebene und der Sekundenzähler", "where": "ui/layer.ts: LIGHT_EVERY, LIGHT_AFTER, Stil der fedo-layer; ui/mark.ts: CSS Custom Highlight API; ui/index.ts: tick (pending.still)" }
+    ]
+  },
+  "en": {
+    "title": "Why it feels instant while you scroll",
+    "question": "How do we keep everything fast?",
+    "one_liner": "By default Contra works inside your browser with no network at all. In Cloud mode it only sends posts you stop at, asks all questions in one request, and gives every try a fixed time limit, so a slow model cannot stall the page. There, one try at the language model gets 3 seconds. A queue, sentence requests, a second try or a picture can make the wait for a post longer. That Contra does not slow the page down is a design goal and was not measured.",
+    "story": [
+      "You scroll through X, and Contra is on its default setting, “Local”. A new post appears. Contra checks it right inside your browser and sends nothing to the internet. The check starts as soon as Contra finds the post. If Contra finds a technique, a small chip then sits under the post: a dot, the name of the strongest technique and “+N” for the others. The words it found are marked in the post. There is no measurement in milliseconds for this path. The code calls it “instant and free”.",
+      "Now you switch to “Cloud” in the popup. You flick past three posts quickly. Nothing happens for them: no request, no cost. You stop at the fourth. Once it has been on the screen or just below it for 350 milliseconds, about a third of a second, Contra sends it off. Contra shows you that it is still working with the word “Analyzing”, and you keep reading as usual.",
+      "Contra first checks whether it already knows this post. If not, one single request goes to the language model in the cloud, carrying every question about this post at once. At the same time up to 6 small requests check single sentences. Each question comes back with its own probability. The chip appears in Contra's own layer above the page. The post itself is not changed and does not jump.",
+      "Had the model stayed silent for 3 seconds, Contra would have stopped waiting and shown the result of the local check instead. When you scroll back later and X rebuilds the post, Contra shows the finished result again from its memory. No new request is needed for that.",
+      "A fact check is something you start yourself. It takes longer, because Contra searches the web for sources. This was measured: in a test run with 48 prepared claims, every answer came within 15 seconds, 3.8 seconds on average. Three real checks inside the browser on the final build took 3.9, 4.4 and 4.6 seconds. One earlier single check, before the claim change, took 6.2 seconds."
+    ],
+    "steps": [
+      {
+        "title": "Default: an answer without the internet",
+        "text": "Out of the box Contra is set to “Local”. A program right inside your browser checks the post and sends nothing to the network. The check starts as soon as Contra finds the post. You switch on Cloud mode yourself in the popup.",
+        "why": "The free path is the default, so the result never depends on someone else's server. Important: for each post Contra shows either the local result or the cloud result. There is no “local first, then improved by the cloud”."
+      },
+      {
+        "title": "Only posts you stop at",
+        "text": "In Cloud mode every post in the feed waits at a gate. It is only sent once it has been on the screen, or up to 300 pixels below it, for 350 milliseconds. For filters that only the cloud can answer, X has a head start built in: Contra would already ask after 150 milliseconds for posts up to 2000 pixels below the screen, about two screen heights. Such filters cannot be switched on in this version yet. The two filters you can use, “Politics” and “War and conflict”, use the normal gate.",
+        "why": "A post you flick past costs no request and no money, and it does not hold up a queue. The head start for filters is meant to have the cover ready before you get there. A comment in the code says it is not checked whether 2000 pixels are enough for that."
+      },
+      {
+        "title": "You read on while Contra waits",
+        "text": "While a post is being checked, Contra shows a waiting state with the word “Analyzing”. If it takes longer, Contra counts the seconds once per second, for example “Still analyzing · 4s”. You can keep reading and scrolling the whole time.",
+        "why": "The waiting happens next to the page, not inside it. The counter only changes the text and redraws nothing else."
+      },
+      {
+        "title": "One request for many questions",
+        "text": "For a post Contra sends one single request to the language model. It carries every question about this post at once: about signals of persuasion, tone, topics, ads and the kind of post, and where it fits also questions about the situation, your filters and articles. Each question comes back with its own probability. In the code this is called the Decisions request. At the same time Contra checks up to 6 single sentences, to show where a technique sits. A post with only one sentence skips this, and a sentence that was already checked is not paid for again.",
+        "why": "One round trip brings back every answer. The sentence requests run alongside the big request. But Contra waits for all of them before it shows the result, and the limit of 6 sentences keeps the cost small."
+      },
+      {
+        "title": "Not too many requests at once",
+        "text": "At most 8 requests to the language model are on their way at the same time. Any others wait in a queue. Fact checks have their own limit: 2 at a time, the rest wait their turn.",
+        "why": "Otherwise a burst of new posts would break the provider's rate limit, and many posts would quietly get only the local result."
+      },
+      {
+        "title": "Every try has a fixed end",
+        "text": "If the language model does not answer a try within 3 seconds, Contra stops and shows the result of the local check. Time spent in the queue does not count, and Contra also waits for the sentence requests. If the provider reports “too many requests”, Contra tries exactly once more, after a pause of at most 2 seconds. A post with text and a picture waits at most 4 seconds for the look at the picture and otherwise shows the result without it. A post with only a picture waits at most 8 seconds. A fact check ends after 14 seconds at the latest. If nothing has come by then, the card shows “No answer within 15 s.” and below it, as the summary, “No answer within 15 seconds. The claim could not be checked.”",
+        "why": "No post stays in the waiting state forever. A hanging server costs at most 3 seconds per try, and there is still a result. A look at a picture that arrives too late is still stored and helps next time."
+      },
+      {
+        "title": "Finished results are not paid for twice",
+        "text": "Contra remembers finished results. In the background each result is stored under mode, language and post number. A result from the local stand-in is never stored as a cloud result. On the page Contra keeps the last 150 finished posts. A finished fact check with at least one source stays stored for 6 hours (the newest 200), and a check that is already running is shared: a second click gets the same answer. Picture checks have stores of their own as well. If a paid look at a picture fails, Contra tries once more, and that second try is paid again.",
+        "why": "A published post does not change, so it does not need to be checked twice. X reuses rows while you scroll and would otherwise keep starting new checks."
+      },
+      {
+        "title": "Fixed budgets for paid picture checks",
+        "text": "All automatic, paid picture checks share one ceiling: 20 per minute, up to 10 in a row, and 600 per day. Contra keeps the day count in the browser. When you check a picture yourself, a separate pot of 20 per minute applies, so your click never fails because of the automatic checks. Speech from videos has one hour (3600 seconds) per day. The text requests have no per-minute budget, only the limit of 8 at a time.",
+        "why": "This way paid picture requests cannot run away while you scroll fast."
+      },
+      {
+        "title": "Drawing without touching the post",
+        "text": "Contra puts one single, invisible layer over the page. The chips under the posts sit in it, each lined up with the position of its post. Contra only reads the post and writes nothing into it, so the post never changes size. Marked words are coloured by the browser's own feature for highlights (CSS Highlight API), again without touching the post. Contra moves the marks at most once per screen frame. While you scroll there is a short round at most every 120 milliseconds and a full round 150 milliseconds after scrolling stops. Marks of posts more than 300 pixels away from the screen are hidden.",
+        "why": "The page never has to rearrange anything, and Contra only measures posts near the screen. Finished marks have no looping animation. Only waiting, loading and live states move."
+      }
+    ],
+    "numbers": [
+      { "name": "Gate for posts (Cloud mode)", "value": "350 ms on the screen or up to 300 px below it", "kind": "in the code" },
+      { "name": "Time limit for a request to the language model", "value": "3 s per attempt, then the local result; one retry after at most 2 s on “too many requests”", "kind": "in the code" },
+      { "name": "Requests on their way at the same time", "value": "at most 8 (fact check: 2)", "kind": "in the code" },
+      { "name": "Wait for the look at a picture", "value": "at most 4 s for a post with text, 8 s for a post with only a picture", "kind": "in the code" },
+      { "name": "Memory on the page", "value": "150 finished posts", "kind": "in the code" },
+      { "name": "Budget for automatic, paid picture checks", "value": "20 per minute (up to 10 in a row), 600 per day", "kind": "in the code" },
+      { "name": "Moving the marks while scrolling", "value": "at most once per frame; short round at most every 120 ms, full round 150 ms after scrolling", "kind": "in the code" },
+      { "name": "Fact check, test run with 48 claims", "value": "48 of 48 within 15 s, 3.8 s on average", "kind": "measured" },
+      { "name": "Fact check, real checks in the browser", "value": "3.9 s, 4.4 s and 4.6 s on the final build, the same sentence three times; one earlier check before the claim change: 6.2 s", "kind": "measured" },
+      { "name": "Time of the local check", "value": "not measured; the code calls it “instant”", "kind": "design target" },
+      { "name": "Time per post in Cloud mode", "value": "not measured; 3 s per try, then the local result; the queue, sentence requests and a second try come on top", "kind": "design target" }
+    ],
+    "limits": [
+      "“Instant” is a goal, not a measurement. There is no time in milliseconds for the local check. For Cloud mode there is no measured time per post, only limits per try. If you stop at a post there, you wait up to 3 seconds per try for the text, plus the queue, the sentence requests and maybe a second try. A picture adds up to 4 seconds more, up to 8 seconds for posts with only a picture. During that time it says “Analyzing”.",
+      "Contra is not “local first, then improved by the cloud”. Each post gets either the local check or the cloud. In Cloud mode the local check only steps in when the cloud fails or is too slow. Cloud mode is not the default.",
+      "The text requests have no per-minute budget, only the limit of 8 at a time and one retry. One post can start up to 7 requests (1 for the whole post, up to 6 for sentences), and all posts share the 8 places. When the provider is overloaded, the posts affected get only the local result.",
+      "Some times exist only as comments in the code, without raw data: the slowest text request at 1.2 seconds, one picture model at 0.9 to 1.9 seconds over 4 runs, the web search at 2.1 seconds on average. They could not be checked again. The 48 test claims of the fact check are clean textbook sentences. Real posts are messier and were not measured.",
+      "How much computing time the drawing costs was not measured frame by frame in a real browser. On offline test pages in Chromium no post moved and no animation was running. A real, logged-in X feed was not tested. Waiting, loading and live states have animations that repeat.",
+      "The 2000-pixel head start only applies on X, in Cloud mode and with a cloud filter on, and no such filter can be switched on in this version yet. It is not checked whether it comes early enough. The result store in the background has no fixed size limit. It lives as long as the extension's background service runs."
+    ],
+    "image_caption": "The feed with Contra's marks, before any click (German interface): marked words in the post, below it the chip “● Sündenbock +3” (Scapegoating +3) with the name of the strongest technique and three more, and at the top right the pill “Contra ● 4”. All of it sits above the page, not inside the posts, and the posts themselves stay unchanged.",
+    "code_pointers": [
+      { "what": "Default setting “Local” and the local check with no network", "where": "contracts/types.ts: DEFAULT_SETTINGS (mode 'local'); extension/src/background.ts: analyzers.local" },
+      { "what": "Gate for posts and head start for cloud filters", "where": "extension/src/seen-gate.ts: SEEN_DWELL_MS, SEEN_MARGIN, startPlan; extension/src/filter-gate.ts: AHEAD_ON, AHEAD_DWELL_MS, AHEAD_MARGIN, aheadWanted" },
+      { "what": "One request with all questions, time limit, 8 at a time, sentences, fallback to local", "where": "ai/jev.ts: wholeQuestions, callJev, TIMEOUT_MS, MAX_IN_FLIGHT, createLimiter, RETRY_MAX_MS, MAX_SENTENCES, pickSentences" },
+      { "what": "Fact check: deadline, 2 at a time, retry rules", "where": "ai/factcheck.ts: DEADLINE_MS, MAX_IN_FLIGHT, createSlots; ai/rate-limit.ts: MAX_TRIES, MIN_LEFT_MS, LONG_WAIT_MS" },
+      { "what": "Wait for the look at a picture", "where": "ai/with-vision.ts: VISION_WAIT_MS, IMAGE_ONLY_CAP_MS, MIN_DETECTOR_WINDOW_MS" },
+      { "what": "Stores for posts, sentences and fact checks", "where": "extension/src/background.ts: result cache (key mode:lang:itemId), MAX_LOOK_MISSES; ai/jev.ts: MAX_MEMO_VIDEOS, MAX_MEMO_POSTS; extension/src/post-memory.ts: POST_MEMORY_MAX; extension/src/fact-cache.ts" },
+      { "what": "Budgets for pictures and speech", "where": "extension/src/background.ts: createPictureBudget, handPictureBudget; extension/src/speech-budget.ts: SPEECH_SEC_PER_DAY" },
+      { "what": "Drawing in one layer and the seconds counter", "where": "ui/layer.ts: LIGHT_EVERY, LIGHT_AFTER, fedo-layer host style; ui/mark.ts: CSS Custom Highlight API; ui/index.ts: tick (pending.still)" }
+    ]
+  }
+}

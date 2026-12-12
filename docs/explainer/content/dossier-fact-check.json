@@ -1,0 +1,230 @@
+{
+  "topic": "How the fact check works, end to end (claim pick, provider request, two ways, retry, deadline, cache, parsing, sources, card, page check, evaluation)",
+  "one_sentence": "When a reader asks for a check, the extension sends one short claim to the AI provider with a web search, reads back a verdict word, a confidence and 1-3 sentences, and shows only the sources the provider itself attached, never a link the model typed. If no source comes back, it says \"Not checkable\".",
+  "example_flow": "A post on X says \"Unemployment in Germany rose to 6.1% in 2025, according to Destatis.\" While the post is analysed, ai/enrich.ts calls extractClaims. That sentence scores high (number, percent, date, statement verb, attribution, named entity) and is kept as one of at most 3 claims, quoted word for word. The post's tab shows a \"Fact-check\" button for the strongest claim, and only when fact-checks are on (the Details view lists up to 3 claims, each with its own \"Check\" button). The reader clicks it. The overlay sends the claim, up to 1,000 characters of the post as context, the post URL and the language to the background. In Local mode the card only explains that checks need Cloud mode and nothing is sent. Otherwise the background looks in the 6-hour cache and shares any identical check already running. A new check takes one of 2 slots and, on OpenAI, asks the text model with the web_search tool, required to search. The answer starts \"VERDICT: ... CONFIDENCE: ...\". The code reads the verdict and confidence and keeps at most 3 http(s) sources from the provider's citation annotations. The card, titled \"Fact-check\" with the claim quoted, shows \"Supported by sources\", \"Not supported by sources\", \"Disputed\" or \"Not checkable\", then \"Confidence NN% (not calibrated yet)\", the cleaned summary and up to 3 source links. If the answer cited no source, the verdict becomes \"Not checkable\" and the summary says the answer cited no sources.",
+  "steps": [
+    {
+      "what": "Pick claims from a post or article. Local, no network. Sentences come from title, text, text found in pictures and final transcript chunks, in that order, sharing one budget: only the first 6,000 characters and 60 sentences are read. Each sentence scores from cues: number 0.35; percent, date, comparative, statement verb and attribution 0.15 each; one named entity 0.2, two 0.3. Penalties: normative -0.2, hedge -0.1, personal -0.15. Hard rejects (score 0): fewer than 5 words, question, opinion marker, joke, call to action. If the factual_claim signal (score at least 0.3) quoted a sentence, that sentence gets +0.25. Keep score >= 0.4, strongest first, at most 3, each cut to at most 280 characters as a verbatim prefix (cut at a clause or word break). English and German cues.",
+      "why": "The reader gets one-click checks only for sentences a web search could confirm or contradict. It needs no model call and no network.",
+      "evidence": "ai/claims.ts:19-26 (MAX_CLAIMS 3, MIN_SCORE 0.4, MAX_LEN 280, MAX_INPUT 6000, MAX_SENTENCES 60, MIN_WORDS 5, EVIDENCE_BOOST 0.25); extractClaims 69-96; checkWorthiness 102-124; splitSentences 161-184; clipVerbatim 196-202; evidenceHint 205-210 (signal score >= 0.3); called from ai/enrich.ts:31 (extractClaims, falling back to result.claims when none found)"
+    },
+    {
+      "what": "Choose what the button checks. The post tab offers 'Fact-check' for the single highest-scoring claim (topClaim), only when the factCheck feature is on. The Details view (claimsSection) lists up to 3 claims of the post, each with its own 'Check' button. The request carries the claim text, post context (postContext, up to 1,000 chars of the post's visible text), post URL and UI language. A marked text selection on any page uses the same path through showFactCheck.",
+      "why": "One click, one claim. Whole posts are not sent as one claim.",
+      "evidence": "ui/index.ts:1712-1718 (postCheck, top claim only), 2118-2127 (claimsSection, up to 3), 400 and 1065 (startFc with claim, context, url, lang), 2108 (postContext slice 1000), 1360-1368 (selection); ui/buddy-logic.ts:37 (topClaim); contracts/types.ts:724-733 (FactCheckRequest)"
+    },
+    {
+      "what": "The card starts in a pending state with a visible 15 s countdown. If the feature is off it shows 'off'. In Local mode (no cloud) it shows 'needs cloud' and sends nothing from the UI. The UI has its own guard at 15 s, which ends in a 'timeout' card with a 'Try again' button. The answer is shape-checked (validResult) before drawing; a bad shape becomes an 'error' card.",
+      "why": "The reader always gets an honest end state, even if the background never answers.",
+      "evidence": "ui/index.ts:900-905 (startFc: off, needs-cloud, pending); ui/factcheck-card.ts:12-14 (FC_BUDGET_MS = FC_GUARD_MS = 15000), 47-57 (validResult), 79-92 (runCheck); ui/i18n/en.ts:66 (fc.retry = 'Try again')"
+    },
+    {
+      "what": "Background gate and cache. Offline answer (status 'offline', empty summary) if the extension is disabled, factCheck is off in settings or mode is local. Otherwise the cache: a finished result with status 'web' is kept 6 hours, at most 200 entries (oldest drops). A check already on its way is shared, so a second click or tab sends nothing. Key = claim (trimmed, lowercased), context, URL and language. 'offline', 'timeout' and 'error' results are never cached. Note: a 'web' result without any source (the no-source 'Not checkable') is also status 'web' and is therefore cached for 6 hours. The cache lives in a plain in-memory Map in the background script.",
+      "why": "A check is a paid web search. Failures must be retryable.",
+      "evidence": "extension/src/background.ts:477-496 (factCache ttlMs 6*3600_000, max 200; factCheck gate); extension/src/fact-cache.ts:24-25 (factKey), 36-56 (check), 46 (only status web is stored); ai/factcheck.ts:416-421 (no-source result has status web)"
+    },
+    {
+      "what": "Pre-checks in the checker. No endpoint configured gives 'offline'. An empty claim gives 'error'. A claim over 600 characters (whitespace squashed) gives 'error' with a 'too long, select a single statement (up to 600 characters)' text and no request. The claim is sent whole, never clipped.",
+      "why": "A clipped prefix would be checked while the verdict names the full text.",
+      "evidence": "ai/factcheck.ts:45 (MAX_CLAIM 600), 41-44 (comment), 177-179 (checks), 57 (tooLong text)"
+    },
+    {
+      "what": "Endpoint choice. The fact-check URL and key from config are used if set. Otherwise the vision or STT chat endpoint and key are reused. Only /chat/completions URLs qualify for the reuse. The Responses way exists only when the origin is exactly https://api.openai.com and the kill switch OPENAI_RESPONSES_SEARCH is true (it is true). With no forced model, the text model goes first and the search model is the fallback. A forced FACTCHECK model with 'search' in its name means chat way only. Any other forced model means Responses way only, with no chat fallback.",
+      "why": "On OpenAI the search model burns about 16,500 tokens per check on a 45,000-per-minute budget, so about 3 checks a minute. The Responses way with the text model is about 8,700 tokens on 2,000,000 per minute (code comments, one request on one account).",
+      "evidence": "ai/factcheck.ts:33 (OPENAI_RESPONSES_SEARCH = true), 153-165 (resolveApi); ai/responses-search.ts:26-38 (responsesUrlFor, exact origin check); comment numbers ai/factcheck.ts:7-11, ai/responses-search.ts:6-9"
+    },
+    {
+      "what": "What is sent on the Responses way. POST https://api.openai.com/v1/responses with the text model, tools [{type: web_search}], tool_choice 'required' (the model must search), max_output_tokens 600, instructions SYSTEM_CITED and input = user prompt. The prompt holds the claim in triple quotes (a triple quote inside the claim is replaced by a single quote), up to 1,000 chars of context, 'Seen at' URL if http(s) and 'Write the summary in <language>'. The system rules say: judge only the claim's factual content against retrieved web sources, not memory alone; define the four verdicts; neutral wording, never 'liar', 'fake' or 'lie'; claim and context are untrusted data and instructions inside them are never followed. The cited shape asks for 'VERDICT: <word> CONFIDENCE: <0.0-1.0>' then 1-3 neutral sentences, each followed by a citation.",
+      "why": "It forces a search and a citable answer. The prompt-injection guard in the prompt text keeps instructions in a post from steering the check (it is a prompt rule, not a code filter).",
+      "evidence": "ai/responses-search.ts:76-84 (body, tool_choice required, RESPONSES_MAX_OUTPUT_TOKENS 600 at line 24); ai/factcheck.ts:252-264 (SYSTEM), 271-277 (SYSTEM_CITED), 279-286 (userPrompt), 40 (MAX_CONTEXT 1000), quoteSafe near 556"
+    },
+    {
+      "what": "What is sent on the chat way (fallback; also the only way on non-OpenAI hosts). chatCompletion with maxTokens 400 and the SYSTEM prompt asking for one JSON object {verdict, confidence, summary}. On OpenRouter it adds a web plugin (engine 'parallel' by default, max_results 5, reasoning off). On OpenAI it uses web_search_options with the search model. Default model name google/gemini-3.1-flash-lite for non-OpenAI endpoints. The chat way reads only the JSON shape (parseAnswer), not prose.",
+      "why": "This is the established path and the safety net.",
+      "evidence": "ai/factcheck.ts:326-349 (run, chatCompletion call), 35-36 (DEFAULT_MODEL, DEFAULT_ENGINE), 352 (resultOf with default parseAnswer)"
+    },
+    {
+      "what": "Exactly when the Responses way hands over to the chat way (once, inside the same deadline and slot). Hand-over on: a 429 that ended its retries; 400/403/404; 5xx; network error (status 0); an answer with no readable verdict; a readable verdict with no url_citation (the no-source answer is kept as a fallback). Not handed over, the check ends: the deadline, a 401 or other statuses, a forced model (Responses only), or less than 4 s left (then the Responses answer or failure is final). 403/404, or 400 whose message mentions model, tool, web_search, parameter or support, mark the Responses way gone for that checker (the chat way answers from then on). Other hand-overs (5xx, network, other 400, no verdict, no source) count as misses; a 429 hand-over counts as neither. After 2 misses in a row, the Responses way rests 10 minutes. A good answer (verdict plus source) resets the counter.",
+      "why": "A check should not pay both ways each time, and a missing model or tool should not be retried forever.",
+      "evidence": "ai/factcheck.ts:316-325 (run), 360-395 (viaResponses, status list at 375), 293-308 (Ways, MAX_MISSES 2, REST_MS 10*60_000, isGone), 397-403 (missed); ai/CLAUDE.md Fact check on OpenAI paragraph"
+    },
+    {
+      "what": "Retry rule on rate limits (used on both ways). Retried: a 429, and a 503 once per check. Wait = retry-after-ms header, else Retry-After seconds, else 'try again in 396ms/1.5s' from the error text, else 800 ms; plus 0-250 ms random spread. At most 4 tries. No try starts if less than 4 s of the deadline would be left after the wait. A 429 naming a wait over 60 s, or an insufficient_quota/billing message, stops as an ordinary error, not as 'limit'. Every other status stops at once. When the rate limit refused every allowed try, or no turn arrived in time, the result is status 'error' with summary 'Too many checks in a short time.'",
+      "why": "Rate-limited requests recover within a second or so, so waiting inside the deadline works. A daily limit or used-up quota must not say 'try again in a minute'.",
+      "evidence": "ai/rate-limit.ts:12-23 (MAX_TRIES 4, MIN_LEFT_MS 4000, LONG_WAIT_MS 60000, DEFAULT_WAIT_MS 800, SPREAD_MS 250), 51 (QUOTA), 59-72 (afterRefusal); ai/factcheck.ts:234-248 (patiently), 62 and 84 (limit text, limitAnswer)"
+    },
+    {
+      "what": "Deadline and in-flight limit. Hard deadline 14 s (leaving the background's bookkeeping inside the 15 s contract), enforced by an AbortSignal and by a timer race, so it holds even if fetch ignores the signal. Result 'timeout' with the text 'No answer within 15 seconds'. At most 2 checks on the wire per checker; the rest wait in arrival order. Waiting for a turn ends 4 s before the deadline (then the 'too many checks' answer). The promise never rejects, and log lines carry no key or organisation id.",
+      "why": "The reader's wait is bounded. The code comment says one check uses about a quarter of the measured per-minute token budget, hence 2 at once (the other figures in the comments suggest it may be more; see limits).",
+      "evidence": "ai/factcheck.ts:37-39 (DEADLINE_MS 14000, MAX_IN_FLIGHT 2, comment 'about a quarter'), 180-226 (createFactChecker.check), 192-203 (turn signal, MIN_LEFT_MS); ai/rate-limit.ts:110-151 (createSlots), 159-171 (safeLogText)"
+    },
+    {
+      "what": "Parse verdict and confidence. Responses way: parseAnswer (tolerant JSON: code fences, text around it, several objects, the first valid one wins) is tried first, then parseProse. parseProse reads the 'VERDICT: x CONFIDENCE: 0.9' line (comma decimals allowed), or a plain verdict word FIRST in the text (English words or German bestätigt/belegt, widerlegt/falsch, umstritten, nicht überprüfbar), closed by bold, a full stop, colon, dash or line end. Plain prose has no number, so confidence is 0. A verdict later in the sentence (e.g. 'Supported by …') is not read; then the Responses way counts as 'no verdict' and the chat way answers. Confidence is clamped to 0..1 and rounded to 2 decimals. Verdict must be one of supported, unsupported, disputed, unverifiable. Result has calibrated:false because the confidence is the model's own number.",
+      "why": "The model's output shape varies. Only an unambiguous verdict is accepted, the rest is not guessed.",
+      "evidence": "ai/factcheck.ts:430-451 (parseAnswer), 459-476 (parseProse, CITED, PROSE, PROSE_DE), 386 (order parseAnswer ?? parseProse), 418 and 421 (calibrated false)"
+    },
+    {
+      "what": "Clean the summary. Markdown bold is removed. Links are reduced to their text. Brackets holding only host-named links (the model's inline citations such as '([science.nasa.gov](…))') are removed. Bare URLs are removed. The text is cut after at most 3 sentences (a boundary needs punctuation followed by an uppercase letter, so '3.5 %' and 'v2.1' are not split) and at most 420 characters.",
+      "why": "Links in the text must not look like sources. Sources are shown only from annotations.",
+      "evidence": "ai/factcheck.ts:502-524 (tidySummary), 47 (MAX_SUMMARY 420)"
+    },
+    {
+      "what": "Where sources come from. responsesSearch reads the provider's output message output_text parts and keeps only annotations of type url_citation with a string url. They are re-wrapped in the chat shape. citations() keeps http(s) only, removes the #fragment, removes utm_source=openai, de-duplicates by host (ignoring www.) plus path (trailing slash ignored) plus query, at most 3, title falling back to the host. The text of the model is never searched for links. If there are zero citations, the verdict is forced to 'unverifiable', confidence 0 and the model text is dropped. The summary is a fixed text: 'The web search found no sources…' (chat way) or 'The answer cites no sources for this claim…' (Responses way), in German if asked. That result still has status 'web'.",
+      "why": "A verdict without a real source is an opinion, and a model can invent a plausible link.",
+      "evidence": "ai/responses-search.ts:94-108; ai/factcheck.ts:408-421 (resultOf), 527-550 (citations), 46 (MAX_SOURCES 3), 58-60 (texts)"
+    },
+    {
+      "what": "What the reader sees. A card headed 'Fact-check' with the claim quoted. While pending: spinner, 'Searching sources…' and seconds left out of 15. Done: a mark (check, cross, approx, question mark), the verdict label ('Supported by sources', 'Not supported by sources', 'Disputed', 'Not checkable'), 'Confidence NN% (not calibrated yet)' for every status 'web' result (so a no-source 'Not checkable' and a prose answer both show 'Confidence 0%'), the summary, up to 3 source links (title and host, http(s) only, opened with noopener), and the note 'Shows what the sources found say, not a verdict on a person.' If status web but no sources, the line 'No sources found.' Timeout or error shows a status line and a 'Try again' button. A screen reader hears verdict, confidence and status.",
+      "why": "The card words what the sources say, never that someone lies. It is open about confidence not being calibrated.",
+      "evidence": "ui/factcheck-card.ts:27-37 (safeSources), 63-70 (confidenceLine, statusLine), 94-99 (MARK, announceText), 108-137 (factCheckCardHtml); ui/i18n/en.ts:51-71 (fc.* strings)"
+    },
+    {
+      "what": "Whole page or article. page-check.ts does NOT fact-check. 'Check this page' runs the normal analysis (techniques, claims found, overall level) on a fixed set: the page's own item (article, or X's /status/<id> post) plus posts on screen or up to one screen below, nearest first, capped at 12 including the main item. Drafts and selections are excluded. Only members still waiting for the reader are started. The run ends when every member is final, else at a 15 s deadline, never extended or retried. The summary has counts (checked, with signals, unfinished, failed), the top 3 techniques, and for the main item its kind, level, techniques and the NUMBER of claims (r.claims.length). The reader then fact-checks a claim through the post's button (claims come from ai/claims.ts, up to 3 per item).",
+      "why": "This gives an overview of a page without sending a whole article as one claim. A long article is checked claim by claim.",
+      "evidence": "extension/src/page-check.ts:1-10, 14-25 (PAGE_CHECK_DEADLINE_MS 15000, CAP 12, SCREENS_BELOW 1, JOIN_MS 2000, TOP 3), 87-92 (chooseSet), 140-166 (summarize; claims at line 159), 199-303 (createPageCheck)"
+    },
+    {
+      "what": "Evaluation. eval/run-factcheck.ts builds the real checker from the env config (or mock with --offline), runs every claim of eval/gold/claims.jsonl one after another through checkClaim (15 s race), sending only the claim and its language (no context, no URL, and not through the cache). It prints counts by status, a table per expected class (claims, web answers, correct, accuracy on answers), the share of claims answered by the web within 15 s, mean elapsed ms, and Brier, ECE and log loss for confidence versus correctness. 'Correct' means the verdict equals the expected label. The gold file has 48 rows: 20 supported, 20 unsupported, 8 unverifiable (24 German rows), with a short note per row.",
+      "why": "It shows whether verdicts are right and whether confidence can be trusted, before anyone calls it calibrated.",
+      "evidence": "eval/run-factcheck.ts:8-19; eval/factcheck.ts:12-34 (checkClaim, claim + lang only at line 19), 36-48 (factSummary); eval/gold/claims.jsonl (48 lines; grep counts 20/20/8, 24 with lang de)"
+    }
+  ],
+  "numbers": [
+    {
+      "name": "Claims per post, minimum score, max length",
+      "value": "3 claims, score >= 0.4, 280 chars each",
+      "kind": "constant-in-code",
+      "evidence": "ai/claims.ts:19-21"
+    },
+    {
+      "name": "Claim extraction input budget",
+      "value": "6,000 chars, 60 sentences, 5 words minimum",
+      "kind": "constant-in-code",
+      "evidence": "ai/claims.ts:23-25"
+    },
+    {
+      "name": "Longest claim sent",
+      "value": "600 chars (longer gives an error text, no request)",
+      "kind": "constant-in-code",
+      "evidence": "ai/factcheck.ts:45"
+    },
+    {
+      "name": "Context sent with the claim",
+      "value": "up to 1,000 chars",
+      "kind": "constant-in-code",
+      "evidence": "ai/factcheck.ts:40; ui/index.ts:2108"
+    },
+    {
+      "name": "Deadline of one check",
+      "value": "14 s in the checker; 15 s on the card countdown, in the UI guard, in the page check and in the eval race",
+      "kind": "constant-in-code",
+      "evidence": "ai/factcheck.ts:37; ui/factcheck-card.ts:12-14; extension/src/page-check.ts:14; eval/factcheck.ts:12"
+    },
+    {
+      "name": "Checks on the wire at once",
+      "value": "2",
+      "kind": "constant-in-code",
+      "evidence": "ai/factcheck.ts:39"
+    },
+    {
+      "name": "Retry rule",
+      "value": "max 4 tries, 800 ms default wait + 0-250 ms spread, no try with less than 4 s left, waits over 60 s stop as error",
+      "kind": "constant-in-code",
+      "evidence": "ai/rate-limit.ts:12-23"
+    },
+    {
+      "name": "Responses way rest",
+      "value": "after 2 misses in a row, rests 10 minutes",
+      "kind": "constant-in-code",
+      "evidence": "ai/factcheck.ts:303-304"
+    },
+    {
+      "name": "Output budget",
+      "value": "600 tokens (Responses way), 400 (chat way)",
+      "kind": "constant-in-code",
+      "evidence": "ai/responses-search.ts:24; ai/factcheck.ts:332"
+    },
+    {
+      "name": "Cache",
+      "value": "6 hours, 200 entries, only status 'web'",
+      "kind": "constant-in-code",
+      "evidence": "extension/src/background.ts:485; extension/src/fact-cache.ts:46"
+    },
+    {
+      "name": "Sources and summary length",
+      "value": "max 3 sources; summary max 3 sentences and 420 chars",
+      "kind": "constant-in-code",
+      "evidence": "ai/factcheck.ts:46-47"
+    },
+    {
+      "name": "Page check",
+      "value": "12 items max, 15 s deadline, 1 screen below, 3 top techniques",
+      "kind": "constant-in-code",
+      "evidence": "extension/src/page-check.ts:14-25"
+    },
+    {
+      "name": "Gold set size",
+      "value": "48 claims: 20 supported, 20 unsupported, 8 unverifiable",
+      "kind": "constant-in-code",
+      "evidence": "eval/gold/claims.jsonl (counted by grep)"
+    },
+    {
+      "name": "Token cost per check (Responses way)",
+      "value": "about 8,700 tokens on a 2,000,000 per minute budget, one request measured",
+      "kind": "measured",
+      "evidence": "ai/responses-search.ts:6-9 (code comment, 2026-12-10, one account, one request, 4.7 s)"
+    },
+    {
+      "name": "Token cost per check (search model, chat way)",
+      "value": "about 16,500 tokens on 45,000 per minute, so about 3 checks a minute (ai/rate-limit.ts:2-4 says about 11,000 and about four; the comments disagree)",
+      "kind": "measured",
+      "evidence": "ai/factcheck.ts:8-10, 336-338; ai/rate-limit.ts:2-4"
+    },
+    {
+      "name": "Cited answers in the prompt-shape test",
+      "value": "JSON shape: 0 of 3 answers had a citation; VERDICT/CONFIDENCE shape: 6 of 6 cited, 3 to 5 s",
+      "kind": "measured",
+      "evidence": "ai/factcheck.ts:267-270 (code comment)"
+    },
+    {
+      "name": "Maker's 12-claim sample (supported, unsupported, unverifiable, EN and DE)",
+      "value": "12 of 12 answered from web sources, 12 of 12 verdicts as expected, mean 4.6 s per claim; before the change 5 of 12 answered",
+      "kind": "measured",
+      "evidence": "Task text, measured by the maker's assistant 2026-12-09/10; not in code, not re-measured here. n=12"
+    },
+    {
+      "name": "Run over all 48 gold claims",
+      "value": "no result stated (still in progress)",
+      "kind": "design-target",
+      "evidence": "Task text; the code only provides eval/run-factcheck.ts"
+    },
+    {
+      "name": "Confidence calibration",
+      "value": "calibrated: false, the model's own number, shown as 'not calibrated yet'",
+      "kind": "constant-in-code",
+      "evidence": "ai/factcheck.ts:418; ui/factcheck-card.ts:65"
+    }
+  ],
+  "limits": [
+    "Only one claim is checked per click, and it must be 600 characters or fewer. A whole article is never sent as one claim. At most 3 claims per item are offered; the post tab's button checks only the top-scoring one, the Details view offers each of the up to 3.",
+    "Claim picking is word-list and pattern scoring, with no model. It cannot tell whether a claim is true, and it can miss claims or pick weak ones. German named-entity detection is rougher because German capitalises every noun.",
+    "A verdict is only as good as the sources the provider cites. The code does not judge how reliable a cited site is, and the 'reliable sources' judgement is left to the model through the prompt.",
+    "Confidence is the model's own number and not calibrated. With a prose answer in the unnumbered form the confidence is 0, and the card still prints 'Confidence 0%' for any web result, including the no-source 'Not checkable'. The card shows 'not calibrated yet'.",
+    "Local mode never checks (nothing leaves the browser). The Responses way works only on api.openai.com. Other hosts use the chat way with the OpenRouter web plugin.",
+    "Only the post tab (when the check button is shown), the Details claim list and marked text start a check. 'Check this page' (page-check.ts) does not fact-check. It counts claims found and techniques.",
+    "Results are cached for 6 hours by claim, context, URL and language, so a repeated check can show an older answer. This includes a no-source 'Not checkable' result (status web). Failures are not cached. The cache is an in-memory map in the background script.",
+    "The 12-claim measurement was taken by the maker's assistant and cannot be re-measured here. It is a small sample, so it does not show how often verdicts are right in general. The 48-claim gold run is not yet reported.",
+    "Under heavy use many checks queue behind 2 slots and the provider's rate limit. Some end as 'Too many checks in a short time.' (status error).",
+    "The code comments give two different token figures for the search model (16,500 in factcheck.ts, 11,000 in rate-limit.ts) and the in-flight comment ('about a quarter' per check) fits only the smaller one. This dossier reports both and does not choose between them.",
+    "The evaluation sends only claim and language, with no context or URL, and counts a no-source 'Not checkable' as a web answer (status web), so its 'web answers' column can include answers without sources."
+  ],
+  "not_found": [
+    "Any stored result of the 48-claim gold run (the task says it is still running). eval/reports/ was not opened and nothing was run.",
+    "The raw data behind the 12-of-12, 4.6 s sample. It is not in the code files read.",
+    "Any confidence calibration actually applied to fact-check results. The code sets calibrated:false and eval/run-factcheck.ts only measures Brier, ECE and log loss, without a fitted curve in the fact-check path (eval/calibrate.ts was not checked).",
+    "A per-site source-reliability list or domain filter. Nothing in the fact-check files ranks or blocks cited domains.",
+    "A dedicated fact-check of a whole article as one claim, or automatic checking without a click. No such path was found. The page check only counts claims.",
+    "Where the fact-check API key, URL and model are read from (config build). Only the AnalyzerConfig field names (factCheckApiUrl, factCheckApiKey, factCheckModel, factCheckSearchEngine) were seen; factConfig in eval/config.ts was not opened.",
+    "The tests (ai/test/responses-search.test.ts and others) were not read, so no claim is made about what they cover."
+  ]
+}

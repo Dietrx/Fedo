@@ -1,0 +1,192 @@
+{
+  "key": "decisions-and-framing",
+  "image": "details.png",
+  "de": {
+    "title": "Die Grundlage: viele kleine Fragen statt einer großen",
+    "question": "Wie merkt Contra, mit welchen Techniken ein Post dich überzeugen will?",
+    "one_liner": "Im Modus Cloud fragt Contra ein KI-Modell 15 genaue Ja/Nein-Fragen auf einmal, eine pro Technik, und bekommt für jede eine Wahrscheinlichkeit. Contra gleicht sie mit einer lokalen Wortliste ab und macht daraus eine Stufe und ein paar markierte Wörter. Im Modus Lokal, der Standardeinstellung, arbeiten die Wortliste und ein paar feste Regeln allein.",
+    "story": [
+      "Nimm einen Post auf X: „THEY are to blame for everything. Share before it's deleted!“ Ein Mensch merkt sofort: Hier bekommt eine Gruppe die Schuld, und du sollst schnell teilen. Contra soll das auch merken, ohne jeden lauten Post gleich als Problem einzustufen. Darum fragt Contra nicht einmal grob „Ist das Manipulation?“. Es stellt viele kleine, genaue Ja/Nein-Fragen, eine pro Technik.",
+      "Hast du in den Einstellungen Cloud gewählt, gehen 15 solche Fragen in einer einzigen Anfrage an ein KI-Modell. Die Fragen sind auf Englisch. Für Sündenbock lautet sie: „Does this content blame a group of people for broad or many unrelated problems?“ (Gibt der Text einer Gruppe die Schuld an großen oder vielen verschiedenen Problemen?) Für Zeitdruck: „Does this content create artificial urgency or push immediate action?“ (Erzeugt der Text künstliche Eile oder drängt er dich, sofort zu handeln?) Jede Frage hat eine Regel für Ja und eine für Nein. Bei Angst-Framing sagt die Nein-Regel ausdrücklich: „before it is deleted“ ist Zeitdruck, keine Angst. Wir gegen die („Does this content set a 'we' group against a 'they' group?“) zählt nur, wenn es auch eine Wir-Seite gibt. Unser Post hat ein lautes THEY, aber kein „wir“. Nach dieser Regel ist das also kein Wir gegen die. Das Modell schickt nichts zurück außer einer Zahl zwischen 0 und 1 pro Frage.",
+      "Gleichzeitig geht jeder der beiden Sätze einzeln an das Modell. Eine Technik, die in keinem einzelnen Satz steckt, wird heruntergezogen. Daneben arbeitet die lokale Engine auf deinem Gerät, ganz ohne Netz. Ihre Wortliste erkennt „THEY are to blame“ als Hinweis auf Sündenbock und „Share before“ als Hinweis auf Zeitdruck. Genau diese Wörter liefert sie für die Markierung.",
+      "Angenommen, nach diesen Schritten steht Sündenbock bei 0,9 und Zeitdruck bei 0,8. Das sind ausgedachte Zahlen für das Beispiel. Beide liegen bei 0,5 oder mehr, also zählen beide. Sündenbock wiegt schwerer (0,9) als Zeitdruck (0,5), und die zweite Technik zählt nur noch zu 65 %. Die Rechnung ergibt 0,86, also die Stufe „Hoch“. Fällt die Cloud aus oder braucht ein Versuch länger als 3 Sekunden, antwortet die lokale Engine allein. Im Modus Lokal, der Standardeinstellung, ist das immer so.",
+      "Im Post färbt Contra die gefundenen Wörter ein, ohne den Post zu verändern. Der Post hat nur 10 Wörter. Darum sind höchstens 2 Markierungen erlaubt, und gefüllte Markierungen dürfen höchstens 35 % des Textes bedecken. Es kann also sein, dass nur „THEY are to blame“ eingefärbt wird. Zeitdruck steht trotzdem in der Karte. Unter dem Post steht mit diesen Zahlen der Chip „● Sündenbock +1“: der Name der stärksten Technik und eine weitere. Beide Techniken gehören zur Gruppe emotionale Rhetorik und haben deshalb in der Karte dieselbe Farbe. Die Markierungen im Post richten sich nicht nach der Gruppe. Mehr machen die Gruppen nicht: Gerechnet wird mit jeder Frage einzeln."
+    ],
+    "steps": [
+      {
+        "title": "Eine genaue Frage pro Technik",
+        "text": "Contra kennt 16 Signale, etwa Sündenbock, Zeitdruck, Angst-Framing, Wir gegen die und Reißerische Sprache. 15 davon gehen als Frage an das Textmodell. Das sechzehnte, Mögliche KI-Medien, gehört zur Bildprüfung. Jede Technik hat genau eine eigene Ja/Nein-Frage, dazu eine Regel „Ja, wenn …“ und eine Regel „Nein, wenn …“. Die Nein-Regel nennt die Nachbartechnik, mit der die Frage nicht verwechselt werden soll. Vier Fragen haben eine geschärfte Fassung, zum Beispiel Reißerische Sprache: „Does the author's own wording use hype or shock FORM: superlatives, shock words, capitals for emphasis, or stacked exclamation marks?“",
+        "why": "Jede Frage wird für sich gegen denselben Text beantwortet. So löst ein dramatischer Post nicht alle feindseligen Fragen auf einmal aus. KI, Anzeige und Protokoll nutzen dieselbe Liste, also bedeutet ein Name überall dasselbe."
+      },
+      {
+        "title": "Alle Fragen in einer Anfrage",
+        "text": "Hast du Cloud gewählt, schickt Contra den Post als beschriftete Felder (Plattform, Autor, Titel, Text, Hashtags, Text im Bild, gesprochener Text und mehr) zusammen mit allen Fragen in einer einzigen Anfrage. Einen zitierten Post enthält diese Anfrage nicht. Ihn liest die lokale Engine, mit weniger Gewicht. Dabei sind auch Fragen zum Ton (Humor, Sarkasmus, zielt es auf eine Gruppe), zu Themen, Werbung, Art des Posts und zur Lage (Wahl, Spendenaufruf, Bürgeraktion, Gerichtsverfahren). Das Modell dahinter ist ein Entscheidungsmodell (Decisions-Modell), je nach Build Jev von Typesafe oder die Decisions-Schnittstelle von OpenAI. Es schreibt keinen Text. Für jede Frage kommt nur eine Wahrscheinlichkeit zwischen 0 und 1 zurück. Bei OpenAI wird jede Technik-Zahl vorher hoch 4 genommen: Aus 0,9 wird etwa 0,66, aus 0,8 etwa 0,41.",
+        "why": "Eine Anfrage heißt ein einziger Weg durchs Netz. Weil das Modell nur Zahlen liefert, kann es kein Zitat erfinden. Laut Code-Kommentar lagen die rohen OpenAI-Werte zu hoch: Auch viele Posts ohne die Technik bekamen 0,92 oder mehr."
+      },
+      {
+        "title": "Jeder Satz wird auch einzeln gefragt",
+        "text": "Gleichzeitig gehen die Sätze des Posts einzeln an das Modell, mit denselben Technik-Fragen außer der nach KI-Text. Geprüft werden höchstens 6 Sätze. Gibt es mehr, bleibt die Überschrift immer dabei, die übrigen wählt die lokale Engine nach ihrem Wert aus. Hat der Post mindestens 2 Sätze und wurden alle geprüft, darf der Wert für den ganzen Post höchstens 0,35 über dem besten einzelnen Satz liegen. Scheitert eine Satz-Anfrage, entfällt dieser Schritt für den Post.",
+        "why": "Laut Code-Kommentar färbt die Stimmung eines Posts auf andere Techniken ab, beobachtet auf echten Feeds. Eine Technik, die in keinem Satz zu finden ist, wird darum heruntergezogen. Der am höchsten bewertete Satz dient außerdem als Beleg, wenn die Wortliste nichts findet."
+      },
+      {
+        "title": "Witze und sehr kurze Posts",
+        "text": "Erkennt das Modell Humor (ab 0,6) und zielt der Witz nicht auf eine Gruppe, werden die Technik-Werte gesenkt. Bei vollem Humor bleiben 40 %. Techniken der Form, etwa Reißerische Sprache oder Werbung, bleiben gleich. Humor gegen eine Gruppe wird nicht abgeschwächt. Erkannter Humor landet bei der Stufe aber höchstens bei „Mittel“. Hat ein Post weniger als 4 echte Wörter und findet die Wortliste für eine Technik kaum etwas (unter 0,3), wird die Zahl des Modells halbiert. Nur Politischer Inhalt wird nie halbiert. Sarkasmus ändert nur den Erklärungssatz, nie eine Zahl.",
+        "why": "Ein Witz soll nicht wie ein ernster Angriff zählen. „War doch nur Spaß“ gegen eine Gruppe soll aber nicht durchrutschen. Bei weniger als 4 echten Wörtern ist laut Code kein sicheres Urteil möglich."
+      },
+      {
+        "title": "Die lokale Engine: Wortlisten ohne Netz",
+        "text": "Die lokale Engine läuft ohne Netz und ohne Schlüssel. Für jede Technik hat sie Wortmuster auf Englisch und Deutsch, jedes mit einem Gewicht: stark 0,6, mittel 0,45, schwach 0,25. Dazu kommen Stilmerkmale: Wörter ganz in Großbuchstaben (ab 4 Buchstaben) zählen für Reißerische Sprache, ein großgeschriebenes THEY oder DIE DA für Wir gegen die, 6 oder mehr Hashtags für Interaktions-Köder. Text zählt je nach Stelle verschieden stark: der Post selbst voll, Text im Bild 0,9, ein zitierter Post 0,6, Alt-Text 0,5. Dasselbe Muster zählt beim zweiten Treffer halb, danach nicht mehr. Jeder weitere Treffer hebt den Wert, aber nie über 0,97. Ein paar Regeln verbinden Techniken: Nennt der Post eine Quelle, etwa einen Link oder „laut“, sinkt Behauptung ohne Quelle auf 35 % ihres Werts.",
+        "why": "Sie ist die Standardeinstellung und der Ersatz, wenn die Cloud ausfällt. Und sie findet die genauen Wörter, die später markiert werden."
+      },
+      {
+        "title": "Cloud und lokal zusammen",
+        "text": "Im Modus Cloud ersetzt die Zahl des Modells die lokale Zahl als Grundwert. Die lokale Engine wirkt an vier Stellen mit. Erstens liefert sie die markierten Wörter. Zweitens entscheidet sie mit, ob bei sehr kurzen Posts halbiert wird. Drittens müssen bei drei Techniken, die an festen Mustern hängen, beide zustimmen: Behauptung ohne Quelle, Interaktions-Köder und Möglicher KI-Text. Ohne lokalen Treffer bleiben dort 45 % der Modellzahl, meist zu wenig für die Anzeige. Viertens gilt bei einem zitierten Post die lokale Zahl, wenn sie höher ist. Sonst hebt ein hoher lokaler Wert keine Cloud-Technik an.",
+        "why": "Das Modell liest die Bedeutung, auch in Sprachen ohne Wortliste. Die Wortliste ist genau bei festen Mustern. Laut Code-Kommentar hielt das Modell auf den Testfällen fast jeden Aussagesatz für eine Behauptung, die Wortliste traf dagegen genau. Darum braucht es dort beide."
+      },
+      {
+        "title": "Lokal ist Standard, die Cloud ist ein Zusatz",
+        "text": "Nach der Installation steht Contra auf Lokal. Dann fragt Contra nie die Cloud. Die Cloud wird nur gefragt, wenn Contra eingeschaltet ist und du Cloud gewählt hast. Jede Anfrage hat 3 Sekunden Zeit, höchstens 8 laufen gleichzeitig. Meldet der Anbieter „zu viele Anfragen“, wartet Contra höchstens 2 Sekunden und versucht es genau einmal neu. Klappt es nicht, antwortet die lokale Engine. Fehlt im Build der Schlüssel, läuft auch der Cloud-Modus lokal. Ein gescheitertes Cloud-Ergebnis wird nicht als Cloud-Ergebnis gespeichert.",
+        "why": "Im Modus Lokal geht nichts ins Netz. Ein Ausfall der Cloud lässt dich nie ohne Ergebnis, und eine hängende Anfrage hält den Feed nicht auf."
+      },
+      {
+        "title": "Aus vielen Zahlen wird eine Stufe",
+        "text": "Nur Techniken ab 0,5 zählen. Jede hat ein Gewicht für ihre Schwere, zum Beispiel Entmenschlichende Sprache 1, Sündenbock 0,9, Verschwörungs-Framing 0,75, Angst-Framing und Wir gegen die 0,7, Zeitdruck 0,5, Reißerische Sprache 0,4. Politischer Inhalt hat 0: ein Thema, keine Technik. Sortiert wird nach Zahl mal Gewicht. Die stärkste Technik zählt voll, die zweite zu 65 %, die dritte zu 45 %, die vierte zu 30 %, jede weitere zu 20 %. Die Rechnung lautet: 1 minus das Produkt aller (1 minus Zahl × Gewicht × Anteil). Ab 0,78 heißt das „Hoch“, ab 0,48 „Mittel“, darunter „Niedrig“. Zählt nichts, gibt es keine Stufe.",
+        "why": "Eine einzige starke Technik reicht schon. Mehrere zählen zusammen mehr, aber jede weitere bringt weniger. Sonst würden Techniken, die oft gemeinsam auftreten, fast jeden Post auf „Hoch“ schieben."
+      },
+      {
+        "title": "Welche Wörter markiert werden",
+        "text": "Markiert werden die genauen Wörter, die die Wortliste gefunden hat: höchstens 3 Stellen pro Technik, und nur ab einem lokalen Wert von 0,3. Findet die Wortliste nichts, hat das Modell aber einen Satz mit mindestens 0,5 bewertet, bekommt dieser ganze Satz eine dünne Linie. Im Post erscheinen nur Techniken ab deiner Mindestgrenze, Standard 0,5. Geladene Wörter bekommen eine gefüllte Markierung, eine prüfbare Behauptung eine Wellenlinie, Werbung und Köder eine gepunktete Linie. Pro Post gibt es höchstens 5 Markierungen, bei 12 Wörtern oder weniger höchstens 2, und gefüllte Markierungen bedecken höchstens 35 % eines Textblocks. Contra schreibt dabei nichts in den Post. Es legt nur eine Hervorhebung über Wörter, die es genau so im sichtbaren Text findet.",
+        "why": "Genaue Wörter lassen sich nur markieren, wo eine Regel sie gefunden hat. Zeigt nur das Modell auf eine Technik, ist der ganze Satz die ehrliche Größe. Eine Markierung heißt „schau dir diese Wortwahl an“, nie „das ist falsch“."
+      },
+      {
+        "title": "Wofür die vier Gruppen da sind",
+        "text": "Jedes Signal gehört zu genau einer von vier Gruppen. Politik: Politischer Inhalt, Politische Überzeugung. Emotionale Rhetorik: Angst-Framing, Wut-Framing, Wir gegen die, Sündenbock, Zeitdruck, Reißerische Sprache, Persönlicher Angriff, Entmenschlichende Sprache. Glaubwürdigkeit: Verschwörungs-Framing, Behauptung ohne Quelle, Interaktions-Köder, Werbung und bei Artikeln die einseitige Darstellung. Künstlich erzeugt: Möglicher KI-Text, Mögliche KI-Medien. Die Gruppe bestimmt die Farbe, in der eine Technik erscheint, auch die Farbe des Punkts im Chip unter dem Post: Er nimmt die Gruppe der stärksten Technik. In den Themes für Farbenblinde steht zusätzlich eine Form davor: Politik ◆, Rhetorik ▲, Glaubwürdigkeit ●, künstlich erzeugt ■.",
+        "why": "So siehst du auf einen Blick, welche Art von Technik gefunden wurde. Die Form sorgt dafür, dass die Farbe nie allein die Bedeutung trägt. Für die Rechnung spielen die Gruppen keine Rolle. Die Fragen werden weder vor dem Fragen noch beim Zusammenrechnen nach Gruppen gebündelt."
+      }
+    ],
+    "numbers": [
+      { "name": "Ja/Nein-Fragen zu Techniken pro Post", "value": "15 (von 16 Signalen; Mögliche KI-Medien geht an die Bildprüfung)", "kind": "in the code" },
+      { "name": "Signalgruppen", "value": "4: Politik, emotionale Rhetorik, Glaubwürdigkeit, künstlich erzeugt", "kind": "in the code" },
+      { "name": "Einzeln gefragte Sätze", "value": "höchstens 6 pro Post; Wert für den ganzen Post höchstens bester Satz + 0,35", "kind": "in the code" },
+      { "name": "Wartezeit auf die Cloud", "value": "3 Sekunden pro Versuch, dann lokale Engine; höchstens 8 Anfragen gleichzeitig", "kind": "in the code" },
+      { "name": "Grenzen für die Stufe", "value": "eine Technik zählt ab 0,5; „Mittel“ ab 0,48; „Hoch“ ab 0,78", "kind": "in the code" },
+      { "name": "Anteil der 1., 2., 3., 4. und jeder weiteren Technik", "value": "100 %, 65 %, 45 %, 30 %, 20 %", "kind": "in the code" },
+      { "name": "Markierungen pro Post", "value": "höchstens 5; bei 12 Wörtern oder weniger höchstens 2; höchstens 35 % eines Textblocks eingefärbt", "kind": "in the code" },
+      { "name": "Verteilung der Stufen auf echten Posts", "value": "328 Posts: Nach dem Absenken der Grenzen am 21.09.2026 stieg „Hoch“ von 1 % auf 3 %, „Mittel“ blieb bei etwa 11 %. Nicht neu gemessen", "kind": "code comment" },
+      { "name": "Schärfung hoch 4 bei OpenAI, auf dem Gold-Set", "value": "Treffermaß (Macro-F1) von 0,65 auf 0,72; Gesamtstufe 36 von 36. Exponent auf einer Hälfte der Gold-Posts gewählt, auf der anderen geprüft. Nicht neu gemessen", "kind": "code comment" },
+      { "name": "Mock-Eval-Fälle", "value": "86 von 86 bestanden (Build vom 10.12.2026). Teil der automatischen Tests unter „Gemessene Ergebnisse“, kein echter Feed", "kind": "measured" }
+    ],
+    "limits": [
+      "Wie oft das Live-Modell mit den aktuellen Fragen richtig liegt, hat noch niemand gemessen. Die Fragen wurden am 08.12.2026 umformuliert und seitdem nicht mit dem echten Modell neu geprüft. Die Frage nach KI-Text wurde bei keinem Anbieter gemessen.",
+      "Standard ist Lokal. Wer nie auf Cloud umstellt, bekommt nur die lokale Engine: Wortmuster, dazu Stilmerkmale wie Großbuchstaben und Regeln, die Treffer zusammenrechnen und je nach Zusammenhang anpassen. Ihre Wortmuster gibt es nur auf Englisch und Deutsch, und sie kann weder Ton noch Ironie noch Bedeutung beurteilen.",
+      "Die Fragen sind auf Englisch geschrieben, mit deutschen Beispielen. Wie gut das in anderen Sprachen klappt, ist nicht gemessen.",
+      "Markiert wird nur, wo die genauen Wörter im sichtbaren Text stehen. Zitate aus Untertiteln oder gesprochenem Text werden nicht im Post markiert, die Karte sagt dann, warum. Techniken ab 0,3, aber unter deiner Mindestgrenze (Standard 0,5), bleiben als Beleg im Ergebnis und werden nicht markiert. Ausnahme: Bei kurzen Posts (bis 40 Wörter) ohne Technik ab 0,5 bekommt die stärkste ab 0,35 mit Beleg eine dünne Linie, solange du das Ergebnis offen hast.",
+      "Contra beschreibt Techniken in der Wortwahl. Es sagt nichts darüber, ob eine Aussage stimmt, und nichts über die Absicht der Person."
+    ],
+    "image_caption": "Eine einfache Testseite mit einem Post und der aufgeklappten Karte, die oben rechts unter der Pille „Contra ● 4“ angeheftet ist. Contra hat Wörter im Post eingefärbt, ohne den Post zu verändern, und unter dem Post steht der Chip „● Sündenbock +3“. In der Karte steht die Stufe „Hoch“, darunter die Zeile „Druck in der Wortwahl · Techniken gefunden: 4“ und eine kurze Zusammenfassung. Sie sagt, dass sie Techniken im Text beschreibt, nicht ob die Aussage stimmt oder was die Person damit will. Darunter folgen die stärksten Techniken mit Wert, gefundenen Wörtern und „Was das mit dir macht“, etwa Sündenbock mit „they are destroying everything“. Ganz oben steht der Tipp, der nur beim ersten Mal kommt: „Die Karte folgt dem Post, der gerade zu sehen ist. Für Details drück auf den Punkt unter einem Post.“ Mit dem Punkt meint der Tipp den Chip unter dem Post, der jetzt auch den Namen der stärksten Technik zeigt.",
+    "code_pointers": [
+      { "what": "Liste der Signale, ihre Gruppen und der gemeinsame Wortlaut der Fragen; Farbe und Form pro Gruppe", "where": "contracts/types.ts:254-271 (SIGNAL_KEYS); contracts/signals.ts:9-16 (SignalGroup, SIGNAL_GROUPS), 36-52 (SIGNALS); ui/theme.ts:71-72 (GLYPH), 91-94 (groupOf)" },
+      { "what": "Ja/Nein-Fragen mit ihren Regeln für Ja und Nein", "where": "ai/questions.ts: JEV_KEYS (16), CRITERIA (18+), QUESTION_OVERRIDES (92-98), JEV_QUESTIONS (100-102), JEV_SENTENCE_QUESTIONS (109)" },
+      { "what": "Cloud-Anfrage, Satz-Anfragen, Obergrenze pro Satz, Zusammenführung mit lokal, Ersatz bei Fehler, Schärfung bei OpenAI", "where": "ai/jev.ts: analyze loop (115-172), LOCATE_MARGIN (223), MAX_SENTENCES (224), pickSentences (249-264), fuse, PATTERN_SIGNALS (361-376), callJev (405-426), jevAnswers (435-444), OPENAI_SHARPEN (482)" },
+      { "what": "Ton: Abschwächung bei Humor, Deckel bei Humor, sehr kurze Posts", "where": "ai/tone.ts: applyTone (40-45), capForHumor (55-62); ai/coverage.ts:11 (MIN_WORDS)" },
+      { "what": "Eine Gesamtstufe aus allen Zahlen", "where": "ai/assess.ts: SEVERITY (19-38), COUNT_FROM, HIGH_FROM, MEDIUM_FROM, RANK_DECAY (40-49), assess (51-60)" },
+      { "what": "Lokale Engine: Wortmuster, Stilmerkmale, Gewicht nach Stelle, Regeln zwischen Techniken", "where": "ai/engine.ts: scoreSignals (40-81), spanOf, topSpans (88-125), styleFeatures (129-152), contextRules (154-178); ai/lexicon.ts: cue, STRONG, MEDIUM, WEAK (21-23); ai/state.ts:88-114 (buildSegments)" },
+      { "what": "Markierungen im Post", "where": "ui/marks.ts: Konstanten (60-86), planMarks (139-176), capMarks (209-263); ui/mark.ts:250-255 (markKindOf)" },
+      { "what": "Wahl zwischen Lokal und Cloud, Standardeinstellung, Ersatz ohne Schlüssel", "where": "contracts/types.ts:960 (DEFAULT_SETTINGS); extension/src/background.ts:96-113, 195-216; ai/index.ts:39-50 (createBaseAnalyzer)" }
+    ]
+  },
+  "en": {
+    "title": "The basis: many small questions instead of one big one",
+    "question": "How does Contra notice which techniques a post uses to persuade you?",
+    "one_liner": "In Cloud mode, Contra asks an AI model 15 precise yes/no questions at once, one per technique, and gets a probability for each. It checks them against a local word list and turns them into one level and a few marked words. In Local mode, the default setting, the word list and a few fixed rules work alone.",
+    "story": [
+      "Take a post on X: “THEY are to blame for everything. Share before it's deleted!” A person sees it at once: a group gets the blame, and you are pushed to share fast. Contra should notice that too, without treating every loud post as a problem. So Contra does not ask one vague question like “Is this manipulation?”. It asks many small, precise yes/no questions, one per technique.",
+      "If you chose Cloud in the settings, 15 such questions go to an AI model in one single request. For Scapegoating the question reads: “Does this content blame a group of people for broad or many unrelated problems?” For Urgency: “Does this content create artificial urgency or push immediate action?” Each question has a rule for yes and a rule for no. For Fear framing the no rule says it plainly: “before it is deleted” is urgency, not fear. Us vs. them (“Does this content set a 'we' group against a 'they' group?”) only counts when there is a “we” side. Our post has a loud THEY but no “we”. By this rule it is not Us vs. them. The model sends nothing back but one number between 0 and 1 per question.",
+      "At the same time each of the two sentences goes to the model on its own. A technique that no single sentence shows is pulled down. Next to this, the local engine works on your device with no network at all. Its word list sees “THEY are to blame” as a sign of Scapegoating and “Share before” as a sign of Urgency. These exact words are what it hands over for the marks.",
+      "Suppose that after these steps Scapegoating stands at 0.9 and Urgency at 0.8. These are made-up numbers for the example. Both are 0.5 or more, so both count. Scapegoating weighs more (0.9) than Urgency (0.5), and the second technique only counts at 65%. The result is 0.86, which means the level “High”. If the cloud fails or one try takes longer than 3 seconds, the local engine answers alone. In Local mode, the default setting, that is always the case.",
+      "In the post, Contra colours the words it found without changing the post. The post has only 10 words. So at most 2 marks are allowed, and filled marks may cover at most 35% of the text. It can happen that only “THEY are to blame” gets coloured. Urgency is still listed in the card. With these numbers, the chip under the post reads “● Scapegoating +1”: the name of the strongest technique and one more. Both techniques belong to the group “Emotional rhetoric”, so they share one colour in the card. The marks in the post do not follow the group. That is all the groups do: the scoring works with each question on its own."
+    ],
+    "steps": [
+      {
+        "title": "One precise question per technique",
+        "text": "Contra knows 16 signals, for example Scapegoating, Urgency, Fear framing, Us vs. them and Sensational language. 15 of them go to the text model as a question. The sixteenth, Synthetic media signals, belongs to the picture check. Each technique has exactly one question of its own, plus a “Yes when …” rule and a “No when …” rule. The no rule names the neighbouring technique the question must not be confused with. Four questions have a sharper version, for example Sensational language: “Does the author's own wording use hype or shock FORM: superlatives, shock words, capitals for emphasis, or stacked exclamation marks?”",
+        "why": "Each question is answered on its own against the same text. So a dramatic post does not fire every hostile question at once. The AI, the display and the log share one list, so a name means the same thing everywhere."
+      },
+      {
+        "title": "All questions in one request",
+        "text": "If you chose Cloud, Contra sends the post as labelled fields (platform, author, title, text, hashtags, text in the picture, spoken text and more) together with all questions in one single request. This request leaves out a quoted post. The local engine reads it, at lower weight. The same request also asks about tone (humor, sarcasm, is it aimed at a group), topics, advertising, the kind of post and the situation (election, fundraising, civic action, legal case). The model behind it is a decision model (Decisions model): depending on the build, Jev by Typesafe or OpenAI's Decisions API. It writes no text. For each question it returns only a probability between 0 and 1. With OpenAI, every technique number is first raised to the power of 4: 0.9 becomes about 0.66, 0.8 about 0.41.",
+        "why": "One request means one trip over the network. Because the model only returns numbers, it cannot invent a quote. According to a code comment, OpenAI's raw numbers ran too high: many posts without the technique also got 0.92 or more."
+      },
+      {
+        "title": "Each sentence is also asked on its own",
+        "text": "At the same time the post's sentences go to the model one by one, with the same technique questions except the one about AI text. At most 6 sentences are checked. If there are more, the headline always stays in and the local engine picks the rest by its own score. If the post has at least 2 sentences and all of them were checked, the value for the whole post may be at most 0.35 above the best single sentence. If a sentence request fails, this step is skipped for that post.",
+        "why": "According to a code comment, the mood of a post leaks into other techniques, seen on real feeds. A technique that no sentence shows is therefore pulled down. The highest-rated sentence also serves as evidence when the word list finds nothing."
+      },
+      {
+        "title": "Jokes and very short posts",
+        "text": "If the model sees humor (0.6 or more) and the joke is not aimed at a group, the technique values are lowered. At full humor 40% is kept. Techniques of form, such as Sensational language or Commercial persuasion, stay the same. Humor aimed at a group is not softened. Recognised humor never ends up above “Medium”, though. If a post has fewer than 4 real words and the word list finds little for a technique (under 0.3), the model's number is halved. Only Political content is never halved. Sarcasm only changes the explanation sentence, never a number.",
+        "why": "A joke should not count like a serious attack. But “just joking” aimed at a group should not slip through. With fewer than 4 real words, the code says no firm verdict is possible."
+      },
+      {
+        "title": "The local engine: word lists with no network",
+        "text": "The local engine runs with no network and no key. For each technique it has word patterns in English and German, each with a weight: strong 0.6, medium 0.45, weak 0.25. Style features come on top: words fully in capitals (4 letters or more) count for Sensational language, a capitalised THEY or DIE DA for Us vs. them, 6 or more hashtags for Engagement bait. Text counts differently by where it sits: the post itself fully, text in a picture 0.9, a quoted post 0.6, alt text 0.5. The same pattern counts half on its second hit and not at all after that. Each further hit raises the value, but never above 0.97. A few rules link techniques: if the post names a source, such as a link or “according to”, Unsupported factual claim drops to 35% of its value.",
+        "why": "It is the default setting and the fallback when the cloud fails. And it finds the exact words that get marked later."
+      },
+      {
+        "title": "Cloud and local together",
+        "text": "In Cloud mode the model's number replaces the local number as the base value. The local engine still helps in four places. First, it supplies the marked words. Second, it helps decide whether a very short post is halved. Third, for three techniques that depend on fixed patterns, both must agree: Unsupported factual claim, Engagement bait and Possible AI-generated text. Without a local hit only 45% of the model's number is kept, usually too little to be shown. Fourth, for a quoted post the local number is used when it is higher. Otherwise a high local value never raises a cloud technique.",
+        "why": "The model reads meaning, also in languages without a word list. The word list is precise on fixed patterns. According to a code comment, on the test cases the model took almost any plain statement for a factual claim, while the word list was precise. So both are needed there."
+      },
+      {
+        "title": "Local is the default, the cloud is an extra",
+        "text": "After installing, Contra is set to Local. Then Contra never asks the cloud. The cloud is asked only when Contra is switched on and you chose Cloud. Each request gets 3 seconds, and at most 8 run at the same time. If the provider says “too many requests”, Contra waits at most 2 seconds and tries exactly once more. If that fails, the local engine answers. If the build has no key, Cloud mode runs locally too. A failed cloud result is not stored as a cloud result.",
+        "why": "In Local mode nothing goes over the network. A cloud failure never leaves you without a result, and a hanging request does not hold up the feed."
+      },
+      {
+        "title": "Many numbers become one level",
+        "text": "Only techniques at 0.5 or more count. Each has a weight for how serious it is, for example Dehumanizing language 1, Scapegoating 0.9, Conspiracy framing 0.75, Fear framing and Us vs. them 0.7, Urgency 0.5, Sensational language 0.4. Political content has 0: a topic, not a technique. They are sorted by number times weight. The strongest technique counts fully, the second at 65%, the third at 45%, the fourth at 30%, every further one at 20%. The formula is: 1 minus the product of all (1 minus number × weight × share). From 0.78 the level is “High”, from 0.48 “Medium”, below that “Low”. If nothing counts, there is no level.",
+        "why": "One strong technique is already enough. Several count more together, but each further one adds less. Otherwise techniques that often appear together would push almost every post to “High”."
+      },
+      {
+        "title": "Which words get marked",
+        "text": "Contra marks the exact words the word list found: at most 3 places per technique, and only from a local value of 0.3. If the word list finds nothing but the model rated a sentence at 0.5 or more, that whole sentence gets a thin line. Only techniques at or above your minimum appear in the post, 0.5 by default. Loaded words get a filled mark, a checkable claim a wavy line, advertising and bait a dotted line. Each post gets at most 5 marks, at most 2 for posts of 12 words or fewer, and filled marks cover at most 35% of a text block. Contra writes nothing into the post. It only lays a highlight over words it finds exactly like that in the visible text.",
+        "why": "Exact words can only be marked where a rule found them. When only the model points at a technique, the whole sentence is the honest size. A mark means “look at this wording”, never “this is false”."
+      },
+      {
+        "title": "What the four groups are for",
+        "text": "Each signal belongs to exactly one of four groups. Political: Political content, Political persuasion. Emotional rhetoric: Fear framing, Anger framing, Us vs. them, Scapegoating, Urgency, Sensational language, Personal attack, Dehumanizing language. Credibility: Conspiracy framing, Unsupported factual claim, Engagement bait, Commercial persuasion, and for articles One-sided framing. Synthetic: Possible AI-generated text, Synthetic media signals. The group decides the colour in which a technique appears, also the colour of the dot in the chip under the post: it takes the group of the strongest technique. In the colour-blind themes a shape stands in front as well: Political ◆, Emotional rhetoric ▲, Credibility ●, Synthetic ■.",
+        "why": "You see at a glance what kind of technique was found. The shape makes sure colour never carries the meaning alone. The groups play no part in the scoring. The questions are not bundled by group, neither before asking nor when the numbers are combined."
+      }
+    ],
+    "numbers": [
+      { "name": "Yes/no technique questions per post", "value": "15 (of 16 signals; Synthetic media signals goes to the picture check)", "kind": "in the code" },
+      { "name": "Signal groups", "value": "4: Political, Emotional rhetoric, Credibility, Synthetic", "kind": "in the code" },
+      { "name": "Sentences asked one by one", "value": "at most 6 per post; value for the whole post at most best sentence + 0.35", "kind": "in the code" },
+      { "name": "Waiting time for the cloud", "value": "3 seconds per try, then the local engine; at most 8 requests at the same time", "kind": "in the code" },
+      { "name": "Thresholds for the level", "value": "a technique counts from 0.5; “Medium” from 0.48; “High” from 0.78", "kind": "in the code" },
+      { "name": "Share of the 1st, 2nd, 3rd, 4th and every further technique", "value": "100%, 65%, 45%, 30%, 20%", "kind": "in the code" },
+      { "name": "Marks per post", "value": "at most 5; at most 2 for posts of 12 words or fewer; at most 35% of a text block coloured", "kind": "in the code" },
+      { "name": "Level spread on real posts", "value": "328 posts: after the thresholds were lowered on 21 Sep 2026, “High” went from 1% to 3%, “Medium” stayed at about 11%. Not re-measured", "kind": "code comment" },
+      { "name": "Power-of-4 sharpening with OpenAI, on the gold set", "value": "accuracy score (macro F1) from 0.65 to 0.72; overall level 36 of 36. Exponent picked on one half of the gold posts, checked on the other. Not re-measured", "kind": "code comment" },
+      { "name": "Mock eval cases", "value": "86 of 86 passed (build of 10 Dec 2026). Part of the automated tests under “Measured results”, not a live feed", "kind": "measured" }
+    ],
+    "limits": [
+      "Nobody has measured yet how often the live model is right with the current questions. The questions were reworded on 8 Dec 2026 and have not been checked again with the real model since. The AI-text question was never measured on either provider.",
+      "The default is Local. If you never switch to Cloud, you only get the local engine: word patterns, plus style features such as capitals and rules that add up hits and adjust them to the context. Its word patterns exist only in English and German, and it cannot judge tone, irony or meaning.",
+      "The questions are written in English, with German examples. How well this works in other languages is not measured.",
+      "Marks appear only where the exact words are found in the visible text. Quotes from captions or speech are not marked in the post, and the card says why. Techniques from 0.3 but below your minimum (0.5 by default) are kept as evidence in the result and not marked. One exception: on short posts (up to 40 words) with no technique at 0.5 or more, the strongest one from 0.35 with evidence gets a thin line while you have the result open.",
+      "Contra describes techniques in the wording. It says nothing about whether a statement is true, and nothing about what the person intends."
+    ],
+    "image_caption": "A simple test page with one post and the opened card, pinned at the top right under the pill “Contra ● 4” (the interface is in German here). Contra has coloured words in the post without changing the post, and the chip “● Sündenbock +3” (Scapegoating +3) sits under the post. The card shows the level “Hoch” (High), below it the line “Druck in der Wortwahl · Techniken gefunden: 4” (Persuasion in the wording · techniques found: 4) and a short summary. The summary says it describes techniques in the text, not whether the statement is true or what the person wants with it. Then come the strongest techniques with their value, the words found and “Was das mit dir macht” (What it does to you), for example Sündenbock with “they are destroying everything”. At the very top is the tip that only comes the first time: “Die Karte folgt dem Post, der gerade zu sehen ist. Für Details drück auf den Punkt unter einem Post.” (in English: “This card follows the post in view. Click the dot under a post for Details.”). By the dot the tip means the chip under the post, which now also shows the name of the strongest technique.",
+    "code_pointers": [
+      { "what": "Signal list, groups and the shared question wording; colour and shape per group", "where": "contracts/types.ts:254-271 (SIGNAL_KEYS); contracts/signals.ts:9-16 (SignalGroup, SIGNAL_GROUPS), 36-52 (SIGNALS); ui/theme.ts:71-72 (GLYPH), 91-94 (groupOf)" },
+      { "what": "Yes/no questions with their yes and no rules", "where": "ai/questions.ts: JEV_KEYS (16), CRITERIA (18+), QUESTION_OVERRIDES (92-98), JEV_QUESTIONS (100-102), JEV_SENTENCE_QUESTIONS (109)" },
+      { "what": "Cloud request, sentence requests, per-sentence cap, fusion with local, fallback on error, OpenAI sharpening", "where": "ai/jev.ts: analyze loop (115-172), LOCATE_MARGIN (223), MAX_SENTENCES (224), pickSentences (249-264), fuse, PATTERN_SIGNALS (361-376), callJev (405-426), jevAnswers (435-444), OPENAI_SHARPEN (482)" },
+      { "what": "Tone: humor dampening, humor cap, very short posts", "where": "ai/tone.ts: applyTone (40-45), capForHumor (55-62); ai/coverage.ts:11 (MIN_WORDS)" },
+      { "what": "One overall level from all numbers", "where": "ai/assess.ts: SEVERITY (19-38), COUNT_FROM, HIGH_FROM, MEDIUM_FROM, RANK_DECAY (40-49), assess (51-60)" },
+      { "what": "Local engine: word patterns, style features, weight by source, rules between techniques", "where": "ai/engine.ts: scoreSignals (40-81), spanOf, topSpans (88-125), styleFeatures (129-152), contextRules (154-178); ai/lexicon.ts: cue, STRONG, MEDIUM, WEAK (21-23); ai/state.ts:88-114 (buildSegments)" },
+      { "what": "Marks in the post", "where": "ui/marks.ts: constants (60-86), planMarks (139-176), capMarks (209-263); ui/mark.ts:250-255 (markKindOf)" },
+      { "what": "Choice between Local and Cloud, default setting, fallback without a key", "where": "contracts/types.ts:960 (DEFAULT_SETTINGS); extension/src/background.ts:96-113, 195-216; ai/index.ts:39-50 (createBaseAnalyzer)" }
+    ]
+  }
+}

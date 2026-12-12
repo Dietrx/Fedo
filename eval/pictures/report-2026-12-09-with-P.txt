@@ -1,0 +1,67 @@
+Run A feed, median 1569 ms
+  mean tokens the provider counted, over 120 answers: in 760, out 60 (thinking 0)
+  real       flagged 0 of 50 (95 % interval 0.0 % to 7.1 %)
+  hard-real  flagged 1 of 20 (95 % interval 0.9 % to 23.6 %)
+  ai         flagged 6 of 50 (95 % interval 5.6 % to 23.8 %)
+
+Run B strict, median 1342 ms
+  mean tokens the provider counted, over 120 answers: in 771, out 29 (thinking 0)
+  real       flagged 4 of 50 (95 % interval 3.2 % to 18.8 %), "cannot tell" 0 of 50 (0.0 %)
+  hard-real  flagged 2 of 20 (95 % interval 2.8 % to 30.1 %), "cannot tell" 2 of 20 (10.0 %)
+  ai         flagged 7 of 50 (95 % interval 7.0 % to 26.2 %), "cannot tell" 34 of 50 (68.0 %)
+
+Run C confirm, median 1394 ms
+  mean tokens the provider counted, over 120 answers: in 979, out 28 (thinking 0)
+  real       flagged 0 of 50 (95 % interval 0.0 % to 7.1 %), "cannot tell" 0 of 50 (0.0 %)
+  hard-real  flagged 1 of 20 (95 % interval 0.9 % to 23.6 %), "cannot tell" 1 of 20 (5.0 %)
+  ai         flagged 7 of 50 (95 % interval 7.0 % to 26.2 %), "cannot tell" 34 of 50 (68.0 %)
+
+Run T confirm, median 5940 ms
+  mean tokens the provider counted, over 120 answers: in 979, out 26 (thinking 0)
+  real       flagged 0 of 50 (95 % interval 0.0 % to 7.1 %), "cannot tell" 2 of 50 (4.0 %)
+  hard-real  flagged 0 of 20 (95 % interval 0.0 % to 16.1 %), "cannot tell" 2 of 20 (10.0 %)
+  ai         flagged 0 of 50 (95 % interval 0.0 % to 7.1 %), "cannot tell" 35 of 50 (70.0 %)
+
+Run P inventory, median 3714 ms
+  mean tokens the provider counted, over 120 answers: in 1008, out 333 (thinking 169)
+  real       flagged 0 of 50 (95 % interval 0.0 % to 7.1 %), "cannot tell" 0 of 50 (0.0 %)
+  hard-real  flagged 0 of 20 (95 % interval 0.0 % to 16.1 %), "cannot tell" 0 of 20 (0.0 %)
+  ai         flagged 0 of 50 (95 % interval 0.0 % to 7.1 %), "cannot tell" 3 of 50 (6.0 %)
+
+Pipeline T (a badge needs BOTH looks: the feed look flags and the picture is photo-like and the confirm look on the confirm model says signs)
+  real       flagged 0 of 50 (95 % interval 0.0 % to 7.1 %)
+  hard-real  flagged 0 of 20 (95 % interval 0.0 % to 16.1 %)
+  ai         caught  0 of 50 (95 % interval 0.0 % to 7.1 %)
+  AI rows caught: 0 of 50 (95 % interval 0.0 % to 7.1 %). Screen (group "real"): flagged 0 of 50 (95 % interval 0.0 % to 7.1 %).
+
+Second looks compared (the same feed look first; a difference under 5 of 50 AI rows is noise)
+  B: AI rows caught 2 of 50, screen flagged 0 of 50, all real rows flagged 1 of 70
+  C: AI rows caught 1 of 50, screen flagged 0 of 50, all real rows flagged 0 of 70
+  T: AI rows caught 0 of 50, screen flagged 0 of 50, all real rows flagged 0 of 70
+  For information only, the feed look's bar at 0.3 instead of 0.5: AI rows caught 0 of 50, all real rows flagged 0 of 70. Not a rule that ships.
+
+Candidate run P (the inventory instruction on the vision model, effort low; flagged = "signs" after the confirm look's gate in at most 7,000 ms; late = slower, or failed)
+  real       P flagged 0 of 50, "cannot tell" 0, late 0, flaws named on drawings or renders 0 (never counted). Shipped rule: yes 0, probably 0, cannot tell 50
+  hard-real  P flagged 0 of 20, "cannot tell" 0, late 0, flaws named on drawings or renders 0 (never counted). Shipped rule: yes 0, probably 1, cannot tell 19
+  ai         P flagged 0 of 50, "cannot tell" 3, late 4, flaws named on drawings or renders 2 (never counted). Shipped rule: yes 3, probably 5, cannot tell 42
+  shipped looks: 7 of 50 AI rows with a flaw that counts (DLOOKS_AI = 7, the number run P is compared with)
+  pAi 0, pReal 0, pHard 0, pLate 4 of 120; uAi 7 (AI rows flagged by a shipped look or by P), uFalse 1 (real and unusual real rows: the shipped rule says probably, or P flags)
+CANDIDATE: keep. HAND_LOOKS stays ["hand", "confirm"] in ai/picture-answer.ts; nothing to change.
+
+Marks (a generator's name read in the picture, on a photo, illustration or render)
+  on the rows with a visible mark: read on 0 of 0
+  on REAL rows (each one would be a false "AI · mark"): 0 of 70
+
+How often a badge would be right (caught 0.0 % of the AI rows; flagged 0 of 70 real rows, all real rows of the first set)
+  With 1 in 100 pictures AI-made, no badge would sit on an AI picture (nothing was caught).
+  With 5 in 100 pictures AI-made, no badge would sit on an AI picture (nothing was caught).
+  With 20 in 100 pictures AI-made, no badge would sit on an AI picture (nothing was caught).
+
+What these numbers cannot say: 0 of 50 still allows up to about 7 %. The two looks are two models of one provider, so
+"both flagged" is weaker than two independent tools. Commons photos are not X's files, and well-known photos are in every model's training data.
+Commons categories are what uploaders claim. Commons 500 px files are smaller than the 680 px X serves, so the catch rate is if anything understated.
+The pipeline never catches more than the feed look catches, and the feed look is told to be conservative.
+
+DECISION: off. No automatic estimate badge. The reader's switch stays, marked experimental, default off.
+News sites: the estimate badge stays off whatever this result is (the ui enforces it).
+MARKS: behind-switch. No generator mark was read on a real row so far, but the second set was not run yet; the "AI · mark" badge stays behind the experimental switch.
